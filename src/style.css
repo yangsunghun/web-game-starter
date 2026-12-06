@@ -95,6 +95,25 @@ button:disabled {
   color: var(--accent);
   margin-bottom: 16px;
 }
+
+.drone-legend {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin: 0 0 16px;
+  list-style: none;
+  color: #ffa9bd;
+  font-size: 0.85rem;
+}
+
+.drone-legend li:last-child {
+  color: #ffd19d;
+}
+
+.drone-legend span {
+  margin-left: 0.35em;
+  color: var(--muted);
+}
 .intro p {
   margin: 0;
   color: var(--muted);

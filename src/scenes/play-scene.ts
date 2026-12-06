@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { DirectionInput } from '../core/direction-input';
 import type { TileMap } from '../core/tile-map';
 import type { gameConfig } from '../game-config';
+import { Drone } from './drone';
 
 type PlaySceneOptions = {
   config: typeof gameConfig;
@@ -12,6 +13,7 @@ type PlaySceneOptions = {
   onProgress: (score: number, collected: number) => void;
   onTime: (seconds: number) => void;
   onTimeout: () => void;
+  onCaught: () => void;
   onComplete: (score: number) => void;
 };
 
@@ -23,6 +25,7 @@ export class PlayScene extends Phaser.Scene {
   private completed = false;
   private remaining = 0;
   private clockStarted = false;
+  private drones: Drone[] = [];
   private exitHalo?: Phaser.GameObjects.Arc;
   private exitLabel?: Phaser.GameObjects.Text;
   private exitStatus?: Phaser.GameObjects.Text;
@@ -43,6 +46,7 @@ export class PlayScene extends Phaser.Scene {
     this.completed = false;
     this.remaining = this.options.config.roundSeconds * 1000;
     this.clockStarted = false;
+    this.drones = [];
 
     if (!this.textures.exists(playerTexture)) {
       this.options.onLoadError();
@@ -119,12 +123,14 @@ export class PlayScene extends Phaser.Scene {
       );
     });
 
+    this.drones = config.drones.map((drone) => new Drone(this, config.map, tileSize, drone));
     this.options.onReady();
     this.options.onTime(config.roundSeconds);
   }
 
   update(_time: number, delta: number) {
-    if (!this.player || this.completed) return;
+    const avatar = this.player;
+    if (!avatar || this.completed) return;
     const { x, y } = this.options.input.read();
     if (x || y) this.clockStarted = true;
     if (!this.clockStarted) return;
@@ -137,9 +143,15 @@ export class PlayScene extends Phaser.Scene {
       this.options.onTimeout();
       return;
     }
-    const speed = this.options.config.player.speed;
+    const { player, roundSeconds } = this.options.config;
+    const elapsed = roundSeconds * 1000 - this.remaining;
+    if (this.drones.some((drone) => drone.advance(delta, elapsed, avatar))) {
+      this.finish();
+      this.options.onCaught();
+      return;
+    }
     const scale = x && y ? Math.SQRT1_2 : 1;
-    this.player.setVelocity(x * speed * scale, y * speed * scale);
+    avatar.setVelocity(x * player.speed * scale, y * player.speed * scale);
   }
 
   private collectCrystal() {

@@ -7,7 +7,7 @@ import { gameConfig } from './game-config';
 import { PlayScene } from './scenes/play-scene';
 import './style.css';
 
-type PlayState = 'loading' | 'playing' | 'paused' | 'complete' | 'timeout' | 'error';
+type PlayState = 'loading' | 'playing' | 'paused' | 'complete' | 'timeout' | 'caught' | 'error';
 
 function getElement<T extends HTMLElement>(id: string) {
   const element = document.getElementById(id);
@@ -62,7 +62,7 @@ function setState(next: PlayState, detail = '') {
   getElement('viewport').dataset.state = next;
   const playing = next === 'playing';
   const paused = next === 'paused';
-  const ended = next === 'complete' || next === 'timeout';
+  const ended = next === 'complete' || next === 'timeout' || next === 'caught';
   const overlayActionFocused = document.activeElement === ui.messageAction;
 
   input.setEnabled(playing);
@@ -78,6 +78,7 @@ function setState(next: PlayState, detail = '') {
     paused: '일시정지',
     complete: '신호 전송 완료',
     timeout: '전송 시간 초과',
+    caught: '드론에 잡혔습니다',
     error: '게임을 실행할 수 없습니다',
   };
   ui.messageTitle.textContent = messages[next];
@@ -119,7 +120,7 @@ ui.messageAction.addEventListener(
   'click',
   () => {
     if (state === 'paused') togglePause();
-    else if (state === 'complete' || state === 'timeout') restart();
+    else if (state === 'complete' || state === 'timeout' || state === 'caught') restart();
   },
   listenerOptions,
 );
@@ -203,6 +204,8 @@ try {
       ui.time.classList.toggle('urgent', seconds <= 5);
     },
     onTimeout: () => setState('timeout', '신호를 모두 모아 제한 시간 안에 출구로 이동하세요.'),
+    onCaught: () =>
+      setState('caught', '분홍 드론은 길을 따라 추격합니다. 주황 드론의 순찰로도 피하세요.'),
     onComplete: (score) => {
       record.update(score);
       updateStats(score, total);

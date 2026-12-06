@@ -65,12 +65,13 @@ test('신호를 회수해 출구로 탈출하고 기록을 저장한다', async 
   await move('KeyS', 2100);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
   await expect(page.locator('#collected')).toHaveText('0 / 5');
-  await move('KeyW', 2100);
-  await move('KeyD', 3300);
+  await page.locator('#restart').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await move('KeyD', 3100);
   await expect(page.locator('#collected')).toHaveText('2 / 5');
-  await move('KeyS', 2100);
+  await move('KeyS', 1850);
   await expect(page.locator('#collected')).toHaveText('4 / 5');
-  await move('KeyA', 3300);
+  await move('KeyA', 3100);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'complete');
   await expect(page.locator('#collected')).toHaveText('5 / 5');
   const score = (await page.locator('#score').textContent())!;
@@ -88,7 +89,7 @@ test('최고 기록은 새로고침 후 복원된다', async ({ page }) => {
   await expect(page.locator('#best')).toHaveText('900');
 });
 
-test('첫 이동부터 시간이 흐르고, 일시정지 중에는 멈추며, 시간 초과 후 재도전할 수 있다', async ({
+test('첫 이동부터 시간이 흐르고, 일시정지 중에는 멈추며, 잡힌 뒤 재도전할 수 있다', async ({
   page,
   isMobile,
 }) => {
@@ -104,10 +105,11 @@ test('첫 이동부터 시간이 흐르고, 일시정지 중에는 멈추며, �
   await page.waitForTimeout(1100);
   await expect(timer).toHaveText(pausedTime!);
   await page.locator('#message-action').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'timeout', {
-    timeout: 23_000,
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'caught', {
+    timeout: 12_000,
   });
-  await expect(timer).toHaveText('0:00');
+  await expect(page.locator('#message-title')).toHaveText('드론에 잡혔습니다');
+  await expect(page.locator('#best')).toHaveText('0');
   await page.locator('#message-action').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
   await expect(timer).toHaveText('0:20');
