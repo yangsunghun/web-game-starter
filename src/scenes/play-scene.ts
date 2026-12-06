@@ -1,13 +1,11 @@
 import Phaser from 'phaser';
 import type { DirectionInput } from '../core/direction-input';
-import type { TileMap } from '../core/tile-map';
-import type { gameConfig } from '../game-config';
+import type { Stage } from '../stages';
 import { Drone } from './drone';
 import { stationFrame, stationTexture, stationTile } from './station-art';
 
 type PlaySceneOptions = {
-  config: typeof gameConfig;
-  map: TileMap;
+  getStage: () => Stage;
   input: DirectionInput;
   onReady: () => void;
   onLoadError: () => void;
@@ -27,14 +25,16 @@ export class PlayScene extends Phaser.Scene {
   private drones: Drone[] = [];
   private exitHatch?: Phaser.GameObjects.Image;
   private exitStatus?: Phaser.GameObjects.Text;
+  private level: Stage;
 
   constructor(private readonly options: PlaySceneOptions) {
     super('play');
+    this.level = options.getStage();
   }
 
   preload() {
     if (!this.textures.exists(stationTexture)) {
-      this.load.spritesheet(stationTexture, this.options.config.player.image, {
+      this.load.spritesheet(stationTexture, this.options.getStage().config.player.image, {
         frameWidth: stationTile,
         frameHeight: stationTile,
       });
@@ -42,10 +42,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create() {
+    this.level = this.options.getStage();
     this.player = undefined;
     this.collected = 0;
     this.completed = false;
-    this.remaining = this.options.config.roundSeconds * 1000;
+    this.remaining = this.level.config.roundSeconds * 1000;
     this.clockStarted = false;
     this.drones = [];
 
@@ -54,7 +55,7 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
 
-    const { map, config } = this.options;
+    const { map, config } = this.level;
     const tileSize = config.tileSize;
     const center = (index: number) => (index + 0.5) * tileSize;
     this.drawStation();
@@ -103,13 +104,14 @@ export class PlayScene extends Phaser.Scene {
     this.exitHatch = this.add
       .image(exitX, exitY, stationTexture, stationFrame.hatch)
       .setDisplaySize(tileSize * 0.94, tileSize * 0.94);
+    const rightEdge = config.exit.column === map.columns - 2;
     this.exitStatus = this.add
-      .text(exitX + tileSize / 2, exitY, 'EXIT', {
+      .text(exitX + ((rightEdge ? -1 : 1) * tileSize) / 2, exitY, 'EXIT', {
         fontFamily: 'monospace',
         fontSize: '10px',
         color: '#efba80',
       })
-      .setOrigin(0, 0.5);
+      .setOrigin(rightEdge ? 1 : 0, 0.5);
     const exit = this.add.zone(exitX, exitY, tileSize * 0.7, tileSize * 0.7);
     this.physics.add.existing(exit, true);
     this.physics.add.overlap(player, exit, () => {
@@ -140,7 +142,7 @@ export class PlayScene extends Phaser.Scene {
       this.options.onTimeout();
       return;
     }
-    const { player, roundSeconds } = this.options.config;
+    const { player, roundSeconds } = this.level.config;
     const elapsed = roundSeconds * 1000 - this.remaining;
     if (this.drones.some((drone) => drone.advance(delta, elapsed, avatar))) {
       this.finish();
@@ -156,9 +158,9 @@ export class PlayScene extends Phaser.Scene {
 
   private collectCrystal() {
     this.collected += 1;
-    const score = this.collected * this.options.config.pointsPerCrystal;
+    const score = this.collected * this.level.config.pointsPerCrystal;
     this.options.onProgress(score, this.collected);
-    if (this.collected === this.options.map.crystals.length) {
+    if (this.collected === this.level.map.crystals.length) {
       this.exitHatch?.setFrame(stationFrame.hatchOpen, false, false);
       this.exitStatus?.setColor('#a8ffed');
     }
@@ -170,30 +172,28 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawStation() {
-    const { map, config } = this.options;
+    const { map, config } = this.level;
     const key = 'station-layout';
-    if (!this.textures.exists(key)) {
-      const layout = this.textures.createCanvas(
-        key,
-        map.columns * stationTile,
-        map.rows * stationTile,
-      );
-      if (!layout) throw new Error('중계소 타일을 그릴 수 없습니다.');
-      for (let row = 0; row < map.rows; row += 1) {
-        for (let column = 0; column < map.columns; column += 1) {
-          const pattern = (row * 11 + column * 7) % 29;
-          const floor =
-            pattern === 0
-              ? stationFrame.grate
-              : pattern % 2
-                ? stationFrame.floor
-                : stationFrame.floorAlt;
-          const frame = config.map[row]?.[column] === '#' ? stationFrame.wall : floor;
-          layout.drawFrame(stationTexture, frame, column * stationTile, row * stationTile, false);
-        }
+    const existing = this.textures.get(key);
+    const layout =
+      existing instanceof Phaser.Textures.CanvasTexture
+        ? existing
+        : this.textures.createCanvas(key, map.columns * stationTile, map.rows * stationTile);
+    if (!layout) throw new Error('중계소 타일을 그릴 수 없습니다.');
+    for (let row = 0; row < map.rows; row += 1) {
+      for (let column = 0; column < map.columns; column += 1) {
+        const pattern = (row * 11 + column * 7) % 29;
+        const floor =
+          pattern === 0
+            ? stationFrame.grate
+            : pattern % 2
+              ? stationFrame.floor
+              : stationFrame.floorAlt;
+        const frame = config.map[row]?.[column] === '#' ? stationFrame.wall : floor;
+        layout.drawFrame(stationTexture, frame, column * stationTile, row * stationTile, false);
       }
-      layout.refresh();
     }
+    layout.refresh();
     this.add
       .image(0, 0, key)
       .setOrigin(0)

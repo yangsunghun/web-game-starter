@@ -81,11 +81,20 @@ test('신호를 회수해 출구로 탈출하고 기록을 저장한다', async 
   await expect(page.locator('#collected')).toHaveText('5 / 5');
   const score = (await page.locator('#score').textContent())!;
   expect(Number(score.replaceAll(',', ''))).toBeGreaterThan(500);
+  await expect(page.locator('#message-action')).toHaveText('다음 구역');
   await page.locator('#message-action').click();
-  await expect(page.locator('#score')).toHaveText('0');
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#stage')).toHaveText('2');
+  await expect(page.locator('#score')).toHaveText(score);
+  await expect(page.locator('#time')).toHaveText('0:29');
+  await expect(page.locator('#game canvas')).toHaveCount(1);
   await expect(page.locator('#collected')).toHaveText('0 / 5');
+  const seed = await page.locator('#maze-seed').textContent();
   await page.reload();
+  await expect(page.locator('#stage')).toHaveText('1');
+  await expect(page.locator('#maze-seed')).toHaveText(seed!);
   await expect(page.locator('#best')).toHaveText(score);
+  await expect(page.locator('#best-stage')).toHaveText('1');
 });
 
 test('최고 기록은 새로고침 후 복원된다', async ({ page }) => {

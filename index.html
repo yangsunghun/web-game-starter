@@ -17,7 +17,7 @@
       <section class="workspace" aria-labelledby="title">
         <div class="intro">
           <h1 id="title">시그널 런</h1>
-          <p>침수된 중계소에서 신호 카트리지를 회수하고 20초 안에 해치로 탈출하세요.</p>
+          <p>침수된 중계소에서 신호 카트리지를 회수하고 다음 구역으로 탈출하세요.</p>
         </div>
 
         <div class="board">
@@ -83,11 +83,15 @@
         <aside class="info" aria-label="플레이 정보">
           <dl class="stats">
             <div>
+              <dt>현재 구역</dt>
+              <dd id="stage">1</dd>
+            </div>
+            <div>
               <dt>남은 시간</dt>
               <dd id="time">0:20</dd>
             </div>
             <div>
-              <dt>점수</dt>
+              <dt>누적 점수</dt>
               <dd id="score">0</dd>
             </div>
             <div>
@@ -97,6 +101,10 @@
             <div>
               <dt>최고 기록</dt>
               <dd id="best">0</dd>
+            </div>
+            <div>
+              <dt>최고 돌파</dt>
+              <dd id="best-stage">0</dd>
             </div>
           </dl>
           <div class="instructions">
@@ -112,6 +120,10 @@
             <p>터치 화면에서는 방향 버튼을 길게 누르세요.</p>
             <p><kbd>P</kbd> 또는 <kbd>Esc</kbd>로 일시정지합니다.</p>
             <p id="storage-status" role="status"></p>
+            <p class="seed-controls">
+              <span>시드 <code id="maze-seed"></code></span>
+              <button type="button" id="copy-link" class="button secondary">링크 복사</button>
+            </p>
           </div>
         </aside>
       </section>

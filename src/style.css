@@ -92,6 +92,17 @@ button:disabled {
   margin-bottom: 16px;
 }
 
+.seed-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seed-controls .button {
+  padding-inline: 8px;
+}
+
 .drone-legend {
   display: grid;
   gap: 6px;
@@ -313,7 +324,7 @@ kbd {
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     padding: 10px;
   }

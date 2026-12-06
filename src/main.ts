@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { DirectionInput } from './core/direction-input';
 import { createLocalRecord } from './core/local-record';
-import { parseTileMap } from './core/tile-map';
 import { validateGameSettings } from './core/game-settings';
 import { gameConfig } from './game-config';
 import { PlayScene } from './scenes/play-scene';
+import { createStage, type Stage } from './stages';
 import './style.css';
 
 type PlayState = 'loading' | 'playing' | 'paused' | 'complete' | 'timeout' | 'caught' | 'error';
@@ -30,31 +30,50 @@ const ui = {
   storageStatus: getElement('storage-status'),
   objective: getElement('objective'),
   time: getElement('time'),
+  stage: getElement('stage'),
+  bestStage: getElement('best-stage'),
+  mazeSeed: getElement('maze-seed'),
+  copyLink: getElement<HTMLButtonElement>('copy-link'),
 };
 
 const input = new DirectionInput(
   Array.from(document.querySelectorAll<HTMLButtonElement>('[data-move]')),
 );
 const record = createLocalRecord(gameConfig.saveId);
+const stageRecord = createLocalRecord(`${gameConfig.saveId}-cleared-stage`);
+const shareUrl = new URL(window.location.href);
+const suppliedSeed = shareUrl.searchParams.get('seed');
+const seed =
+  suppliedSeed && /^\d{1,10}$/.test(suppliedSeed) && Number(suppliedSeed) <= 0xffffffff
+    ? Number(suppliedSeed)
+    : crypto.getRandomValues(new Uint32Array(1))[0]!;
+shareUrl.searchParams.set('seed', String(seed));
+history.replaceState(history.state, '', shareUrl);
 const formatScore = new Intl.NumberFormat('ko-KR');
 const listeners = new AbortController();
 const listenerOptions = { signal: listeners.signal };
 let state: PlayState = 'loading';
 let scene: PlayScene;
 let game: Phaser.Game | undefined;
-let total = 0;
+let level: Stage;
+let stageNumber = 1;
+let runScore = 0;
 
 function updateStats(score: number, collected: number) {
-  ui.score.textContent = formatScore.format(score);
+  const total = level.map.crystals.length;
+  ui.stage.textContent = formatScore.format(stageNumber);
+  ui.score.textContent = formatScore.format(runScore + score);
   ui.collected.textContent = `${collected} / ${total}`;
   ui.objective.textContent =
     collected === total && total > 0
-      ? '출구가 열렸습니다. 왼쪽 아래 EXIT로 이동하세요.'
-      : '신호 5개를 회수하면 출구가 열립니다.';
+      ? '해치가 열렸습니다. 지도에서 EXIT를 찾으세요.'
+      : `신호 ${total}개를 회수하면 해치가 열립니다.`;
   ui.best.textContent = formatScore.format(record.read());
-  ui.storageStatus.textContent = record.isPersistent()
-    ? '최고 기록은 이 브라우저에 저장됩니다.'
-    : '저장 공간을 사용할 수 없어 이번 접속 동안만 기록을 유지합니다.';
+  ui.bestStage.textContent = formatScore.format(stageRecord.read());
+  ui.storageStatus.textContent =
+    record.isPersistent() && stageRecord.isPersistent()
+      ? '최고 기록은 이 브라우저에 저장됩니다.'
+      : '저장 공간을 사용할 수 없어 이번 접속 동안만 기록을 유지합니다.';
 }
 
 function setState(next: PlayState, detail = '') {
@@ -76,14 +95,18 @@ function setState(next: PlayState, detail = '') {
     loading: '게임을 불러오는 중',
     playing: '',
     paused: '일시정지',
-    complete: '신호 전송 완료',
+    complete: `${formatScore.format(stageNumber)} 구역 탈출`,
     timeout: '전송 시간 초과',
     caught: '드론에 잡혔습니다',
     error: '게임을 실행할 수 없습니다',
   };
   ui.messageTitle.textContent = messages[next];
   ui.messageDetail.textContent = detail;
-  ui.messageAction.textContent = paused ? '계속하기' : '다시 플레이';
+  ui.messageAction.textContent = paused
+    ? '계속하기'
+    : next === 'complete'
+      ? '다음 구역'
+      : '처음부터 다시';
 
   if (playing && overlayActionFocused) ui.pause.focus({ preventScroll: true });
   if (ended) ui.messageAction.focus({ preventScroll: true });
@@ -105,6 +128,18 @@ function restart() {
     window.location.reload();
     return;
   }
+  runScore = 0;
+  loadStage(1);
+}
+
+function loadStage(number: number) {
+  try {
+    level = createStage(seed, number);
+  } catch (error) {
+    setState('error', error instanceof Error ? error.message : String(error));
+    return;
+  }
+  stageNumber = number;
   if (document.activeElement === ui.messageAction) {
     getElement('viewport').focus({ preventScroll: true });
   }
@@ -120,7 +155,8 @@ ui.messageAction.addEventListener(
   'click',
   () => {
     if (state === 'paused') togglePause();
-    else if (state === 'complete' || state === 'timeout' || state === 'caught') restart();
+    else if (state === 'complete') loadStage(stageNumber + 1);
+    else if (state === 'timeout' || state === 'caught') restart();
   },
   listenerOptions,
 );
@@ -162,6 +198,7 @@ window.addEventListener(
   'storage',
   () => {
     ui.best.textContent = formatScore.format(record.read());
+    ui.bestStage.textContent = formatScore.format(stageRecord.read());
   },
   listenerOptions,
 );
@@ -177,16 +214,30 @@ if (import.meta.hot) {
 
 ui.title.textContent = gameConfig.title;
 document.title = gameConfig.title;
-updateStats(0, 0);
+ui.mazeSeed.textContent = String(seed);
+ui.copyLink.addEventListener(
+  'click',
+  async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl.href);
+      ui.announcement.textContent = '같은 미로에 도전할 수 있는 링크를 복사했습니다.';
+      ui.copyLink.textContent = '복사됨';
+    } catch {
+      ui.announcement.textContent = '주소창의 게임 주소를 복사해 공유하세요.';
+      ui.copyLink.textContent = '주소창에서 복사';
+    }
+  },
+  listenerOptions,
+);
 setState('loading');
 
 try {
-  const map = parseTileMap(gameConfig.map);
+  level = createStage(seed, 1);
+  const { map } = level;
   validateGameSettings(gameConfig, map.crystals.length);
-  total = map.crystals.length;
+  updateStats(0, 0);
   scene = new PlayScene({
-    config: gameConfig,
-    map,
+    getStage: () => level,
     input,
     onReady: () => {
       setState('playing');
@@ -196,6 +247,7 @@ try {
     onLoadError: () => setState('error', '캐릭터 이미지의 경로와 파일을 확인하세요.'),
     onProgress: (score, collected) => {
       updateStats(score, collected);
+      const total = level.map.crystals.length;
       ui.announcement.textContent =
         collected === total ? '출구가 열렸습니다.' : `신호 ${total}개 중 ${collected}개 회수`;
     },
@@ -207,9 +259,14 @@ try {
     onCaught: () =>
       setState('caught', '분홍 드론은 길을 따라 추격합니다. 주황 드론의 순찰로도 피하세요.'),
     onComplete: (score) => {
-      record.update(score);
-      updateStats(score, total);
-      setState('complete', `남은 시간 보너스를 포함해 ${formatScore.format(score)}점입니다.`);
+      runScore += score;
+      record.update(runScore);
+      stageRecord.update(stageNumber);
+      updateStats(0, level.map.crystals.length);
+      setState(
+        'complete',
+        `이번 구역 +${formatScore.format(score)}점 · 누적 ${formatScore.format(runScore)}점`,
+      );
     },
   });
 
