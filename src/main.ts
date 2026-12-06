@@ -29,6 +29,7 @@ const ui = {
   announcement: getElement('announcement'),
   storageStatus: getElement('storage-status'),
   objective: getElement('objective'),
+  threat: getElement('threat'),
   time: getElement('time'),
   stage: getElement('stage'),
   bestStage: getElement('best-stage'),
@@ -62,6 +63,11 @@ let runScore = 0;
 function updateStats(score: number, collected: number) {
   const total = level.map.crystals.length;
   ui.stage.textContent = formatScore.format(stageNumber);
+  const drones = level.config.drones;
+  const prediction = drones.find((drone) => drone.leadTiles)?.leadTiles;
+  ui.threat.textContent = prediction
+    ? `드론 ${drones.length}대 · 추격 드론이 ${prediction}칸 앞을 노립니다.`
+    : `드론 ${drones.length}대 · 추격 드론이 현재 위치를 쫓습니다.`;
   ui.score.textContent = formatScore.format(runScore + score);
   ui.collected.textContent = `${collected} / ${total}`;
   ui.objective.textContent =
@@ -257,7 +263,10 @@ try {
     },
     onTimeout: () => setState('timeout', '신호를 모두 모아 제한 시간 안에 출구로 이동하세요.'),
     onCaught: () =>
-      setState('caught', '분홍 드론은 길을 따라 추격합니다. 주황 드론의 순찰로도 피하세요.'),
+      setState(
+        'caught',
+        '갈림길에서 방향을 바꿔 추격을 피하고, 순찰로를 건널 때는 타이밍을 보세요.',
+      ),
     onComplete: (score) => {
       runScore += score;
       record.update(runScore);

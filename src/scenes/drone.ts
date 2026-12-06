@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
+import { predictDroneTarget, type Cell } from '../drone-navigation';
 import { stationFrame, stationTexture } from './station-art';
-
-type Cell = { column: number; row: number };
 
 export type DroneConfig = {
   start: Cell;
   speed: number;
   activationMs: number;
   patrol?: Cell;
+  leadTiles?: number;
 };
 
 const directions = [
@@ -59,9 +59,15 @@ export class Drone {
       .setDisplaySize(tileSize * 0.9, tileSize * 0.9)
       .setDepth(3)
       .setAlpha(0.48);
+    if (config.leadTiles) this.sprite.setTint(0xb5b4ff);
   }
 
-  advance(delta: number, elapsed: number, player: { x: number; y: number }) {
+  advance(
+    delta: number,
+    elapsed: number,
+    player: { x: number; y: number },
+    movement: { x: number; y: number },
+  ) {
     if (elapsed < this.config.activationMs) return false;
     this.sprite.setAlpha(1);
     const { patrol, start, speed } = this.config;
@@ -86,7 +92,11 @@ export class Drone {
       if (patrol && this.cell.column === start.column && this.cell.row === start.row) {
         this.patrolReturning = false;
       }
-      const target = patrol ? (this.patrolReturning ? start : patrol) : playerCell;
+      const target = patrol
+        ? this.patrolReturning
+          ? start
+          : patrol
+        : predictDroneTarget(this.map, playerCell, movement, this.config.leadTiles ?? 0);
       this.next = nextDroneStep(this.map, this.cell, target);
     }
 

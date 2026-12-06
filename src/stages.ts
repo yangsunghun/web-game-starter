@@ -58,28 +58,38 @@ export function createStage(seed: number, number: number) {
   if (number >= 4) grid[2 + random(5)]![14] = '*';
   if (number >= 7) grid[2 + random(5)]![1] = '*';
 
-  const difficulty = Math.min(number - 2, 8);
+  const difficulty = Math.min(number - 1, 10);
   const verticalPatrol = random(2) === 0;
   const patrolColumn = [2, 5, 8, 11][random(4)]!;
   const config: typeof gameConfig = {
     ...gameConfig,
     map: grid.map((row) => row.join('')),
-    roundSeconds: Math.max(22, 29 - difficulty),
+    roundSeconds: Math.max(22, 30 - difficulty),
     exit,
     drones: [
       {
         start: { column: [5, 7, 10][random(3)]!, row: 3 },
-        speed: 90 + difficulty * 6,
-        activationMs: 2600,
+        speed: 105 + difficulty * 4,
+        activationMs: 2300 - difficulty * 100,
+        leadTiles: number >= 10 ? 2 : number >= 4 ? 1 : 0,
       },
       {
         start: verticalPatrol ? { column: patrolColumn, row: 7 } : { column: 13, row: 5 },
         patrol: verticalPatrol ? { column: patrolColumn, row: 2 } : { column: 4, row: 5 },
-        speed: 105 + difficulty * 4,
-        activationMs: 900,
+        speed: 130 + difficulty * 2,
+        activationMs: 800,
       },
     ],
   };
+  if (number >= 7) {
+    // The second patrol crosses the first one's lane at a different pace.
+    config.drones.push({
+      start: verticalPatrol ? { column: 4, row: 5 } : { column: patrolColumn, row: 2 },
+      patrol: verticalPatrol ? { column: 13, row: 5 } : { column: patrolColumn, row: 7 },
+      speed: 100 + difficulty * 3,
+      activationMs: 1500,
+    });
+  }
   return { config, map: parseTileMap(config.map) };
 }
 

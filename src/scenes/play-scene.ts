@@ -130,7 +130,8 @@ export class PlayScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const avatar = this.player;
     if (!avatar || this.completed) return;
-    const { x, y } = this.options.input.read();
+    const movement = this.options.input.read();
+    const { x, y } = movement;
     if (x || y) this.clockStarted = true;
     if (!this.clockStarted) return;
     const previousSecond = Math.ceil(this.remaining / 1000);
@@ -144,7 +145,7 @@ export class PlayScene extends Phaser.Scene {
     }
     const { player, roundSeconds } = this.level.config;
     const elapsed = roundSeconds * 1000 - this.remaining;
-    if (this.drones.some((drone) => drone.advance(delta, elapsed, avatar))) {
+    if (this.drones.some((drone) => drone.advance(delta, elapsed, avatar, movement))) {
       this.finish();
       this.options.onCaught();
       return;

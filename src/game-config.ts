@@ -2,7 +2,13 @@ import stationImage from './assets/station.png';
 import type { GameSettings } from './core/game-settings';
 import type { DroneConfig } from './scenes/drone';
 
-export const gameConfig = {
+type SignalRunSettings = GameSettings & {
+  roundSeconds: number;
+  exit: { column: number; row: number };
+  drones: DroneConfig[];
+};
+
+export const gameConfig: SignalRunSettings = {
   title: '시그널 런',
   saveId: 'signal-run',
   tileSize: 40,
@@ -34,8 +40,4 @@ export const gameConfig = {
       activationMs: 800,
     },
   ],
-} satisfies GameSettings & {
-  roundSeconds: number;
-  exit: { column: number; row: number };
-  drones: DroneConfig[];
 };

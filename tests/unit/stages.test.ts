@@ -47,4 +47,26 @@ describe('무한 구역 생성', () => {
       }
     }
   });
+
+  it('후반에 추격 예측과 교차 순찰을 추가하고 속도는 상한을 둔다', () => {
+    const drones = (number: number) => createStage(61021, number).config.drones;
+    for (let number = 2; number <= 11; number += 1) {
+      for (const index of [0, 1]) {
+        expect(drones(number)[index]!.speed).toBeGreaterThan(drones(number - 1)[index]!.speed);
+      }
+    }
+    expect(drones(3)[0]!.leadTiles).toBe(0);
+    expect(drones(4)[0]!.leadTiles).toBe(1);
+    expect(drones(6)).toHaveLength(2);
+    expect(drones(7)).toHaveLength(3);
+    const patrols = drones(7).filter((drone) => drone.patrol);
+    expect(patrols.map((drone) => drone.start.row === drone.patrol!.row).sort()).toEqual([
+      false,
+      true,
+    ]);
+    expect(drones(10)[0]!.leadTiles).toBe(2);
+    expect(drones(1000).map((drone) => drone.speed)).toEqual(
+      drones(11).map((drone) => drone.speed),
+    );
+  });
 });
