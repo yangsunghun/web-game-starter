@@ -7,7 +7,7 @@ import { gameConfig } from './game-config';
 import { PlayScene } from './scenes/play-scene';
 import './style.css';
 
-type PlayState = 'loading' | 'playing' | 'paused' | 'complete' | 'error';
+type PlayState = 'loading' | 'playing' | 'paused' | 'complete' | 'timeout' | 'error';
 
 function getElement<T extends HTMLElement>(id: string) {
   const element = document.getElementById(id);
@@ -28,6 +28,8 @@ const ui = {
   restart: getElement<HTMLButtonElement>('restart'),
   announcement: getElement('announcement'),
   storageStatus: getElement('storage-status'),
+  objective: getElement('objective'),
+  time: getElement('time'),
 };
 
 const input = new DirectionInput(
@@ -45,6 +47,10 @@ let total = 0;
 function updateStats(score: number, collected: number) {
   ui.score.textContent = formatScore.format(score);
   ui.collected.textContent = `${collected} / ${total}`;
+  ui.objective.textContent =
+    collected === total && total > 0
+      ? '출구가 열렸습니다. 왼쪽 아래 EXIT로 이동하세요.'
+      : '신호 5개를 회수하면 출구가 열립니다.';
   ui.best.textContent = formatScore.format(record.read());
   ui.storageStatus.textContent = record.isPersistent()
     ? '최고 기록은 이 브라우저에 저장됩니다.'
@@ -56,7 +62,7 @@ function setState(next: PlayState, detail = '') {
   getElement('viewport').dataset.state = next;
   const playing = next === 'playing';
   const paused = next === 'paused';
-  const complete = next === 'complete';
+  const ended = next === 'complete' || next === 'timeout';
   const overlayActionFocused = document.activeElement === ui.messageAction;
 
   input.setEnabled(playing);
@@ -64,13 +70,14 @@ function setState(next: PlayState, detail = '') {
   ui.pause.textContent = paused ? '계속하기' : '일시정지';
   ui.restart.disabled = next === 'loading';
   ui.message.hidden = playing;
-  ui.messageAction.hidden = !paused && !complete;
+  ui.messageAction.hidden = !paused && !ended;
 
   const messages = {
     loading: '게임을 불러오는 중',
     playing: '',
     paused: '일시정지',
-    complete: '플레이 테스트 완료',
+    complete: '신호 전송 완료',
+    timeout: '전송 시간 초과',
     error: '게임을 실행할 수 없습니다',
   };
   ui.messageTitle.textContent = messages[next];
@@ -78,7 +85,7 @@ function setState(next: PlayState, detail = '') {
   ui.messageAction.textContent = paused ? '계속하기' : '다시 플레이';
 
   if (playing && overlayActionFocused) ui.pause.focus({ preventScroll: true });
-  if (complete) ui.messageAction.focus({ preventScroll: true });
+  if (ended) ui.messageAction.focus({ preventScroll: true });
 }
 
 function togglePause() {
@@ -112,7 +119,7 @@ ui.messageAction.addEventListener(
   'click',
   () => {
     if (state === 'paused') togglePause();
-    else if (state === 'complete') restart();
+    else if (state === 'complete' || state === 'timeout') restart();
   },
   listenerOptions,
 );
@@ -168,7 +175,7 @@ if (import.meta.hot) {
 }
 
 ui.title.textContent = gameConfig.title;
-document.title = `${gameConfig.title} | Web Game Starter`;
+document.title = gameConfig.title;
 updateStats(0, 0);
 setState('loading');
 
@@ -188,12 +195,18 @@ try {
     onLoadError: () => setState('error', '캐릭터 이미지의 경로와 파일을 확인하세요.'),
     onProgress: (score, collected) => {
       updateStats(score, collected);
-      ui.announcement.textContent = `결정 ${total}개 중 ${collected}개 획득`;
+      ui.announcement.textContent =
+        collected === total ? '출구가 열렸습니다.' : `신호 ${total}개 중 ${collected}개 회수`;
     },
+    onTime: (seconds) => {
+      ui.time.textContent = `0:${String(seconds).padStart(2, '0')}`;
+      ui.time.classList.toggle('urgent', seconds <= 5);
+    },
+    onTimeout: () => setState('timeout', '신호를 모두 모아 제한 시간 안에 출구로 이동하세요.'),
     onComplete: (score) => {
       record.update(score);
       updateStats(score, total);
-      setState('complete', `결정을 모두 모았습니다. 점수 ${formatScore.format(score)}점.`);
+      setState('complete', `남은 시간 보너스를 포함해 ${formatScore.format(score)}점입니다.`);
     },
   });
 

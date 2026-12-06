@@ -54,25 +54,63 @@ test('포커스를 잃으면 자동 정지하고 명시적으로 재개한다', 
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
 });
 
-test('실제 이동·벽 충돌·수집 후 재시작하면 점수가 초기화된다', async ({ page }) => {
-  // 왼쪽 통로를 따라 아래쪽 벽까지 이동한 다음 오른쪽 결정을 수집한다.
-  // 벽에 멈춘 위치를 기준으로 시작하므로 프레임 타이밍 차이에 의존하지 않는다.
-  await page.keyboard.down('KeyS');
-  await page.waitForTimeout(2400);
-  await page.keyboard.up('KeyS');
-  await page.keyboard.down('KeyD');
-  await expect(page.locator('#score')).toHaveText('100', { timeout: 5000 });
-  await page.keyboard.up('KeyD');
-  await expect(page.locator('#collected')).toHaveText('1 / 5');
-  await page.locator('#restart').click();
+test('신호를 회수해 출구로 탈출하고 기록을 저장한다', async ({ page }) => {
+  async function move(key: string, milliseconds: number) {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(milliseconds);
+    await page.keyboard.up(key);
+  }
+
+  // 벽에 닿을 때까지 진행해 모서리 위치를 기준으로 방향을 바꾼다.
+  await move('KeyS', 2100);
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#collected')).toHaveText('0 / 5');
+  await move('KeyW', 2100);
+  await move('KeyD', 3300);
+  await expect(page.locator('#collected')).toHaveText('2 / 5');
+  await move('KeyS', 2100);
+  await expect(page.locator('#collected')).toHaveText('4 / 5');
+  await move('KeyA', 3300);
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'complete');
+  await expect(page.locator('#collected')).toHaveText('5 / 5');
+  const score = (await page.locator('#score').textContent())!;
+  expect(Number(score.replaceAll(',', ''))).toBeGreaterThan(500);
+  await page.locator('#message-action').click();
   await expect(page.locator('#score')).toHaveText('0');
   await expect(page.locator('#collected')).toHaveText('0 / 5');
+  await page.reload();
+  await expect(page.locator('#best')).toHaveText(score);
 });
 
 test('최고 기록은 새로고침 후 복원된다', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('web-game:starter-playtest:best:v1', '900'));
+  await page.evaluate(() => localStorage.setItem('web-game:signal-run:best:v1', '900'));
   await page.reload();
   await expect(page.locator('#best')).toHaveText('900');
+});
+
+test('첫 이동부터 시간이 흐르고, 일시정지 중에는 멈추며, 시간 초과 후 재도전할 수 있다', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '같은 타이머 흐름은 데스크톱에서 한 번 검증합니다.');
+  const timer = page.locator('#time');
+  await page.waitForTimeout(1100);
+  await expect(timer).toHaveText('0:20');
+  await page.keyboard.down('KeyD');
+  await expect(timer).toHaveText('0:19', { timeout: 3000 });
+  await page.keyboard.up('KeyD');
+  await page.locator('#pause').click();
+  const pausedTime = await timer.textContent();
+  await page.waitForTimeout(1100);
+  await expect(timer).toHaveText(pausedTime!);
+  await page.locator('#message-action').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'timeout', {
+    timeout: 23_000,
+  });
+  await expect(timer).toHaveText('0:00');
+  await page.locator('#message-action').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(timer).toHaveText('0:20');
 });
 
 test('저장소가 차단되어도 플레이가 가능하다', async ({ page }) => {

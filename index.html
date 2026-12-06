@@ -3,23 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111923" />
-    <meta name="description" content="PC와 모바일에서 즐길 수 있는 2D 웹게임 플레이 테스트" />
-    <title>Web Game Starter</title>
+    <meta name="theme-color" content="#081220" />
+    <meta name="description" content="20초 안에 신호를 회수하고 출구로 탈출하는 2D 웹게임" />
+    <title>시그널 런</title>
   </head>
   <body>
     <main class="shell">
       <header class="page-header">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">+</span> Web Game Starter
-        </div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true">⌁</span> SIGNAL RUN</div>
         <button type="button" id="restart" class="button secondary" disabled>처음부터</button>
       </header>
 
       <section class="workspace" aria-labelledby="title">
         <div class="intro">
-          <h1 id="title">플레이 테스트</h1>
-          <p>캐릭터를 움직여 노란 결정에 닿으세요.</p>
+          <h1 id="title">시그널 런</h1>
+          <p>20초 안에 신호를 회수하고 탈출하세요. 움직이면 시간이 시작됩니다.</p>
         </div>
 
         <div class="board">
@@ -85,11 +83,15 @@
         <aside class="info" aria-label="플레이 정보">
           <dl class="stats">
             <div>
+              <dt>남은 시간</dt>
+              <dd id="time">0:20</dd>
+            </div>
+            <div>
               <dt>점수</dt>
               <dd id="score">0</dd>
             </div>
             <div>
-              <dt>결정</dt>
+              <dt>회수한 신호</dt>
               <dd id="collected">0 / 0</dd>
             </div>
             <div>
@@ -98,6 +100,8 @@
             </div>
           </dl>
           <div class="instructions">
+            <h2>현재 목표</h2>
+            <p id="objective"></p>
             <h2>조작</h2>
             <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 또는 방향키로 이동합니다.</p>
             <p>터치 화면에서는 방향 버튼을 길게 누르세요.</p>
@@ -107,7 +111,7 @@
         </aside>
       </section>
       <p id="announcement" class="sr-only" role="status"></p>
-      <noscript><p>플레이 테스트에 JavaScript가 필요합니다.</p></noscript>
+      <noscript><p>시그널 런을 실행하려면 JavaScript가 필요합니다.</p></noscript>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

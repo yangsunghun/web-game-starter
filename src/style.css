@@ -2,11 +2,11 @@
   font-family: system-ui, sans-serif;
   color-scheme: dark;
   color: #edf5fc;
-  background: #111923;
-  --panel: #17232f;
-  --line: #30424f;
-  --muted: #b5c6d2;
-  --accent: #a9f3ca;
+  background: #081220;
+  --panel: #0e1c2c;
+  --line: #274158;
+  --muted: #a8bed2;
+  --accent: #70f6d8;
 }
 
 * {
@@ -15,7 +15,7 @@
 body {
   margin: 0;
   min-width: 270px;
-  background: radial-gradient(ellipse at 30% 0%, #223948, transparent 54%);
+  background: radial-gradient(ellipse at 28% 0%, #193a55, transparent 58%);
 }
 button {
   font: inherit;
@@ -51,7 +51,8 @@ button:disabled {
   gap: 11px;
   align-items: center;
   font-weight: 750;
-  letter-spacing: -0.02em;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.12em;
 }
 .brand-mark {
   display: grid;
@@ -79,6 +80,20 @@ button:disabled {
   letter-spacing: -0.065em;
   margin: 0 0 5px;
   line-height: 1.22;
+  color: #e1fff8;
+}
+
+#time {
+  font-family: ui-monospace, monospace;
+}
+
+#time.urgent {
+  color: #ffadd1;
+}
+
+#objective {
+  color: var(--accent);
+  margin-bottom: 16px;
 }
 .intro p {
   margin: 0;
@@ -263,7 +278,7 @@ kbd {
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     padding: 10px;
   }
