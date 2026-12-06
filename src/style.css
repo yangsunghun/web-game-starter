@@ -1,12 +1,12 @@
 :root {
   font-family: system-ui, sans-serif;
   color-scheme: dark;
-  color: #edf5fc;
-  background: #081220;
-  --panel: #0e1c2c;
-  --line: #274158;
-  --muted: #a8bed2;
-  --accent: #70f6d8;
+  color: #ede7d3;
+  background: #0c181a;
+  --panel: #122225;
+  --line: #3e524d;
+  --muted: #c0c7b3;
+  --accent: #ffda91;
 }
 
 * {
@@ -15,7 +15,9 @@
 body {
   margin: 0;
   min-width: 270px;
-  background: radial-gradient(ellipse at 28% 0%, #193a55, transparent 58%);
+  background:
+    radial-gradient(ellipse at 16% 0%, #263b32, transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 5px, #08121155 5px 6px);
 }
 button {
   font: inherit;
@@ -55,16 +57,10 @@ button:disabled {
   letter-spacing: 0.12em;
 }
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 33px;
-  height: 33px;
-  border-radius: 8px;
-  border: 1px solid #417362;
-  background: #20443d;
-  color: var(--accent);
-  font-size: 1.5rem;
-  line-height: 1;
+  width: 32px;
+  height: 32px;
+  background: url('./assets/station.png') 0 0 / 416px 32px no-repeat;
+  image-rendering: pixelated;
 }
 .workspace {
   display: grid;
@@ -80,7 +76,7 @@ button:disabled {
   letter-spacing: -0.065em;
   margin: 0 0 5px;
   line-height: 1.22;
-  color: #e1fff8;
+  color: #ffdf9d;
 }
 
 #time {
@@ -92,7 +88,7 @@ button:disabled {
 }
 
 #objective {
-  color: var(--accent);
+  color: #9dd8b7;
   margin-bottom: 16px;
 }
 
@@ -110,9 +106,28 @@ button:disabled {
   color: #ffd19d;
 }
 
-.drone-legend span {
-  margin-left: 0.35em;
-  color: var(--muted);
+.drone-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.atlas-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  background-image: url('./assets/station.png');
+  background-size: 416px 32px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.hunter-icon {
+  background-position: -64px 0;
+}
+
+.patrol-icon {
+  background-position: -128px 0;
 }
 .intro p {
   margin: 0;
@@ -127,6 +142,7 @@ button:disabled {
   background: var(--panel);
 }
 .board {
+  align-self: start;
   overflow: hidden;
   box-shadow: 0 18px 44px #070c1380;
 }

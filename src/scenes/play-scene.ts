@@ -3,6 +3,7 @@ import type { DirectionInput } from '../core/direction-input';
 import type { TileMap } from '../core/tile-map';
 import type { gameConfig } from '../game-config';
 import { Drone } from './drone';
+import { stationFrame, stationTexture, stationTile } from './station-art';
 
 type PlaySceneOptions = {
   config: typeof gameConfig;
@@ -17,8 +18,6 @@ type PlaySceneOptions = {
   onComplete: (score: number) => void;
 };
 
-const playerTexture = 'starter-player';
-
 export class PlayScene extends Phaser.Scene {
   private player?: Phaser.Physics.Arcade.Image;
   private collected = 0;
@@ -26,8 +25,7 @@ export class PlayScene extends Phaser.Scene {
   private remaining = 0;
   private clockStarted = false;
   private drones: Drone[] = [];
-  private exitHalo?: Phaser.GameObjects.Arc;
-  private exitLabel?: Phaser.GameObjects.Text;
+  private exitHatch?: Phaser.GameObjects.Image;
   private exitStatus?: Phaser.GameObjects.Text;
 
   constructor(private readonly options: PlaySceneOptions) {
@@ -35,8 +33,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   preload() {
-    if (!this.textures.exists(playerTexture)) {
-      this.load.image(playerTexture, this.options.config.player.image);
+    if (!this.textures.exists(stationTexture)) {
+      this.load.spritesheet(stationTexture, this.options.config.player.image, {
+        frameWidth: stationTile,
+        frameHeight: stationTile,
+      });
     }
   }
 
@@ -48,7 +49,7 @@ export class PlayScene extends Phaser.Scene {
     this.clockStarted = false;
     this.drones = [];
 
-    if (!this.textures.exists(playerTexture)) {
+    if (!this.textures.exists(stationTexture)) {
       this.options.onLoadError();
       return;
     }
@@ -56,12 +57,13 @@ export class PlayScene extends Phaser.Scene {
     const { map, config } = this.options;
     const tileSize = config.tileSize;
     const center = (index: number) => (index + 0.5) * tileSize;
-    this.drawFloor();
+    this.drawStation();
 
     const player = this.physics.add.image(
       center(map.start.column),
       center(map.start.row),
-      playerTexture,
+      stationTexture,
+      stationFrame.diver,
     );
     player
       .setDisplaySize(tileSize * 0.73, tileSize * 0.73)
@@ -69,12 +71,12 @@ export class PlayScene extends Phaser.Scene {
       .setCollideWorldBounds(true);
     player.setBodySize(player.width * 0.68, player.height * 0.68);
     this.player = player;
-    player.setTint(0xcaffff);
 
     const walls = this.physics.add.staticGroup();
     for (const { column, row } of map.walls) {
-      const block = this.add.rectangle(center(column), center(row), tileSize, tileSize, 0x142c42);
-      block.setStrokeStyle(1, 0x284965);
+      const x = center(column);
+      const y = center(row);
+      const block = this.add.zone(x, y, tileSize, tileSize);
       walls.add(block);
     }
     this.physics.add.collider(player, walls);
@@ -82,35 +84,30 @@ export class PlayScene extends Phaser.Scene {
     for (const { column, row } of map.crystals) {
       const x = center(column);
       const y = center(row);
-      const halo = this.add.circle(x, y, tileSize * 0.34, 0x5fffe1, 0.2);
-      const crystal = this.add.rectangle(x, y, tileSize * 0.29, tileSize * 0.29, 0x61ffe0);
-      crystal.setAngle(45).setStrokeStyle(2, 0xcbfff5);
+      const signal = this.add
+        .image(x, y, stationTexture, stationFrame.signal)
+        .setDisplaySize(tileSize * 0.72, tileSize * 0.72);
+      const crystal = this.add.zone(x, y, tileSize * 0.29, tileSize * 0.29);
       this.physics.add.existing(crystal, true);
       const collider = this.physics.add.overlap(player, crystal, () => {
         if (!crystal.active || this.completed) return;
         collider.destroy();
         crystal.destroy();
-        halo.destroy();
+        signal.destroy();
         this.collectCrystal();
       });
     }
 
     const exitX = center(config.exit.column);
     const exitY = center(config.exit.row);
-    this.exitHalo = this.add.circle(exitX, exitY, tileSize * 0.39, 0x4c2946, 0.65);
-    this.exitHalo.setStrokeStyle(2, 0xff91bc);
-    this.exitLabel = this.add
-      .text(exitX, exitY, '×', {
-        fontFamily: 'monospace',
-        fontSize: '19px',
-        color: '#ffd1e5',
-      })
-      .setOrigin(0.5);
+    this.exitHatch = this.add
+      .image(exitX, exitY, stationTexture, stationFrame.hatch)
+      .setDisplaySize(tileSize * 0.94, tileSize * 0.94);
     this.exitStatus = this.add
       .text(exitX + tileSize / 2, exitY, 'EXIT', {
         fontFamily: 'monospace',
         fontSize: '10px',
-        color: '#ffabd0',
+        color: '#efba80',
       })
       .setOrigin(0, 0.5);
     const exit = this.add.zone(exitX, exitY, tileSize * 0.7, tileSize * 0.7);
@@ -152,6 +149,9 @@ export class PlayScene extends Phaser.Scene {
     }
     const scale = x && y ? Math.SQRT1_2 : 1;
     avatar.setVelocity(x * player.speed * scale, y * player.speed * scale);
+    if (x !== 0) avatar.setFlipX(x < 0);
+    const stride = (x || y) && Math.floor(elapsed / 120) % 2;
+    avatar.setFrame(stride ? stationFrame.diverStride : stationFrame.diver, false, false);
   }
 
   private collectCrystal() {
@@ -159,8 +159,7 @@ export class PlayScene extends Phaser.Scene {
     const score = this.collected * this.options.config.pointsPerCrystal;
     this.options.onProgress(score, this.collected);
     if (this.collected === this.options.map.crystals.length) {
-      this.exitHalo?.setFillStyle(0x156855, 0.8).setStrokeStyle(2, 0x69ffe1);
-      this.exitLabel?.setText('↓').setColor('#a8ffed');
+      this.exitHatch?.setFrame(stationFrame.hatchOpen, false, false);
       this.exitStatus?.setColor('#a8ffed');
     }
   }
@@ -170,20 +169,34 @@ export class PlayScene extends Phaser.Scene {
     this.player?.setVelocity(0, 0);
   }
 
-  private drawFloor() {
+  private drawStation() {
     const { map, config } = this.options;
-    const tileSize = config.tileSize;
-    const floor = this.add.graphics();
-
-    for (let row = 0; row < map.rows; row += 1) {
-      for (let column = 0; column < map.columns; column += 1) {
-        const x = column * tileSize;
-        const y = row * tileSize;
-        floor.fillStyle((row + column) % 2 ? 0x0a1626 : 0x0e1d2f);
-        floor.fillRect(x, y, tileSize, tileSize);
-        floor.fillStyle(0x3c6489, 0.5);
-        floor.fillRect(x + 3, y + 3, 2, 2);
+    const key = 'station-layout';
+    if (!this.textures.exists(key)) {
+      const layout = this.textures.createCanvas(
+        key,
+        map.columns * stationTile,
+        map.rows * stationTile,
+      );
+      if (!layout) throw new Error('중계소 타일을 그릴 수 없습니다.');
+      for (let row = 0; row < map.rows; row += 1) {
+        for (let column = 0; column < map.columns; column += 1) {
+          const pattern = (row * 11 + column * 7) % 29;
+          const floor =
+            pattern === 0
+              ? stationFrame.grate
+              : pattern % 2
+                ? stationFrame.floor
+                : stationFrame.floorAlt;
+          const frame = config.map[row]?.[column] === '#' ? stationFrame.wall : floor;
+          layout.drawFrame(stationTexture, frame, column * stationTile, row * stationTile, false);
+        }
       }
+      layout.refresh();
     }
+    this.add
+      .image(0, 0, key)
+      .setOrigin(0)
+      .setDisplaySize(map.columns * config.tileSize, map.rows * config.tileSize);
   }
 }

@@ -67,12 +67,17 @@ test('신호를 회수해 출구로 탈출하고 기록을 저장한다', async 
   await expect(page.locator('#collected')).toHaveText('0 / 5');
   await page.locator('#restart').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
-  await move('KeyD', 3100);
+  await page.keyboard.down('KeyD');
   await expect(page.locator('#collected')).toHaveText('2 / 5');
-  await move('KeyS', 1850);
+  await page.waitForTimeout(850);
+  await page.keyboard.up('KeyD');
+  await page.keyboard.down('KeyS');
   await expect(page.locator('#collected')).toHaveText('4 / 5');
-  await move('KeyA', 3100);
+  await page.waitForTimeout(500);
+  await page.keyboard.up('KeyS');
+  await page.keyboard.down('KeyA');
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'complete');
+  await page.keyboard.up('KeyA');
   await expect(page.locator('#collected')).toHaveText('5 / 5');
   const score = (await page.locator('#score').textContent())!;
   expect(Number(score.replaceAll(',', ''))).toBeGreaterThan(500);
@@ -99,6 +104,8 @@ test('첫 이동부터 시간이 흐르고, 일시정지 중에는 멈추며, �
   await expect(timer).toHaveText('0:20');
   await page.keyboard.down('KeyD');
   await expect(timer).toHaveText('0:19', { timeout: 3000 });
+  // Stop at the wall so client frame timing cannot leave the player on a tile edge.
+  await page.waitForTimeout(2200);
   await page.keyboard.up('KeyD');
   await page.locator('#pause').click();
   const pausedTime = await timer.textContent();

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { stationFrame, stationTexture } from './station-art';
 
 type Cell = { column: number; row: number };
 
@@ -6,7 +7,6 @@ export type DroneConfig = {
   start: Cell;
   speed: number;
   activationMs: number;
-  color: number;
   patrol?: Cell;
 };
 
@@ -37,8 +37,7 @@ export function nextDroneStep(map: readonly string[], from: Cell, target: Cell) 
 }
 
 export class Drone {
-  private readonly sprite: Phaser.GameObjects.Container;
-  private readonly eye: Phaser.GameObjects.Rectangle;
+  private readonly sprite: Phaser.GameObjects.Image;
   private cell: Cell;
   private next?: Cell;
   private patrolReturning = false;
@@ -50,15 +49,14 @@ export class Drone {
     private readonly config: DroneConfig,
   ) {
     this.cell = config.start;
-    const radius = tileSize * 0.32;
-    const glow = scene.add.circle(0, 0, radius * 1.35, config.color, 0.22);
-    const armor = scene.add
-      .rectangle(0, 0, radius * 1.55, radius * 1.55, 0x321d35)
-      .setAngle(45)
-      .setStrokeStyle(2, config.color);
-    this.eye = scene.add.rectangle(0, 0, radius, radius * 0.55, config.color);
     this.sprite = scene.add
-      .container(this.center(this.cell.column), this.center(this.cell.row), [glow, armor, this.eye])
+      .image(
+        this.center(this.cell.column),
+        this.center(this.cell.row),
+        stationTexture,
+        config.patrol ? stationFrame.patrol : stationFrame.hunter,
+      )
+      .setDisplaySize(tileSize * 0.9, tileSize * 0.9)
       .setDepth(3)
       .setAlpha(0.48);
   }
@@ -67,6 +65,15 @@ export class Drone {
     if (elapsed < this.config.activationMs) return false;
     this.sprite.setAlpha(1);
     const { patrol, start, speed } = this.config;
+    const stride = Math.floor(elapsed / 125) % 2;
+    const frame = patrol
+      ? stride
+        ? stationFrame.patrolStride
+        : stationFrame.patrol
+      : stride
+        ? stationFrame.hunterStride
+        : stationFrame.hunter;
+    this.sprite.setFrame(frame, false, false);
     const playerCell = {
       column: Math.floor(player.x / this.tileSize),
       row: Math.floor(player.y / this.tileSize),
@@ -99,7 +106,7 @@ export class Drone {
           this.sprite.x + (dx / distance) * step,
           this.sprite.y + (dy / distance) * step,
         );
-        this.eye.setPosition(Math.sign(dx) * 3, Math.sign(dy) * 3);
+        if (dx !== 0) this.sprite.setFlipX(dx < 0);
       }
     }
 
