@@ -1,8 +1,57 @@
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/pretendard/Pretendard-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/pretendard/Pretendard-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/pretendard/Pretendard-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/pretendard/Pretendard-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./assets/fonts/pretendard/Pretendard-ExtraBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('./assets/fonts/pretendard/Pretendard-Black.woff2') format('woff2');
+}
+
 :root {
   font-family:
-    'Segoe UI',
-    system-ui,
+    'Pretendard',
     -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
     sans-serif;
   color-scheme: dark;
   color: #ebe8d8;
@@ -105,7 +154,8 @@ button:disabled {
   background: var(--glass);
   backdrop-filter: blur(4px);
   color: #f0edd9;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -221,7 +271,8 @@ kbd {
   min-width: 1.25em;
   text-align: center;
   font-size: 0.62rem;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 900;
   color: #f3f2e8;
   background: #1d241b;
@@ -230,7 +281,8 @@ kbd {
 }
 
 .tag {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.64rem;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -315,7 +367,8 @@ kbd {
   bottom: 6px;
   z-index: 35;
   margin: 0;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.6rem;
   color: #b4bda6b8;
   text-shadow: 0 1px 4px #000;
@@ -366,7 +419,8 @@ kbd {
 }
 
 .ew-stamp {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 900;
   letter-spacing: 0.14em;
@@ -386,7 +440,8 @@ kbd {
 }
 
 .ew-eyebrow {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.28em;
@@ -470,7 +525,8 @@ kbd {
 }
 
 .ew-menu-code {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
   font-weight: 900;
   opacity: 0.72;
@@ -482,7 +538,8 @@ kbd {
 }
 
 .ew-menu-text strong {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 1rem;
   font-weight: 900;
   letter-spacing: 0.12em;
@@ -562,7 +619,8 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   font-weight: 900;
   color: var(--accent);
@@ -578,7 +636,8 @@ kbd {
 
 .title-camp-foot strong {
   display: block;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.94rem;
   letter-spacing: 0.08em;
 }
@@ -590,7 +649,8 @@ kbd {
 }
 
 .clear-pips {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 900;
   color: var(--ok);
@@ -664,7 +724,8 @@ kbd {
   border: 1px solid var(--line);
   background: var(--inset);
   color: #cfd3c0;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -706,7 +767,8 @@ kbd {
   display: flex;
   gap: 12px;
   align-items: center;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
   font-weight: 900;
 }
@@ -722,7 +784,8 @@ kbd {
 
 .campaign-hero-info h2 {
   margin: 0;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   letter-spacing: 0.08em;
   color: #fff6dc;
@@ -807,7 +870,8 @@ kbd {
 }
 
 .stage-code {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
   font-weight: 900;
   color: var(--accent);
@@ -818,7 +882,8 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.62rem;
   font-weight: 900;
   padding: 2px 6px;
@@ -876,7 +941,8 @@ kbd {
   background: #0f130e;
   color: #dfd9be;
   font-size: 0.68rem;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
 }
 
@@ -891,7 +957,8 @@ kbd {
 }
 
 .event-chip {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.64rem;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -906,7 +973,8 @@ kbd {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   color: var(--muted);
 }
@@ -916,7 +984,8 @@ kbd {
 }
 
 .diff-badge {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.62rem;
   font-weight: 900;
   letter-spacing: 0.06em;
@@ -1005,7 +1074,8 @@ kbd {
 }
 
 .dossier-code {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 900;
   color: var(--accent);
@@ -1032,7 +1102,8 @@ kbd {
 }
 
 .armory-header strong {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 1rem;
   color: var(--accent);
   letter-spacing: 0.08em;
@@ -1077,7 +1148,8 @@ kbd {
 }
 
 .rack-label {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.64rem;
   font-weight: 900;
   letter-spacing: 0.14em;
@@ -1095,7 +1167,8 @@ kbd {
 }
 
 .kit-badge {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.66rem;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -1116,7 +1189,8 @@ kbd {
 }
 
 .preview-slot .num {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   font-weight: 900;
 }
@@ -1127,7 +1201,8 @@ kbd {
 }
 
 .preview-slot strong {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   color: #eee9d5;
 }
@@ -1169,7 +1244,8 @@ kbd {
 }
 
 .throw-card .lock-mini {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.54rem;
   color: var(--muted);
   display: inline-flex;
@@ -1183,7 +1259,8 @@ kbd {
 }
 
 .throw-card strong {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
 }
 
@@ -1222,7 +1299,8 @@ kbd {
   border: 1px solid var(--line);
   background: var(--inset);
   color: var(--muted);
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   font-weight: 800;
   cursor: pointer;
@@ -1235,7 +1313,8 @@ kbd {
 }
 
 .armory-count {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 900;
   color: var(--accent);
@@ -1308,7 +1387,8 @@ kbd {
 
 .era-tag {
   font-size: 0.56rem;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
   padding: 1px 4px;
   background: #2c3325;
@@ -1323,7 +1403,8 @@ kbd {
 
 .slot-badge {
   font-size: 0.62rem;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 900;
   background: var(--accent);
   color: var(--accent-ink);
@@ -1334,7 +1415,8 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.56rem;
   font-weight: 900;
   color: #e4ba88;
@@ -1350,7 +1432,8 @@ kbd {
 }
 
 .new-badge {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.56rem;
   font-weight: 900;
   color: #0e1e12;
@@ -1373,7 +1456,8 @@ kbd {
 }
 
 .armory-card strong {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -1392,7 +1476,8 @@ kbd {
   grid-template-columns: 10px 1fr;
   align-items: center;
   gap: 4px;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.54rem;
   color: var(--muted);
 }
@@ -1529,7 +1614,8 @@ kbd {
 }
 
 .hp-num {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 900;
   color: #f4f2e6;
@@ -1537,7 +1623,8 @@ kbd {
 }
 
 .objective-line {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.66rem;
   font-weight: 800;
   color: var(--accent);
@@ -1569,7 +1656,8 @@ kbd {
   background: var(--glass);
   backdrop-filter: blur(4px);
   color: var(--muted);
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
 }
 
@@ -1608,7 +1696,8 @@ kbd {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 900;
 }
@@ -1652,7 +1741,8 @@ kbd {
   height: 22px;
   border: 1px solid #4e5948;
   background: #0c100b;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 900;
   font-size: 0.72rem;
 }
@@ -1716,14 +1806,16 @@ kbd {
 }
 
 .active-weapon-meta strong {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.84rem;
   color: #fff6dc;
   white-space: nowrap;
 }
 
 .ammo-badge {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.84rem;
   font-weight: 900;
   color: var(--accent);
@@ -1791,7 +1883,8 @@ kbd {
 }
 
 .slot-key {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.64rem;
   font-weight: 900;
   color: var(--accent);
@@ -1803,7 +1896,8 @@ kbd {
 }
 
 .slot-name {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.64rem;
   font-weight: 800;
   white-space: nowrap;
@@ -1846,7 +1940,8 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 900;
   color: var(--accent);
@@ -1883,7 +1978,8 @@ kbd {
 .upgrade-btn span {
   font-size: 0.66rem;
   color: var(--accent);
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
 }
 
@@ -1917,7 +2013,8 @@ kbd {
 }
 
 .count-pip {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   background: #0a0d09;
   border: 1px solid var(--line);
   padding: 0 4px;
@@ -1967,7 +2064,8 @@ kbd {
 }
 
 .message strong {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: clamp(1.6rem, 4vw, 2.5rem);
   color: var(--accent);
   letter-spacing: 0.1em;
@@ -1976,7 +2074,8 @@ kbd {
 .message p {
   margin: 0;
   color: var(--muted);
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.84rem;
 }
 
@@ -2001,7 +2100,8 @@ kbd {
 }
 
 .unlock-strip-title {
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 900;
   letter-spacing: 0.16em;
@@ -2023,7 +2123,8 @@ kbd {
   border: 1px solid var(--ok);
   background: #0f130e;
   color: #e9ffef;
-  font-family: ui-monospace, monospace;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   font-weight: 800;
 }

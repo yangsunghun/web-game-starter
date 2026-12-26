@@ -13,7 +13,7 @@ export const LOADOUT_PRESETS: readonly LoadoutPreset[] = [
   {
     id: 'balanced',
     name: '돌격 균형',
-    description: '소총·SMG·샷건·바주카의 올라운더 조합',
+    description: '소총, SMG, 샷건, 바주카의 올라운더 조합',
     weapons: ['rifle', 'smg', 'shotgun', 'bazooka'],
   },
   {

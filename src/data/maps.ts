@@ -151,7 +151,7 @@ export const MAP_WW2_1_BEACH: BattlefieldConfig = {
     enemySpeedMult: 1.0,
     enemyDetectMult: 1.0,
   },
-  objectiveHint: 'WAVE 1 · 남쪽 해변 상륙 — 북쪽 벙커 거점을 돌파하세요',
+  objectiveHint: 'WAVE 1: 남쪽 해변 상륙, 북쪽 벙커 거점을 돌파하세요',
   playerSpawn: { x: 540, y: 1290, hp: 140, speed: 138 },
   allies: [
     { role: 'rifleman', x: 420, y: 1315 },
@@ -243,7 +243,7 @@ export const MAP_WW2_2_BUNKER_STEALTH: BattlefieldConfig = {
     enemySpeedMult: 0.92,
     enemyDetectMult: 0.9,
   },
-  objectiveHint: 'SPEC-OPS · 남서 참호 돌파 — 지그재그 진지를 우회해 HVT 2명을 제거하세요',
+  objectiveHint: 'SPEC-OPS: 남서 참호 돌파, 지그재그 진지를 우회해 HVT 2명을 제거하세요',
   playerSpawn: { x: 78, y: 506, hp: 125, speed: 138 },
   allies: [],
   zones: [
@@ -333,7 +333,7 @@ export const MAP_WW2_2_ARTILLERY_STEALTH: BattlefieldConfig = {
     enemySpeedMult: 1.0,
     enemyDetectMult: 1.0,
   },
-  objectiveHint: 'SPEC-OPS · 남동→북서 계단식 포병 진지 — 장교 HVT 2명을 제거하세요',
+  objectiveHint: 'SPEC-OPS: 남동에서 북서 계단식 포병 진지, 장교 HVT 2명을 제거하세요',
   playerSpawn: { x: 960, y: 1310, hp: 125, speed: 138 },
   allies: [],
   zones: [
@@ -433,7 +433,7 @@ export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
     enemySpeedMult: 1.04,
     enemyDetectMult: 1.05,
   },
-  objectiveHint: 'SPEC-OPS · 북문 돌파 성채 — 외곽과 내성을 우회해 사령관 HVT 3명을 제거하세요',
+  objectiveHint: 'SPEC-OPS: 북문 돌파 성채, 외곽과 내성을 우회해 사령관 HVT 3명을 제거하세요',
   playerSpawn: { x: 680, y: 86, hp: 125, speed: 138 },
   allies: [],
   zones: [
@@ -543,7 +543,7 @@ export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
     enemySpeedMult: 1.0,
     enemyDetectMult: 1.0,
   },
-  objectiveHint: 'WAVE 1 / 5 · 사방에서 몰려오는 공세로부터 중앙 HQ를 사수하세요',
+  objectiveHint: 'WAVE 1 / 5: 사방에서 몰려오는 공세로부터 중앙 HQ를 사수하세요',
   hq: { x: 480, y: 290, width: 76, height: 76, maxHp: 450 },
   turretPads: [
     { x: 340, y: 185 },
@@ -661,7 +661,7 @@ export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
     enemySpeedMult: 1.08,
     enemyDetectMult: 1.1,
   },
-  objectiveHint: 'SPEC-OPS · 비대칭 운하 교량과 컨테이너 부두를 돌파해 HVT 2명을 제거하세요',
+  objectiveHint: 'SPEC-OPS: 비대칭 운하 교량과 컨테이너 부두를 돌파해 HVT 2명을 제거하세요',
   playerSpawn: { x: 120, y: 155, hp: 125, speed: 142 },
   allies: [],
   zones: [
@@ -769,7 +769,7 @@ export const MAP_MOD_2_SAFEHOUSE_STEALTH: BattlefieldConfig = {
     enemySpeedMult: 1.1,
     enemyDetectMult: 1.14,
   },
-  objectiveHint: 'SPEC-OPS · 시가 4개 건물 침투 — 고정 키트로 HVT 3명을 제거하세요',
+  objectiveHint: 'SPEC-OPS: 시가 4개 건물 침투, 고정 키트로 HVT 3명을 제거하세요',
   playerSpawn: { x: 110, y: 1005, hp: 125, speed: 142 },
   allies: [],
   zones: [
@@ -873,7 +873,7 @@ export const MAP_MOD_3_CROSSROAD_DOM: BattlefieldConfig = {
     enemySpeedMult: 1.05,
     enemyDetectMult: 1.05,
   },
-  objectiveHint: '고정 화면 4거리 · A · B · C 거점을 점령해 300점을 선취하세요',
+  objectiveHint: '고정 화면 4거리: A, B, C 거점을 점령해 300점을 선취하세요',
   playerSpawn: { x: 96, y: 290, hp: 150, speed: 142 },
   allies: [
     { role: 'rifleman', x: 86, y: 180 },
@@ -954,7 +954,7 @@ export const MAP_FUT_1_LAB_STEALTH: BattlefieldConfig = {
     turretDamage: 14,
     turretFireIntervalMs: 320,
   },
-  objectiveHint: 'SPEC-OPS · 남동 에어록(우→좌) — EMP로 격벽을 해제하고 터렛을 우회하세요',
+  objectiveHint: 'SPEC-OPS: 남동 에어록(우측에서 좌측), EMP로 격벽을 해제하고 터렛을 우회하세요',
   playerSpawn: { x: 882, y: 508, hp: 125, speed: 146 },
   allies: [],
   enemyTurrets: [
@@ -1044,7 +1044,7 @@ export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
     turretDamage: 16,
     turretFireIntervalMs: 280,
   },
-  objectiveHint: 'SPEC-OPS · 북동 도킹 베이→남서 제어실 — 3개 냉각수 섬과 터렛 3기를 돌파하세요',
+  objectiveHint: 'SPEC-OPS: 북동 도킹 베이에서 남서 제어실, 3개 냉각수 섬과 터렛 3기를 돌파하세요',
   playerSpawn: { x: 1550, y: 125, hp: 125, speed: 146 },
   allies: [],
   enemyTurrets: [
@@ -1161,7 +1161,7 @@ export const MAP_FUT_3_OMEGA_ARENA: BattlefieldConfig = {
     enemySpeedMult: 1.08,
     enemyDetectMult: 1.1,
   },
-  objectiveHint: '오메가 코어 아레나 · 중앙 코어(B)와 발전 베이(A·C)를 점령하세요',
+  objectiveHint: '오메가 코어 아레나: 중앙 코어(B)와 발전 베이(A, C)를 점령하세요',
   playerSpawn: { x: 130, y: 520, hp: 155, speed: 146 },
   allies: [
     { role: 'rifleman', x: 120, y: 360 },

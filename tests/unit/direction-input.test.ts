@@ -27,7 +27,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('PC·터치 입력', () => {
+describe('PC 및 터치 입력', () => {
   it('같은 방향의 두 키를 독립적으로 해제한다', () => {
     key('keydown', 'ArrowRight');
     key('keydown', 'KeyD');

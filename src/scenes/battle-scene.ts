@@ -511,12 +511,12 @@ export class BattleScene extends Phaser.Scene {
     this.waveBanner =
       this.mapConfig.objectiveHint ??
       (this.startConfig.mode === 'stealth'
-        ? 'SPEC-OPS · 엄폐물로 사선을 차단하고 HVT를 제거하세요'
+        ? 'SPEC-OPS: 엄폐물로 사선을 차단하고 HVT를 제거하세요'
         : this.startConfig.mode === 'defense'
-          ? `WAVE 1 / ${this.mapConfig.waves.length} · 본부 방어 시작`
+          ? `WAVE 1 / ${this.mapConfig.waves.length}: 본부 방어 시작`
           : this.startConfig.mode === 'domination'
-            ? 'A · B · C 거점을 점령해 300점을 선취하세요'
-            : 'WAVE 1 · 동쪽 방어선 돌파');
+            ? 'A, B, C 거점을 점령해 300점을 선취하세요'
+            : 'WAVE 1: 동쪽 방어선 돌파');
     this.waveBannerTimerMs = 2800;
     this.waveTransitionTimerMs = 0;
     this.hudEmitTimerMs = 0;
@@ -563,7 +563,7 @@ export class BattleScene extends Phaser.Scene {
       this.hqZone = hqZone;
       this.add
         .text(hq.x, hq.y - hq.height / 2 - 22, '본부 HQ', {
-          fontFamily: 'system-ui, sans-serif',
+          fontFamily: 'Pretendard, sans-serif',
           fontSize: '12px',
           fontStyle: 'bold',
           color: '#ffe09c',
@@ -576,7 +576,7 @@ export class BattleScene extends Phaser.Scene {
       const cz = this.mapConfig.captureZone;
       this.add
         .text(cz.x, cz.y - cz.radius - 16, '지휘 거점', {
-          fontFamily: 'system-ui, sans-serif',
+          fontFamily: 'Pretendard, sans-serif',
           fontSize: '12px',
           fontStyle: 'bold',
           color: '#7ee6ff',
@@ -589,7 +589,7 @@ export class BattleScene extends Phaser.Scene {
       for (const pt of this.mapConfig.dominationPoints) {
         this.add
           .text(pt.x, pt.y - pt.radius - 14, pt.label, {
-            fontFamily: 'ui-monospace, monospace',
+            fontFamily: 'Pretendard, sans-serif',
             fontSize: '14px',
             fontStyle: 'bold',
             color: '#f5f2dc',
@@ -647,7 +647,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.waveBannerText = this.add
       .text(this.scale.width / 2 - 50, 18, this.waveBanner, {
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: 'Pretendard, sans-serif',
         fontSize: '16px',
         fontStyle: 'bold',
         color: this.startConfig.era === 'future' ? '#92f7ff' : '#ffe09c',
@@ -661,7 +661,7 @@ export class BattleScene extends Phaser.Scene {
     this.countdownGfx = this.add.graphics().setScrollFactor(0).setDepth(20);
     this.countdownText = this.add
       .text(this.scale.width / 2, this.scale.height / 2 - 12, '3', {
-        fontFamily: 'ui-monospace, monospace',
+        fontFamily: 'Pretendard, sans-serif',
         fontSize: '72px',
         fontStyle: 'bold',
         color: this.startConfig.era === 'future' ? '#62f2ff' : '#fff0b8',
@@ -673,7 +673,7 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(21);
     this.countdownSubText = this.add
       .text(this.scale.width / 2, this.scale.height / 2 + 48, this.waveBanner, {
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: 'Pretendard, sans-serif',
         fontSize: '14px',
         fontStyle: 'bold',
         color: '#ebe8d8',
@@ -1255,7 +1255,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillCircle(turret.x, turret.y, 6);
     }
 
-    // HVT target markers & alert badges (no floor vision cones — authentic Endless War LOS)
+    // HVT target markers & alert badges (no floor vision cones, authentic Endless War LOS)
     for (const unit of this.units) {
       if (!unit.alive || unit.team !== 'enemy') continue;
 
@@ -2800,7 +2800,7 @@ export class BattleScene extends Phaser.Scene {
           };
           this.waveBanner = `WAVE ${this.waveIndex + 1} 방어 성공! +${WAVE_CLEAR_BONUS_GOLD} 골드`;
         } else {
-          this.waveBanner = `WAVE ${this.waveIndex + 1} 클리어 · 적 증원 접근 중!`;
+          this.waveBanner = `WAVE ${this.waveIndex + 1} 클리어, 적 증원 접근 중!`;
         }
         this.waveBannerTimerMs = 1600;
         this.options.onAnnounce(this.waveBanner);
@@ -2814,7 +2814,7 @@ export class BattleScene extends Phaser.Scene {
           if (this.playerUnit && this.playerUnit.alive) {
             this.playerUnit.hp = Math.min(this.playerUnit.maxHp, this.playerUnit.hp + 25);
           }
-          this.waveBanner = `WAVE ${this.waveIndex + 1} / ${totalWaves} · 교전 개시`;
+          this.waveBanner = `WAVE ${this.waveIndex + 1} / ${totalWaves}: 교전 개시`;
           this.waveBannerTimerMs = 2400;
           this.options.onAnnounce(`웨이브 ${this.waveIndex + 1} 시작.`);
           this.emitHud();
@@ -3421,7 +3421,7 @@ export class BattleScene extends Phaser.Scene {
         label: '응급 보급',
         cost: getUpgradeCost(e, 'supply'),
         enabled: canPurchaseUpgrade(e, 'supply', alliesAlive),
-        detail: 'HP+60·HQ+120',
+        detail: 'HP+60 / HQ+120',
       },
     ];
   }

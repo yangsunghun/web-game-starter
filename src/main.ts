@@ -224,7 +224,7 @@ function initStaticIcons() {
 
 function updateStorageMessage() {
   const text = campaignStorage.isPersistent()
-    ? '진행도·무기 해금: 브라우저 로컬 저장'
+    ? '진행도와 무기 해금: 브라우저 로컬 저장'
     : '저장 공간을 사용할 수 없어 이번 접속 동안만 진행도를 유지합니다.';
   ui.storageStatus.textContent = text;
   ui.briefingStorageStatus.textContent = text;
@@ -330,7 +330,7 @@ function renderBriefing() {
   ui.shell.dataset.era = activeEra;
 
   // ---- Title view ----
-  ui.titleProgressStamp.textContent = `CAMPAIGN ${clearedTotal}/${STAGES.length} · ARSENAL ${unlockedWeapons.size}/${WEAPONS.length}`;
+  ui.titleProgressStamp.textContent = `CAMPAIGN ${clearedTotal}/${STAGES.length} | ARSENAL ${unlockedWeapons.size}/${WEAPONS.length}`;
   ui.menuDeploySub.textContent = `${nextStage.code} ${nextStage.title}`;
   ui.menuArmorySub.textContent = `무기고 해금 ${unlockedWeapons.size} / ${WEAPONS.length}`;
 
@@ -348,7 +348,7 @@ function renderBriefing() {
       <div class="title-camp-scrim" aria-hidden="true"></div>
       <div class="title-camp-body">
         <div class="title-camp-head">
-          <span>${camp.roman} · ${camp.year}</span>
+          <span>${camp.roman} / ${camp.year}</span>
           ${unlocked ? '' : getHudIconSvg('lock')}
         </div>
         <div class="title-camp-foot">
@@ -413,16 +413,16 @@ function renderBriefing() {
   if (selectedTab === 'event') {
     ui.campaignBannerImg.src = COVER_ART_URL;
     ui.campaignBannerImg.alt = 'EVENT OPS';
-    ui.campaignBannerYear.textContent = 'SPECIAL · EVENT';
+    ui.campaignBannerYear.textContent = 'SPECIAL EVENT';
     ui.campaignClearLabel.textContent = `${tabCleared} / ${EVENT_STAGES.length} CLEARED`;
     ui.campaignBannerTitle.textContent = 'EVENT OPS';
-    ui.campaignBannerSub.textContent = '노르망디 해변 상륙 · 전초기지 사방 방어 (상시 개방)';
+    ui.campaignBannerSub.textContent = '노르망디 해변 상륙, 전초기지 사방 방어 (상시 개방)';
     ui.campaignClearFill.style.width = `${Math.round((tabCleared / EVENT_STAGES.length) * 100)}%`;
   } else {
     const activeCamp = CAMPAIGNS.find((c) => c.id === selectedTab) ?? CAMPAIGNS[0]!;
     ui.campaignBannerImg.src = ERA_ART_URLS[activeCamp.id];
     ui.campaignBannerImg.alt = activeCamp.title;
-    ui.campaignBannerYear.textContent = `${activeCamp.roman} · ${activeCamp.year}`;
+    ui.campaignBannerYear.textContent = `${activeCamp.roman} / ${activeCamp.year}`;
     ui.campaignClearLabel.textContent = `${tabCleared} / ${tabStages.length} CLEARED`;
     ui.campaignBannerTitle.textContent = activeCamp.title;
     ui.campaignBannerSub.textContent = activeCamp.subtitle;
@@ -458,7 +458,7 @@ function renderBriefing() {
         ${getModeIconSvg(stage.mode)}
         <div class="stage-title-block">
           <strong>${stage.title}</strong>
-          <small>${modeMeta.name} · ${stage.subtitle}</small>
+          <small>${modeMeta.name} | ${stage.subtitle}</small>
         </div>
       </div>
       <div class="stage-rewards"></div>
@@ -474,7 +474,7 @@ function renderBriefing() {
         stage.rewardWeapons.length === 0 &&
         stage.rewardThrowables.length === 0
       ) {
-        rewardBox.innerHTML = '<span class="event-chip">SPECIAL EVENT · 상시 개방</span>';
+        rewardBox.innerHTML = '<span class="event-chip">SPECIAL EVENT (상시 개방)</span>';
       } else {
         renderRewardChips(rewardBox, stage.rewardWeapons, stage.rewardThrowables);
       }
@@ -494,13 +494,13 @@ function renderBriefing() {
 
   // ---- Loadout & Armory view ----
   const isArmoryOnly = briefingView === 'armory';
-  ui.loadoutBack.textContent = isArmoryOnly ? '← TITLE' : '← STAGES';
+  ui.loadoutBack.textContent = isArmoryOnly ? 'TITLE' : 'STAGES';
   ui.loadoutDossier.hidden = isArmoryOnly;
   ui.armoryHeader.hidden = !isArmoryOnly;
   ui.startBattle.hidden = isArmoryOnly;
   ui.armoryToCampaign.hidden = !isArmoryOnly;
   ui.loadoutSlotsBar.hidden = isArmoryOnly;
-  ui.armoryHeaderSub.textContent = `해금 ${unlockedWeapons.size} / ${WEAPONS.length} · 투척 ${unlockedThrowables.size} / ${THROWABLES.length} — 스테이지 클리어로 추가 해금`;
+  ui.armoryHeaderSub.textContent = `해금 ${unlockedWeapons.size} / ${WEAPONS.length}, 투척 ${unlockedThrowables.size} / ${THROWABLES.length} (스테이지 클리어로 추가 해금)`;
 
   const modeMeta = GAME_MODES.find((m) => m.id === currentStage.mode) ?? GAME_MODES[0]!;
   const eraTheme = ERA_THEMES[currentStage.era];
@@ -560,7 +560,7 @@ function renderBriefing() {
     btn.disabled = !unlocked || Boolean(fixedKit);
     btn.title = unlocked
       ? item.description
-      : `잠김 — STAGE ${reqStage?.code ?? '?'} 클리어 시 해금`;
+      : `잠김 (STAGE ${reqStage?.code ?? '?'} 클리어 시 해금)`;
     btn.setAttribute('aria-pressed', String(active));
     btn.innerHTML = `${getThrowableIconSvg(item.id)}<strong>${item.shortName}</strong>${
       unlocked
@@ -603,8 +603,8 @@ function renderBriefing() {
     btn.dataset.armoryWeapon = weapon.id;
     btn.disabled = !unlocked || isArmoryOnly || Boolean(fixedKit);
     btn.title = unlocked
-      ? `${weapon.name} — ${weapon.description}`
-      : `잠김 — STAGE ${reqStage?.code ?? '?'} 클리어 시 해금`;
+      ? `${weapon.name}: ${weapon.description}`
+      : `잠김 (STAGE ${reqStage?.code ?? '?'} 클리어 시 해금)`;
     btn.setAttribute('aria-pressed', String(selected));
     const rightBadge = !unlocked
       ? `<span class="lock-badge">${getHudIconSvg('lock')}CLEAR ${reqStage?.code ?? '?'}</span>`
@@ -615,7 +615,7 @@ function renderBriefing() {
           : '';
     btn.innerHTML = `
       <div class="armory-head">
-        <span class="era-tag${isFuture ? ' future' : ''}">${ERA_BADGES[weapon.era]} · ${weapon.category}</span>
+        <span class="era-tag${isFuture ? ' future' : ''}">${ERA_BADGES[weapon.era]} / ${weapon.category}</span>
         ${rightBadge}
       </div>
       <div class="armory-icon">${getWeaponArtImg(weapon.id)}</div>
@@ -647,7 +647,7 @@ function renderHud(hud: BattleHudState) {
   const modeMeta = GAME_MODES.find((m) => m.id === hud.mode) ?? GAME_MODES[0]!;
   const eraTheme = ERA_THEMES[hud.era];
   ui.shell.dataset.era = hud.era;
-  ui.modeBadge.textContent = `${stage.code} · ${modeMeta.subtitle}`;
+  ui.modeBadge.textContent = `${stage.code} ${modeMeta.subtitle}`;
   ui.eraBadge.textContent = eraTheme.badge;
   ui.eraBadge.classList.toggle('future', hud.era === 'future');
   ui.modeLabel.textContent = modeMeta.name;
@@ -669,7 +669,7 @@ function renderHud(hud: BattleHudState) {
     ui.objectiveStatus.textContent = `HVT ${hud.hvtRemaining}/${hud.hvtTotal}`;
   } else if (hud.mode === 'defense') {
     ui.stealthStatus.hidden = true;
-    ui.objectiveStatus.textContent = `HQ ${hud.hqHp}/${hud.hqMaxHp} · WAVE ${hud.wave}/${hud.totalWaves}`;
+    ui.objectiveStatus.textContent = `HQ ${hud.hqHp}/${hud.hqMaxHp} | WAVE ${hud.wave}/${hud.totalWaves}`;
     ui.defenseShop.hidden = false;
     ui.dominationBar.hidden = true;
     ui.gold.textContent = formatScore.format(hud.gold);
@@ -702,7 +702,7 @@ function renderHud(hud: BattleHudState) {
         ? `CONTESTED ${pct}%`
         : `CAPTURE ${pct}%`;
     } else {
-      ui.objectiveStatus.textContent = `WAVE ${hud.wave}/${hud.totalWaves} → CAPTURE`;
+      ui.objectiveStatus.textContent = `WAVE ${hud.wave}/${hud.totalWaves} CAPTURE`;
     }
   }
 
@@ -952,7 +952,7 @@ function ensureGameAndStart() {
           renderHud(hud);
           setState(
             'victory',
-            `STAGE ${stage.code} · KILL ${hud.kills} · SCORE ${formatScore.format(hud.score)}`,
+            `STAGE ${stage.code} | KILL ${hud.kills} | SCORE ${formatScore.format(hud.score)}`,
           );
         },
         onDefeat: (hud) => {
@@ -965,7 +965,7 @@ function ensureGameAndStart() {
           renderHud(hud);
           setState(
             'defeat',
-            `STAGE ${stage.code} · KILL ${hud.kills} · SCORE ${formatScore.format(hud.score)}`,
+            `STAGE ${stage.code} | KILL ${hud.kills} | SCORE ${formatScore.format(hud.score)}`,
           );
         },
       });

@@ -36,8 +36,21 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
   );
   expect(titleFits).toBe(true);
 
-  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/9 · ARSENAL 2/16');
+  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/9 | ARSENAL 2/16');
   await expect(page.locator('#menu-events')).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        const bodyFont = getComputedStyle(document.body).fontFamily;
+        const hasPretendard = Array.from(document.fonts).some(
+          (f) => f.family.includes('Pretendard') && f.status === 'loaded',
+        );
+        return bodyFont.includes('Pretendard') && hasPretendard;
+      }),
+    )
+    .toBe(true);
 
   await expect
     .poll(() =>
@@ -58,7 +71,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
   expect(errors).toEqual([]);
 });
 
-test('신규 플레이어는 1-1 단독 암살(Welrod+Kar98k)로 출격·사격·재장전·투척이 동작한다', async ({
+test('신규 플레이어는 1-1 단독 암살(Welrod+Kar98k)로 출격, 사격, 재장전, 투척이 동작한다', async ({
   page,
 }) => {
   await page.locator('#menu-campaign').click();
@@ -134,7 +147,7 @@ test('신규 플레이어는 1-1 단독 암살(Welrod+Kar98k)로 출격·사격�
   await expect(page.locator('#grenade-count')).toHaveText('3');
 });
 
-test('신규 저장 상태에서도 EVENT OPS(해변 상륙·사방 방어)가 상시 개방되고 정상 동작한다', async ({
+test('신규 저장 상태에서도 EVENT OPS(해변 상륙, 사방 방어)가 상시 개방되고 정상 동작한다', async ({
   page,
   isMobile,
 }) => {
@@ -182,7 +195,7 @@ test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 
     [CAMPAIGN_KEY, ALL_MAIN_STAGES] as const,
   );
   await page.reload();
-  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 9/9 · ARSENAL 16/16');
+  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 9/9 | ARSENAL 16/16');
 
   // Modern 2-2 Fixed-Kit Stealth Spec-Ops
   await page.locator('[data-campaign-card="modern"]').click();
@@ -265,7 +278,7 @@ test('일시정지, 스테이지 목록 복귀 및 저장소 차단 폴백이 �
   await expect(page.locator('#briefing-storage-status')).toContainText('이번 접속 동안만');
 });
 
-test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시 검은 화면·상태 납치가 발생하지 않는다', async ({
+test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시 검은 화면이나 상태 납치가 발생하지 않는다', async ({
   page,
 }) => {
   await page.locator('#menu-deploy').click();

@@ -27,15 +27,15 @@ export const GAME_MODES: readonly ModeMeta[] = [
     id: 'defense',
     name: '웨이브 디펜스',
     subtitle: 'DEFENSE',
-    summary: '서쪽 본부(HQ)를 지키며 5개 웨이브를 막고, 골드로 아군·포탑·화력을 강화하세요.',
+    summary: '서쪽 본부(HQ)를 지키며 5개 웨이브를 막고, 골드로 아군, 포탑, 화력을 강화하세요.',
     objectiveHint: '본부 방어 및 5웨이브 생존',
   },
   {
     id: 'domination',
     name: '거점 점령전',
     subtitle: 'DOMINATION',
-    summary: 'A·B·C 3개 거점을 확보해 300점을 먼저 달성하세요. 양측 병력이 계속 증원됩니다.',
-    objectiveHint: 'A·B·C 거점 점령 및 300점 선취',
+    summary: 'A, B, C 3개 거점을 확보해 300점을 먼저 달성하세요. 양측 병력이 계속 증원됩니다.',
+    objectiveHint: 'A, B, C 거점 점령 및 300점 선취',
   },
 ];
 

@@ -64,7 +64,7 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
     }
   });
 
-  it('모든 스폰·거점·HQ·증원 좌표는 맵 경계 안에 존재한다', () => {
+  it('모든 스폰, 거점, HQ, 증원 좌표는 맵 경계 안에 존재한다', () => {
     for (const stage of ALL_STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       const check = (x: number, y: number, label: string) => {
@@ -88,7 +88,7 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
     }
   });
 
-  it('모든 맵의 스폰·순찰 웨이포인트·터렛은 이동 차단 구조물과 겹치지 않는다', () => {
+  it('모든 맵의 스폰, 순찰 웨이포인트, 터렛은 이동 차단 구조물과 겹치지 않는다', () => {
     for (const stage of ALL_STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(
@@ -170,7 +170,7 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
     expect(regions.size).toBeGreaterThanOrEqual(5);
   });
 
-  it('잠입 암살 스테이지 7종은 진행 순서대로 난이도(위협 지수·티어)가 상승한다', () => {
+  it('잠입 암살 스테이지 7종은 진행 순서대로 난이도(위협 지수, 티어)가 상승한다', () => {
     const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
     let prevThreat = 0;
     let prevTier = 0;
