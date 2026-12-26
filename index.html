@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f120e" />
-    <meta name="description" content="Endless War — WWII · Modern · SF 탑다운 분대 슈터" />
+    <meta name="theme-color" content="#0d100c" />
+    <meta name="description" content="Endless War — WWII · Modern · SF 탑다운 전술 슈터" />
     <title>Endless War</title>
     <style>
       html,
       body {
         margin: 0;
-        background: #0f120e;
+        background: #0d100c;
         color: #ebe8d8;
       }
     </style>
@@ -21,8 +21,8 @@
       <header class="page-header">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">EW</span>
-          <span>ENDLESS WAR</span>
-          <span class="brand-sub">TACTICAL</span>
+          <span class="brand-name">ENDLESS WAR</span>
+          <span class="brand-sub">SPEC-OPS</span>
         </div>
         <div class="header-actions">
           <button type="button" id="open-briefing" class="btn secondary" hidden>스테이지</button>
@@ -50,18 +50,19 @@
       </header>
 
       <section id="briefing" class="briefing" data-briefing-view="title" aria-label="작전 사령부">
-        <!-- VIEW 1: CLASSIC ENDLESS WAR TITLE SCREEN -->
+        <!-- VIEW 1: TITLE COMMAND DECK -->
         <div id="view-title" class="briefing-view view-title">
           <div class="ew-title-stage">
             <img id="cover-art-img" class="cover-hero-img" alt="Endless War 컨셉 아트" />
             <div class="ew-title-scrim" aria-hidden="true"></div>
+            <div class="hazard-rail" aria-hidden="true"></div>
 
             <div class="ew-title-top">
               <div class="ew-stamp" id="title-progress-stamp">CAMPAIGN 0/9 · ARSENAL 2/16</div>
             </div>
 
             <div class="ew-title-body">
-              <div class="ew-eyebrow">TACTICAL TOP-DOWN SHOOTER</div>
+              <div class="ew-eyebrow">WWII · MODERN · NEAR-FUTURE</div>
               <h1 id="briefing-title" class="ew-logo">ENDLESS WAR</h1>
               <div class="ew-logo-rule" aria-hidden="true"></div>
 
@@ -128,7 +129,7 @@
                 <span id="campaign-clear-label" class="campaign-clear-label">0 / 3 CLEARED</span>
               </div>
               <h2 id="campaign-banner-title">WWII FRONT</h2>
-              <p id="campaign-banner-sub">노르망디 · 참호 · 전초기지</p>
+              <p id="campaign-banner-sub">참호 벙커 · 포병 진지 · 사령관 요새</p>
               <div class="campaign-progress-track" aria-hidden="true">
                 <div id="campaign-clear-fill" class="campaign-progress-fill"></div>
               </div>
@@ -138,7 +139,7 @@
           <div id="stage-grid" class="stage-grid" role="group" aria-label="스테이지 목록"></div>
         </div>
 
-        <!-- VIEW 3 & 4: PRE-MISSION LOADOUT / ARMORY -->
+        <!-- VIEW 3 & 4: PRE-MISSION LOADOUT / PEGBOARD ARMORY -->
         <div id="view-loadout" class="briefing-view view-loadout" hidden>
           <div class="subview-bar loadout-top">
             <button type="button" id="loadout-back" class="btn secondary">← STAGES</button>
@@ -148,10 +149,10 @@
               <div class="dossier-info">
                 <div class="dossier-tags">
                   <span id="dossier-code" class="dossier-code">1-1</span>
-                  <span id="dossier-mode" class="tag mode">ASSAULT</span>
+                  <span id="dossier-mode" class="tag mode">SPEC-OPS</span>
                   <span id="dossier-era" class="tag era">WWII</span>
                 </div>
-                <strong id="dossier-title">노르망디 참호 돌파</strong>
+                <strong id="dossier-title">참호 벙커 잠입 암살</strong>
                 <div id="dossier-rewards" class="dossier-rewards"></div>
               </div>
             </div>
@@ -209,14 +210,54 @@
         <p id="briefing-storage-status" class="micro-status" role="status"></p>
       </section>
 
+      <!-- FULL-WIDTH CINEMA BATTLE WORKSPACE -->
       <section class="workspace" id="workspace" aria-label="전투 화면" hidden>
-        <div class="battle-strip">
-          <div class="battle-tags">
-            <span id="mode-badge" class="tag mode">ASSAULT</span>
+        <div class="hud-top-bar">
+          <div class="hud-mission-cluster">
+            <span id="mode-badge" class="tag mode">1-1 · SPEC-OPS</span>
             <span id="era-badge" class="tag era">WWII</span>
+            <span id="mode-label" class="hud-mode-name">잠입 암살</span>
             <span id="stealth-status" class="tag stealth" hidden>GHOST</span>
+            <span id="objective-status" class="objective-line"></span>
           </div>
-          <p id="objective-status" class="objective-line"></p>
+
+          <div class="hud-hp-cluster">
+            <span class="hp-ic" data-hud-icon="hp"></span>
+            <div class="hp-track" aria-hidden="true">
+              <div id="hp-bar" class="hp-fill" style="width: 100%"></div>
+            </div>
+            <strong id="hp" class="hp-num">140 / 140</strong>
+          </div>
+
+          <div class="hud-stats-cluster">
+            <span class="stat-pill" title="웨이브/목표">
+              <span data-hud-icon="wave"></span>
+              <strong id="wave">1/1</strong>
+            </span>
+            <span class="stat-pill danger" title="남은 적">
+              <span data-hud-icon="enemy"></span>
+              <strong id="enemies-left">7</strong>
+            </span>
+            <span class="stat-pill ok" title="생존 아군">
+              <span data-hud-icon="ally"></span>
+              <strong id="allies-alive">1</strong>
+            </span>
+            <span class="stat-pill" title="처치">
+              <span data-hud-icon="kill"></span>
+              <strong id="kills">0</strong>
+            </span>
+            <span class="stat-pill ok order-pill" title="분대 명령">
+              <strong id="squad-order">따라와</strong>
+            </span>
+            <span class="stat-pill accent" title="점수">
+              <span data-hud-icon="score"></span>
+              <strong id="score">0</strong>
+            </span>
+            <span class="stat-pill accent" title="최고 기록">
+              <span data-hud-icon="best"></span>
+              <strong id="best">0</strong>
+            </span>
+          </div>
         </div>
 
         <div id="domination-bar" class="domination-bar" aria-label="거점 점령 현황" hidden>
@@ -258,14 +299,22 @@
             </div>
           </div>
 
-          <div class="toolbar" aria-label="무기 및 분대 제어">
+          <div class="hud-deck" aria-label="무기 및 분대 제어">
+            <div class="active-weapon-dock">
+              <div id="weapon-icon" class="active-weapon-icon" aria-hidden="true"></div>
+              <div class="active-weapon-meta">
+                <strong id="weapon-name">Welrod Mk.II</strong>
+                <span id="ammo" class="ammo-badge">10 / 10</span>
+              </div>
+            </div>
+
             <div class="weapon-bar" role="group" aria-label="무기 슬롯">
               <button type="button" class="weapon-slot active" data-weapon-slot="0">
                 <div class="slot-top">
                   <span class="slot-key">1</span>
                   <span class="slot-icon"></span>
                 </div>
-                <span class="slot-name">소총</span>
+                <span class="slot-name">Welrod</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
               <button type="button" class="weapon-slot" data-weapon-slot="1">
@@ -273,7 +322,7 @@
                   <span class="slot-key">2</span>
                   <span class="slot-icon"></span>
                 </div>
-                <span class="slot-name">SMG</span>
+                <span class="slot-name">Kar98k</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
               <button type="button" class="weapon-slot" data-weapon-slot="2">
@@ -281,7 +330,7 @@
                   <span class="slot-key">3</span>
                   <span class="slot-icon"></span>
                 </div>
-                <span class="slot-name">샷건</span>
+                <span class="slot-name">MP40</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
               <button type="button" class="weapon-slot" data-weapon-slot="3">
@@ -289,7 +338,7 @@
                   <span class="slot-key">4</span>
                   <span class="slot-icon"></span>
                 </div>
-                <span class="slot-name">바주카</span>
+                <span class="slot-name">M1897</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
             </div>
@@ -303,7 +352,7 @@
                 </button>
                 <button type="button" id="grenade-btn" class="btn secondary grenade-btn">
                   <span id="throwable-icon" class="throwable-icon"></span>
-                  <span id="throwable-label">세열 수류탄</span>
+                  <span id="throwable-label">Mk.2 Frag</span>
                   <kbd>G</kbd>
                   <strong id="grenade-count" class="count-pip">4</strong>
                 </button>
@@ -326,88 +375,34 @@
                 </button>
               </div>
             </div>
+          </div>
 
-            <div id="defense-shop" class="defense-shop" aria-label="디펜스 보급 상점" hidden>
-              <div class="shop-status">
-                <span class="shop-chip"
-                  ><span data-hud-icon="gold"></span><strong id="gold">120</strong></span
-                >
-                <span class="shop-chip"
-                  ><span data-hud-icon="hq"></span><strong id="hq-hp">450 / 450</strong></span
-                >
-              </div>
-              <div id="upgrade-grid" class="upgrade-grid"></div>
+          <div id="defense-shop" class="defense-shop" aria-label="디펜스 보급 상점" hidden>
+            <div class="shop-status">
+              <span class="shop-chip"
+                ><span data-hud-icon="gold"></span><strong id="gold">120</strong></span
+              >
+              <span class="shop-chip"
+                ><span data-hud-icon="hq"></span><strong id="hq-hp">450 / 450</strong></span
+              >
             </div>
+            <div id="upgrade-grid" class="upgrade-grid"></div>
+          </div>
+
+          <div class="deck-footer">
+            <div class="keycap-legend">
+              <span><kbd>WASD</kbd> 이동</span>
+              <span><kbd>LMB</kbd> 사격</span>
+              <span><kbd>R</kbd> 장전</span>
+              <span><kbd>1-4</kbd> 교체</span>
+              <span><kbd>F</kbd> 암살</span>
+              <span><kbd>G</kbd> 투척</span>
+              <span><kbd>Z/X/C</kbd> 명령</span>
+              <span><kbd>P</kbd> 정지</span>
+            </div>
+            <p id="storage-status" class="micro-status" role="status"></p>
           </div>
         </div>
-
-        <aside class="info" aria-label="전투 정보">
-          <div class="hp-panel">
-            <div class="hp-row">
-              <span class="label-ic"><span data-hud-icon="hp"></span>HP</span>
-              <strong id="hp">140 / 140</strong>
-            </div>
-            <div class="hp-track" aria-hidden="true">
-              <div id="hp-bar" class="hp-fill" style="width: 100%"></div>
-            </div>
-          </div>
-
-          <div class="weapon-panel">
-            <div class="weapon-head">
-              <strong id="weapon-name">볼트액션 소총</strong>
-              <span id="ammo" class="ammo-badge">5 / 5</span>
-            </div>
-            <div id="weapon-icon" class="active-weapon-icon" aria-hidden="true"></div>
-          </div>
-
-          <div class="counter-grid">
-            <div class="counter-tile">
-              <span class="counter-label" id="mode-label">전선 돌파</span>
-              <span class="counter-sub">MODE</span>
-            </div>
-            <div class="counter-tile">
-              <span class="counter-label" data-hud-icon="wave"></span>
-              <strong id="wave">1 / 2</strong>
-            </div>
-            <div class="counter-tile danger">
-              <span class="counter-label" data-hud-icon="enemy"></span>
-              <strong id="enemies-left">8</strong>
-            </div>
-            <div class="counter-tile ok">
-              <span class="counter-label" data-hud-icon="ally"></span>
-              <strong id="allies-alive">4</strong>
-            </div>
-            <div class="counter-tile">
-              <span class="counter-label" data-hud-icon="kill"></span>
-              <strong id="kills">0</strong>
-            </div>
-            <div class="counter-tile ok">
-              <span class="counter-label">ORDER</span>
-              <strong id="squad-order">따라와</strong>
-            </div>
-            <div class="counter-tile accent">
-              <span class="counter-label" data-hud-icon="score"></span>
-              <strong id="score">0</strong>
-            </div>
-            <div class="counter-tile accent">
-              <span class="counter-label" data-hud-icon="best"></span>
-              <strong id="best">0</strong>
-            </div>
-          </div>
-
-          <div class="keycap-legend">
-            <span><kbd>WASD</kbd> 이동</span>
-            <span><kbd>LMB</kbd> 사격</span>
-            <span><kbd>R</kbd> 장전</span>
-            <span><kbd>1-4</kbd> 교체</span>
-            <span><kbd>G</kbd> 투척</span>
-            <span><kbd>F</kbd> 암살</span>
-            <span><kbd>Z/X/C</kbd> 명령</span>
-            <span><kbd>P</kbd> 정지</span>
-          </div>
-
-          <p id="storage-status" class="micro-status side-note" role="status"></p>
-        </aside>
       </section>
 
       <p id="announcement" class="sr-only" role="status"></p>

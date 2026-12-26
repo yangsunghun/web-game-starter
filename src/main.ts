@@ -607,11 +607,11 @@ function renderBriefing() {
           : '';
     btn.innerHTML = `
       <div class="armory-head">
-        <span class="era-tag${isFuture ? ' future' : ''}">${ERA_BADGES[weapon.era]}</span>
+        <span class="era-tag${isFuture ? ' future' : ''}">${ERA_BADGES[weapon.era]} · ${weapon.category}</span>
         ${rightBadge}
       </div>
       <div class="armory-icon">${getWeaponIconSvg(weapon.id)}</div>
-      <strong>${weapon.shortName}</strong>
+      <strong>${weapon.name}</strong>
       <div class="stat-bars" aria-hidden="true">
         <div class="stat-bar-row"><span>P</span><div class="stat-bar-track"><div class="stat-bar-fill power" style="width:${bars.power}%"></div></div></div>
         <div class="stat-bar-row"><span>R</span><div class="stat-bar-track"><div class="stat-bar-fill rate" style="width:${bars.rate}%"></div></div></div>

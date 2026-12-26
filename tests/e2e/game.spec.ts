@@ -58,7 +58,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
   expect(errors).toEqual([]);
 });
 
-test('신규 플레이어는 1-1 단독 암살(소음 권총+소총)로 출격·사격·재장전·투척이 동작한다', async ({
+test('신규 플레이어는 1-1 단독 암살(Welrod+Kar98k)로 출격·사격·재장전·투척이 동작한다', async ({
   page,
 }) => {
   await page.locator('#menu-campaign').click();
@@ -89,7 +89,12 @@ test('신규 플레이어는 1-1 단독 암살(소음 권총+소총)로 출격·
   await expect(page.locator('#stealth-status')).toHaveText('GHOST');
   await expect(page.locator('#allies-alive')).toHaveText('1');
   await expect(page.locator('.weapon-bar [data-weapon-slot]:visible')).toHaveCount(2);
-  await expect(page.locator('#weapon-name')).toHaveText('소음 권총');
+  await expect(page.locator('#weapon-name')).toHaveText('Welrod Mk.II');
+
+  const battleFits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(battleFits).toBe(true);
 
   const canvas = page.locator('#game canvas');
   const box = await canvas.boundingBox();
@@ -102,7 +107,7 @@ test('신규 플레이어는 1-1 단독 암살(소음 권총+소총)로 출격·
   await expect(page.locator('#ammo')).toHaveText('10 / 10', { timeout: 15000 });
 
   await page.keyboard.press('Digit2');
-  await expect(page.locator('#weapon-name')).toHaveText('볼트액션 소총');
+  await expect(page.locator('#weapon-name')).toHaveText('Kar98k');
 
   await expect(page.locator('#grenade-count')).toHaveText('4');
   await page.keyboard.press('KeyG');
@@ -171,7 +176,7 @@ test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 
   await expect(page.locator('#stealth-status')).toBeVisible();
   await expect(page.locator('#stealth-status')).toHaveText('GHOST');
   await expect(page.locator('#allies-alive')).toHaveText('1');
-  await expect(page.locator('#weapon-name')).toHaveText('소음 권총');
+  await expect(page.locator('#weapon-name')).toHaveText('Welrod Mk.II');
   await expect(page.locator('#melee-btn')).toBeVisible();
 
   // Return to stages & open Future 3-3 Domination
@@ -192,7 +197,7 @@ test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 
   await expect(page.locator('#era-badge')).toHaveText('FUTURE');
   await expect(page.locator('#domination-bar')).toBeVisible();
   await expect(page.locator('.dom-point')).toHaveCount(3);
-  await expect(page.locator('#throwable-label')).toHaveText('EMP 수류탄');
+  await expect(page.locator('#throwable-label')).toHaveText('E-12 EMP');
 
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);
