@@ -70,6 +70,7 @@ const ui = {
   titleProgressStamp: getElement('title-progress-stamp'),
   menuCampaign: getElement<HTMLButtonElement>('menu-campaign'),
   menuDeploy: getElement<HTMLButtonElement>('menu-deploy'),
+  menuDeployLabel: getElement('menu-deploy-label'),
   menuDeploySub: getElement('menu-deploy-sub'),
   menuArmory: getElement<HTMLButtonElement>('menu-armory'),
   menuArmorySub: getElement('menu-armory-sub'),
@@ -308,6 +309,12 @@ function renderRewardChips(
   }
 }
 
+const ERA_KOREAN_TITLES: Record<EraId, string> = {
+  ww2: '2차 대전',
+  modern: '현대전',
+  future: '근미래전',
+};
+
 function renderBriefing() {
   syncSelectionToUnlocks();
   const unlockedWeapons = getUnlockedWeapons(progress);
@@ -331,34 +338,40 @@ function renderBriefing() {
 
   // ---- Title view ----
   ui.titleProgressStamp.textContent = `CAMPAIGN ${clearedTotal}/${STAGES.length} | ARSENAL ${unlockedWeapons.size}/${WEAPONS.length}`;
+  ui.menuDeployLabel.textContent = clearedTotal > 0 ? '이어하기' : '출격하기';
   ui.menuDeploySub.textContent = `${nextStage.code} ${nextStage.title}`;
-  ui.menuArmorySub.textContent = `무기고 해금 ${unlockedWeapons.size} / ${WEAPONS.length}`;
+  ui.menuArmorySub.textContent = `${unlockedWeapons.size} / ${WEAPONS.length} 해금`;
 
   ui.titleCampaigns.innerHTML = '';
   for (const camp of CAMPAIGNS) {
     const campStages = getStagesByCampaign(camp.id);
     const clearedCount = campStages.filter((s) => progress.clearedStages.includes(s.id)).length;
     const unlocked = isCampaignUnlocked(camp.id, progress);
+    const isComplete = clearedCount === campStages.length;
+    const pct = Math.round((clearedCount / campStages.length) * 100);
+    const stateHtml = !unlocked
+      ? `<span class="title-camp-state locked">${getHudIconSvg('lock')}<span>잠김</span></span>`
+      : isComplete
+        ? `<span class="title-camp-state cleared">완료 ${clearedCount}/${campStages.length}</span>`
+        : `<span class="title-camp-state open">입장 ${clearedCount}/${campStages.length}</span>`;
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `title-camp-card${unlocked ? '' : ' locked'}`;
     btn.dataset.campaignCard = camp.id;
     btn.innerHTML = `
-      <img src="${ERA_ART_URLS[camp.id]}" alt="${camp.title}" />
-      <div class="title-camp-scrim" aria-hidden="true"></div>
-      <div class="title-camp-body">
-        <div class="title-camp-head">
-          <span>${camp.roman} / ${camp.year}</span>
-          ${unlocked ? '' : getHudIconSvg('lock')}
-        </div>
-        <div class="title-camp-foot">
-          <div>
-            <strong>${camp.title}</strong>
-            <small>${camp.subtitle}</small>
-          </div>
-          <span class="clear-pips">${clearedCount}/${campStages.length}</span>
-        </div>
+      <div class="title-camp-thumb">
+        <img src="${ERA_ART_URLS[camp.id]}" alt="${camp.title}" />
       </div>
+      <div class="title-camp-info">
+        <div class="title-camp-title-row">
+          <strong>${ERA_KOREAN_TITLES[camp.id]}</strong>
+          <span class="camp-year">${camp.year}</span>
+        </div>
+        <small>${camp.subtitle}</small>
+        <div class="camp-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
+      </div>
+      ${stateHtml}
     `;
     btn.addEventListener(
       'click',
