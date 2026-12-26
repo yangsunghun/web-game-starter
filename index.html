@@ -3,111 +3,171 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111923" />
-    <meta name="description" content="PC와 모바일에서 즐길 수 있는 2D 웹게임 플레이 테스트" />
-    <title>Web Game Starter</title>
+    <meta name="theme-color" content="#141812" />
+    <meta
+      name="description"
+      content="Endless War 스타일의 탑다운 분대 전투 및 무기 샌드박스 웹게임"
+    />
+    <title>Endless War — 전선 돌파 샌드박스</title>
   </head>
   <body>
     <main class="shell">
       <header class="page-header">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">+</span> Web Game Starter
+          <span class="brand-mark" aria-hidden="true">EW</span>
+          <span>ENDLESS WAR</span>
         </div>
-        <button type="button" id="restart" class="button secondary" disabled>처음부터</button>
+        <div class="header-actions">
+          <button type="button" id="mute" class="button secondary" aria-pressed="false">
+            소리 켜짐
+          </button>
+          <button
+            type="button"
+            id="pause"
+            class="button primary"
+            aria-keyshortcuts="P Escape"
+            disabled
+          >
+            일시정지
+          </button>
+          <button type="button" id="restart" class="button secondary" disabled>처음부터</button>
+        </div>
       </header>
 
       <section class="workspace" aria-labelledby="title">
         <div class="intro">
-          <h1 id="title">플레이 테스트</h1>
-          <p>캐릭터를 움직여 노란 결정에 닿으세요.</p>
+          <h1 id="title">Endless War — 전선 돌파 샌드박스</h1>
+          <p>
+            개성 있는 6종 무기와 수류탄, 아군 분대 명령으로 파괴 가능한 엄폐물을 뚫고 적 방어선을
+            제압하세요.
+          </p>
         </div>
 
         <div class="board">
-          <div class="viewport" id="viewport" tabindex="-1" aria-label="플레이 영역">
+          <div class="viewport" id="viewport" tabindex="-1" aria-label="전투 영역">
             <div id="game" class="game" aria-hidden="true"></div>
             <div id="message" class="message" role="status">
-              <strong id="message-title">게임을 불러오는 중</strong>
+              <strong id="message-title">전장을 불러오는 중</strong>
               <p id="message-detail"></p>
               <button type="button" id="message-action" class="button primary" hidden></button>
             </div>
           </div>
-          <div class="toolbar">
-            <div id="direction-pad" class="direction-pad" role="group" aria-label="이동 조작">
-              <button
-                type="button"
-                class="direction"
-                data-move="left"
-                aria-label="왼쪽으로 이동"
-                disabled
-              >
-                ←
+
+          <div class="toolbar" aria-label="무기 및 분대 제어">
+            <div class="weapon-bar" role="group" aria-label="무기 슬롯">
+              <button type="button" class="weapon-slot active" data-weapon-slot="0">
+                <span class="slot-key">1</span>
+                <span class="slot-name">소총</span>
+                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
-              <button
-                type="button"
-                class="direction"
-                data-move="up"
-                aria-label="위로 이동"
-                disabled
-              >
-                ↑
+              <button type="button" class="weapon-slot" data-weapon-slot="1">
+                <span class="slot-key">2</span>
+                <span class="slot-name">SMG</span>
+                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
-              <button
-                type="button"
-                class="direction"
-                data-move="down"
-                aria-label="아래로 이동"
-                disabled
-              >
-                ↓
+              <button type="button" class="weapon-slot" data-weapon-slot="2">
+                <span class="slot-key">3</span>
+                <span class="slot-name">샷건</span>
+                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
-              <button
-                type="button"
-                class="direction"
-                data-move="right"
-                aria-label="오른쪽으로 이동"
-                disabled
-              >
-                →
+              <button type="button" class="weapon-slot" data-weapon-slot="3">
+                <span class="slot-key">4</span>
+                <span class="slot-name">화염</span>
+                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
+              </button>
+              <button type="button" class="weapon-slot" data-weapon-slot="4">
+                <span class="slot-key">5</span>
+                <span class="slot-name">바주카</span>
+                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
+              </button>
+              <button type="button" class="weapon-slot" data-weapon-slot="5">
+                <span class="slot-key">6</span>
+                <span class="slot-name">레일건</span>
+                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
             </div>
-            <button
-              type="button"
-              id="pause"
-              class="button primary"
-              aria-keyshortcuts="P Escape"
-              disabled
-            >
-              일시정지
-            </button>
+
+            <div class="tactical-bar">
+              <button type="button" id="grenade-btn" class="button secondary">
+                수류탄 <kbd>G</kbd> <strong id="grenade-count">4</strong>
+              </button>
+              <div class="order-group" role="group" aria-label="아군 분대 명령">
+                <button type="button" class="order-btn active" data-order="follow">
+                  따라와 <kbd>Z</kbd>
+                </button>
+                <button type="button" class="order-btn" data-order="charge">
+                  돌격 <kbd>X</kbd>
+                </button>
+                <button type="button" class="order-btn" data-order="hold">사수 <kbd>C</kbd></button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <aside class="info" aria-label="플레이 정보">
+        <aside class="info" aria-label="전투 정보">
+          <div class="hp-panel">
+            <div class="hp-row">
+              <span>체력</span>
+              <strong id="hp">140 / 140</strong>
+            </div>
+            <div class="hp-track" aria-hidden="true">
+              <div id="hp-bar" class="hp-fill" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="weapon-panel">
+            <div class="weapon-head">
+              <strong id="weapon-name">볼트액션 소총</strong>
+              <span id="ammo" class="ammo-badge">5 / 5</span>
+            </div>
+            <p id="weapon-desc">높은 단발 피해와 관통력을 가진 정밀 소총.</p>
+          </div>
+
           <dl class="stats">
+            <div>
+              <dt>웨이브</dt>
+              <dd id="wave">1 / 2</dd>
+            </div>
+            <div>
+              <dt>남은 적</dt>
+              <dd id="enemies-left">8</dd>
+            </div>
+            <div>
+              <dt>생존 아군</dt>
+              <dd id="allies-alive">4</dd>
+            </div>
+            <div>
+              <dt>처치 수</dt>
+              <dd id="kills">0</dd>
+            </div>
+            <div>
+              <dt>분대 명령</dt>
+              <dd id="squad-order">따라와</dd>
+            </div>
             <div>
               <dt>점수</dt>
               <dd id="score">0</dd>
-            </div>
-            <div>
-              <dt>결정</dt>
-              <dd id="collected">0 / 0</dd>
             </div>
             <div>
               <dt>최고 기록</dt>
               <dd id="best">0</dd>
             </div>
           </dl>
+
           <div class="instructions">
             <h2>조작</h2>
-            <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 또는 방향키로 이동합니다.</p>
-            <p>터치 화면에서는 방향 버튼을 길게 누르세요.</p>
-            <p><kbd>P</kbd> 또는 <kbd>Esc</kbd>로 일시정지합니다.</p>
+            <p><kbd>WASD</kbd> / 방향키 이동 · 마우스 조준</p>
+            <p>좌클릭 발사 · 우클릭 / <kbd>G</kbd> 수류탄</p>
+            <p><kbd>1</kbd>~<kbd>6</kbd> / 휠 무기 교체 · <kbd>R</kbd> 재장전</p>
+            <p><kbd>Z</kbd> 따라와 · <kbd>X</kbd> 돌격 · <kbd>C</kbd> 위치 사수</p>
+            <p><kbd>P</kbd> / <kbd>Esc</kbd> 일시정지</p>
             <p id="storage-status" role="status"></p>
           </div>
         </aside>
       </section>
+
       <p id="announcement" class="sr-only" role="status"></p>
-      <noscript><p>플레이 테스트에 JavaScript가 필요합니다.</p></noscript>
+      <noscript><p>이 게임을 실행하려면 JavaScript가 필요합니다.</p></noscript>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

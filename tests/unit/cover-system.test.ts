@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { createCoverEntity, damageCover } from '../../src/core/cover/cover-system';
+
+describe('cover-system', () => {
+  it('파괴 가능한 엄폐물은 배율을 적용해 HP가 감소하고 0에서 파괴된다', () => {
+    const crate = createCoverEntity(1, { kind: 'crate', x: 100, y: 100, width: 40, height: 40 });
+    const first = damageCover(crate, 20, 2);
+    expect(first.destroyed).toBe(false);
+    expect(first.appliedDamage).toBe(40);
+    expect(crate.hp).toBe(40);
+    expect(first.damageRatio).toBeCloseTo(0.5);
+
+    const second = damageCover(crate, 40, 1.5);
+    expect(second.destroyed).toBe(true);
+    expect(second.triggeredExplosion).toBe(false);
+    expect(crate.destroyed).toBe(true);
+  });
+
+  it('파괴 불가능한 콘크리트 벽은 피해를 받지 않는다', () => {
+    const wall = createCoverEntity(2, { kind: 'wall', x: 0, y: 0, width: 50, height: 100 });
+    const res = damageCover(wall, 500, 3);
+    expect(res.appliedDamage).toBe(0);
+    expect(res.destroyed).toBe(false);
+    expect(wall.destroyed).toBe(false);
+  });
+
+  it('폭발 드럼통은 파괴 시 폭발 이벤트를 정확히 한 번만 발생시킨다', () => {
+    const barrel = createCoverEntity(3, { kind: 'barrel', x: 50, y: 50, width: 32, height: 32 });
+    const destroyRes = damageCover(barrel, 60, 1);
+    expect(destroyRes.destroyed).toBe(true);
+    expect(destroyRes.triggeredExplosion).toBe(true);
+
+    const afterRes = damageCover(barrel, 60, 1);
+    expect(afterRes.triggeredExplosion).toBe(false);
+    expect(afterRes.appliedDamage).toBe(0);
+  });
+});
