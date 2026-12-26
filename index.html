@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main class="shell" id="shell" data-state="briefing">
+    <main class="shell" id="shell" data-state="briefing" data-era="ww2">
       <header class="page-header">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">EW</span>
@@ -151,29 +151,42 @@
           <div class="toolbar" aria-label="무기 및 분대 제어">
             <div class="weapon-bar" role="group" aria-label="무기 슬롯">
               <button type="button" class="weapon-slot active" data-weapon-slot="0">
-                <span class="slot-key">1</span>
+                <div class="slot-top">
+                  <span class="slot-key">1</span>
+                  <span class="slot-icon"></span>
+                </div>
                 <span class="slot-name">소총</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
               <button type="button" class="weapon-slot" data-weapon-slot="1">
-                <span class="slot-key">2</span>
+                <div class="slot-top">
+                  <span class="slot-key">2</span>
+                  <span class="slot-icon"></span>
+                </div>
                 <span class="slot-name">SMG</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
               <button type="button" class="weapon-slot" data-weapon-slot="2">
-                <span class="slot-key">3</span>
+                <div class="slot-top">
+                  <span class="slot-key">3</span>
+                  <span class="slot-icon"></span>
+                </div>
                 <span class="slot-name">샷건</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
               <button type="button" class="weapon-slot" data-weapon-slot="3">
-                <span class="slot-key">4</span>
+                <div class="slot-top">
+                  <span class="slot-key">4</span>
+                  <span class="slot-icon"></span>
+                </div>
                 <span class="slot-name">바주카</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
             </div>
 
             <div class="tactical-bar">
-              <button type="button" id="grenade-btn" class="button secondary">
+              <button type="button" id="grenade-btn" class="button secondary grenade-btn">
+                <span id="throwable-icon" class="throwable-icon"></span>
                 <span id="throwable-label">세열 수류탄</span> <kbd>G</kbd>
                 <strong id="grenade-count">4</strong>
               </button>
@@ -214,6 +227,7 @@
               <strong id="weapon-name">볼트액션 소총</strong>
               <span id="ammo" class="ammo-badge">5 / 5</span>
             </div>
+            <div id="weapon-icon" class="active-weapon-icon" aria-hidden="true"></div>
             <p id="weapon-desc">높은 단발 피해와 관통력을 가진 정밀 소총.</p>
           </div>
 

@@ -20,11 +20,14 @@ test('초기 렌더링 FOUC 방지용 stylesheet 링크가 head에 존재하고 
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
   expect(briefingFits).toBe(true);
+  await expect(page.locator('#armory-grid svg.weapon-svg')).toHaveCount(14);
 
   await page.locator('[data-preset="precision"]').click();
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
   await expect(page.locator('#game canvas')).toHaveCount(1);
+  await expect(page.locator('.weapon-bar svg.weapon-svg')).toHaveCount(4);
+  await expect(page.locator('#weapon-icon svg.weapon-svg')).toHaveCount(1);
   await expect(page.locator('#mode-label')).toHaveText('전선 돌파');
   await expect(page.locator('#weapon-name')).toHaveText('저격소총');
   await expect(page.locator('#defense-shop')).toBeHidden();
@@ -63,6 +66,7 @@ test('4슬롯 무기 교체, 사격, 재장전, 투척 무기가 정상 동작�
 test('근미래 테마, EMP, 무기고 필터, 거점 점령전 모드가 정상 동작한다', async ({ page }) => {
   await page.locator('[data-mode="domination"]').click();
   await page.locator('[data-era="future"]').click();
+  await expect(page.locator('#shell')).toHaveAttribute('data-era', 'future');
   await page.locator('[data-throwable="emp"]').click();
   await page.locator('[data-armory-filter="future"]').click();
   await expect(page.locator('[data-armory-weapon]')).toHaveCount(4);

@@ -1,0 +1,184 @@
+import type Phaser from 'phaser';
+import type { CoverEntity } from '../../core/cover/cover-system';
+import type { EraTheme } from '../../data/eras';
+import type { EraId } from '../../data/weapons';
+
+export type CoverRecordView = {
+  entity: CoverEntity;
+};
+
+const OUTLINE = 0x131712;
+
+export function drawTacticalCover(
+  g: Phaser.GameObjects.Graphics,
+  records: readonly CoverRecordView[],
+  theme: EraTheme,
+  era: EraId,
+): void {
+  g.clear();
+
+  for (const record of records) {
+    const c = record.entity;
+    if (c.destroyed) continue;
+    const left = c.x - c.width / 2;
+    const top = c.y - c.height / 2;
+    const damageRatio = c.stats.destructible ? Math.max(0, 1 - c.hp / c.maxHp) : 0;
+
+    // Soft directional contact shadow
+    if (c.kind !== 'energy_barrier') {
+      g.fillStyle(0x070a06, 0.44);
+      g.fillRoundedRect(left + 5, top + 6, c.width, c.height, c.kind === 'barrel' ? 14 : 4);
+    }
+
+    if (c.kind === 'wall') {
+      g.fillStyle(theme.wallColor, 1);
+      g.fillRect(left, top, c.width, c.height);
+      g.lineStyle(2.5, OUTLINE, 0.92);
+      g.strokeRect(left, top, c.width, c.height);
+
+      // Top chamfer highlight & recessed inner slab
+      g.fillStyle(theme.wallHighlightColor, 0.5);
+      g.fillRect(left + 3, top + 3, c.width - 6, Math.min(11, c.height * 0.25));
+      g.lineStyle(1.5, theme.wallBorderColor, 0.85);
+      g.strokeRect(left + 6, top + 6, Math.max(4, c.width - 12), Math.max(4, c.height - 12));
+
+      // Corner anchor rivets
+      g.fillStyle(0x272c2e, 0.85);
+      g.fillCircle(left + 9, top + 9, 2);
+      g.fillCircle(left + c.width - 9, top + 9, 2);
+      g.fillCircle(left + 9, top + c.height - 9, 2);
+      g.fillCircle(left + c.width - 9, top + c.height - 9, 2);
+    } else if (c.kind === 'energy_barrier') {
+      const hpRatio = Math.max(0.15, c.hp / c.maxHp);
+      const vertical = c.height >= c.width;
+
+      // Shield glow aura
+      g.fillStyle(0x1f8fb0, 0.22 * hpRatio);
+      g.fillRoundedRect(left - 3, top - 3, c.width + 6, c.height + 6, 8);
+
+      // Translucent field body
+      g.fillStyle(0x2ca9cc, 0.42 * hpRatio + 0.14);
+      g.fillRoundedRect(left, top, c.width, c.height, 6);
+      g.lineStyle(2.5, 0x62f2ff, 0.92);
+      g.strokeRoundedRect(left, top, c.width, c.height, 6);
+
+      // Energy grid core line
+      g.fillStyle(0xd9ffff, 0.78 * hpRatio);
+      if (vertical) {
+        g.fillRect(c.x - 2, top + 8, 4, c.height - 16);
+      } else {
+        g.fillRect(left + 8, c.y - 2, c.width - 16, 4);
+      }
+
+      // Metallic emitter pylons at ends
+      g.fillStyle(0x3a4c5c, 1);
+      g.lineStyle(1.5, OUTLINE, 0.9);
+      if (vertical) {
+        g.fillRoundedRect(left - 2, top - 3, c.width + 4, 12, 3);
+        g.strokeRoundedRect(left - 2, top - 3, c.width + 4, 12, 3);
+        g.fillRoundedRect(left - 2, top + c.height - 9, c.width + 4, 12, 3);
+        g.strokeRoundedRect(left - 2, top + c.height - 9, c.width + 4, 12, 3);
+      } else {
+        g.fillRoundedRect(left - 3, top - 2, 12, c.height + 4, 3);
+        g.strokeRoundedRect(left - 3, top - 2, 12, c.height + 4, 3);
+        g.fillRoundedRect(left + c.width - 9, top - 2, 12, c.height + 4, 3);
+        g.strokeRoundedRect(left + c.width - 9, top - 2, 12, c.height + 4, 3);
+      }
+    } else if (c.kind === 'sandbag') {
+      if (era === 'modern') {
+        // Concrete Jersey barrier with hazard stripes
+        g.fillStyle(0x7c828a, 1);
+        g.fillRoundedRect(left, top, c.width, c.height, 4);
+        g.lineStyle(2, OUTLINE, 0.9);
+        g.strokeRoundedRect(left, top, c.width, c.height, 4);
+        g.fillStyle(0xa0a7b0, 0.5);
+        g.fillRect(left + 5, top + 4, Math.max(4, c.width - 10), Math.max(4, c.height - 8));
+        // Warning chevron bands at ends
+        g.fillStyle(0xe8bd46, 0.9);
+        if (c.height >= c.width) {
+          g.fillRect(left + 2, top + 5, c.width - 4, 9);
+          g.fillRect(left + 2, top + c.height - 14, c.width - 4, 9);
+        } else {
+          g.fillRect(left + 5, top + 2, 9, c.height - 4);
+          g.fillRect(left + c.width - 14, top + 2, 9, c.height - 4);
+        }
+      } else {
+        // Individually stacked canvas sandbag pillows (WWII)
+        const vertical = c.height >= c.width;
+        const count = Math.max(3, Math.floor((vertical ? c.height : c.width) / 22));
+        for (let i = 0; i < count; i += 1) {
+          const wobble = i % 2 === 0 ? -1.5 : 1.5;
+          if (vertical) {
+            const by = top + (c.height * i) / count;
+            const bh = c.height / count + 2;
+            g.fillStyle(i % 2 === 0 ? 0xa39169 : 0x917f59, 1);
+            g.fillRoundedRect(left + wobble, by, c.width, bh, 7);
+            g.lineStyle(1.6, 0x453a24, 0.95);
+            g.strokeRoundedRect(left + wobble, by, c.width, bh, 7);
+            g.fillStyle(0xc8b78b, 0.28);
+            g.fillRoundedRect(left + wobble + 4, by + 3, c.width - 10, Math.max(3, bh * 0.3), 4);
+          } else {
+            const bx = left + (c.width * i) / count;
+            const bw = c.width / count + 2;
+            g.fillStyle(i % 2 === 0 ? 0xa39169 : 0x917f59, 1);
+            g.fillRoundedRect(bx, top + wobble, bw, c.height, 7);
+            g.lineStyle(1.6, 0x453a24, 0.95);
+            g.strokeRoundedRect(bx, top + wobble, bw, c.height, 7);
+          }
+        }
+      }
+    } else if (c.kind === 'crate') {
+      g.fillStyle(theme.crateColor, 1);
+      g.fillRect(left, top, c.width, c.height);
+      g.lineStyle(2, OUTLINE, 0.92);
+      g.strokeRect(left, top, c.width, c.height);
+      g.lineStyle(1.6, theme.crateBorderColor, 0.9);
+      g.strokeRect(left + 5, top + 5, c.width - 10, c.height - 10);
+      g.lineBetween(left + 5, top + 5, left + c.width - 5, top + c.height - 5);
+      g.lineBetween(left + c.width - 5, top + 5, left + 5, top + c.height - 5);
+      // Corner iron brackets
+      g.fillStyle(0x2d302c, 0.9);
+      g.fillRect(left + 1, top + 1, 7, 7);
+      g.fillRect(left + c.width - 8, top + 1, 7, 7);
+      g.fillRect(left + 1, top + c.height - 8, 7, 7);
+      g.fillRect(left + c.width - 8, top + c.height - 8, 7, 7);
+    } else if (c.kind === 'barrel') {
+      const r = Math.min(c.width, c.height) * 0.48;
+      if (era === 'future') {
+        // Pressurized cobalt-cyan plasma canister
+        g.fillStyle(0x284e94, 1);
+        g.fillCircle(c.x, c.y, r);
+        g.lineStyle(2.2, OUTLINE, 0.95);
+        g.strokeCircle(c.x, c.y, r);
+        g.lineStyle(2, 0x62f2ff, 0.92);
+        g.strokeCircle(c.x, c.y, r * 0.72);
+        g.fillStyle(0xa8fbff, 0.95);
+        g.fillCircle(c.x, c.y, r * 0.34);
+      } else {
+        // Ribbed crimson fuel drum with hazard band
+        g.fillStyle(0xb53328, 1);
+        g.fillCircle(c.x, c.y, r);
+        g.lineStyle(2.2, OUTLINE, 0.95);
+        g.strokeCircle(c.x, c.y, r);
+        g.lineStyle(1.4, 0xd85548, 0.85);
+        g.strokeCircle(c.x, c.y, r * 0.76);
+        g.fillStyle(0xffd262, 0.95);
+        g.fillRect(c.x - r * 0.68, c.y - 3, r * 1.36, 6);
+        g.fillStyle(0x2b1512, 0.9);
+        g.fillCircle(c.x + r * 0.36, c.y - r * 0.36, 2.8);
+      }
+    }
+
+    // Progressive fracture / scorch damage overlay
+    if (damageRatio > 0.15 && c.kind !== 'energy_barrier') {
+      g.fillStyle(0x16130e, damageRatio * 0.38);
+      g.fillRect(left, top, c.width, c.height);
+      g.lineStyle(1.6, 0x181510, 0.9);
+      g.lineBetween(c.x - c.width * 0.3, c.y - c.height * 0.25, c.x + 2, c.y + 4);
+      if (damageRatio > 0.45) {
+        g.lineBetween(c.x + 2, c.y + 4, c.x + c.width * 0.32, c.y + c.height * 0.22);
+        g.lineBetween(c.x - 4, c.y + c.height * 0.28, c.x + c.width * 0.25, c.y - 6);
+      }
+    }
+  }
+}

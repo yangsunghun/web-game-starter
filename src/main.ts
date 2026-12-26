@@ -22,6 +22,7 @@ import {
   type WeaponId,
 } from './data/weapons';
 import { BattleScene, type BattleHudState } from './scenes/battle-scene';
+import { getThrowableIconSvg, getWeaponIconSvg } from './ui/weapon-icons';
 
 type PlayState = 'briefing' | 'loading' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
 
@@ -64,6 +65,7 @@ const ui = {
   pause: getElement<HTMLButtonElement>('pause'),
   restart: getElement<HTMLButtonElement>('restart'),
   grenadeBtn: getElement<HTMLButtonElement>('grenade-btn'),
+  throwableIcon: getElement('throwable-icon'),
   throwableLabel: getElement('throwable-label'),
   grenadeCount: getElement('grenade-count'),
   defenseShop: getElement('defense-shop'),
@@ -73,6 +75,7 @@ const ui = {
   hp: getElement('hp'),
   hpBar: getElement('hp-bar'),
   weaponName: getElement('weapon-name'),
+  weaponIcon: getElement('weapon-icon'),
   ammo: getElement('ammo'),
   weaponDesc: getElement('weapon-desc'),
   modeLabel: getElement('mode-label'),
@@ -185,6 +188,7 @@ function renderUpgradeButtons(hud: BattleHudState) {
 }
 
 function renderBriefing() {
+  ui.shell.dataset.era = selectedEra;
   ui.modeGrid.innerHTML = '';
   for (const mode of GAME_MODES) {
     const btn = document.createElement('button');
@@ -280,7 +284,7 @@ function renderBriefing() {
     const weapon = getWeaponById(id);
     const chip = document.createElement('div');
     chip.className = 'preview-slot';
-    chip.innerHTML = `<span class="num">${idx + 1}</span><strong>${weapon.name}</strong>`;
+    chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponIconSvg(id)}<strong>${weapon.shortName}</strong>`;
     ui.loadoutPreview.appendChild(chip);
   });
 
@@ -304,6 +308,7 @@ function renderBriefing() {
         <span class="era-tag${isFuture ? ' future' : ''}">${ERA_BADGES[weapon.era]}</span>
         ${selected ? `<span class="slot-badge">#${slotIdx + 1}</span>` : ''}
       </div>
+      <div class="armory-icon">${getWeaponIconSvg(weapon.id)}</div>
       <strong>${weapon.name}</strong>
       <p>${statLine}</p>
       <p>${weapon.description}</p>
@@ -325,6 +330,7 @@ function renderBriefing() {
 function renderHud(hud: BattleHudState) {
   const modeMeta = GAME_MODES.find((m) => m.id === hud.mode) ?? GAME_MODES[0]!;
   const eraTheme = ERA_THEMES[hud.era];
+  ui.shell.dataset.era = hud.era;
   ui.battleTitle.textContent = `Endless War — ${modeMeta.name}`;
   ui.modeBadge.textContent = modeMeta.subtitle;
   ui.eraBadge.textContent = eraTheme.badge;
@@ -373,6 +379,10 @@ function renderHud(hud: BattleHudState) {
 
   const active = hud.activeWeapon;
   ui.weaponName.textContent = active.name;
+  if (ui.weaponIcon.dataset.weaponId !== active.id) {
+    ui.weaponIcon.dataset.weaponId = active.id;
+    ui.weaponIcon.innerHTML = getWeaponIconSvg(active.id);
+  }
   ui.weaponDesc.textContent = hud.weaponDescription;
   if (active.useHeat) {
     const pct = Math.round(active.heatRatio * 100);
@@ -398,6 +408,11 @@ function renderHud(hud: BattleHudState) {
     button.setAttribute('aria-pressed', String(slot.active));
     const nameEl = button.querySelector('.slot-name');
     if (nameEl) nameEl.textContent = slot.shortName;
+    const iconEl = button.querySelector<HTMLElement>('.slot-icon');
+    if (iconEl && iconEl.dataset.weaponId !== slot.id) {
+      iconEl.dataset.weaponId = slot.id;
+      iconEl.innerHTML = getWeaponIconSvg(slot.id);
+    }
     const fill = button.querySelector<HTMLElement>('.slot-meter-fill');
     if (fill) {
       const ratio = slot.useHeat
@@ -411,6 +426,10 @@ function renderHud(hud: BattleHudState) {
     }
   }
 
+  if (ui.throwableIcon.dataset.throwableId !== hud.throwableId) {
+    ui.throwableIcon.dataset.throwableId = hud.throwableId;
+    ui.throwableIcon.innerHTML = getThrowableIconSvg(hud.throwableId);
+  }
   ui.throwableLabel.textContent = hud.throwableName;
   ui.grenadeCount.textContent = String(hud.grenades);
   ui.grenadeBtn.disabled = state !== 'playing' || hud.grenades <= 0;

@@ -1,0 +1,44 @@
+import type { ThrowableId, WeaponId } from '../data/weapons';
+
+const WEAPON_PATHS: Record<WeaponId, string> = {
+  rifle:
+    '<path d="M4 15l10-3h20l2-2h4v2h19v2H38v2H22l-4 3H7z" fill="currentColor"/><rect x="27" y="9" width="7" height="2" fill="currentColor" opacity=".7"/>',
+  smg: '<path d="M8 10h28v3h14v2H36v2h-6l-2 6h-4l1-6h-6v3h-5v-3H8z" fill="currentColor"/><rect x="19" y="13" width="3" height="8" rx="1" fill="currentColor" opacity=".75"/>',
+  mg42: '<path d="M4 14l9-3h26v1h19v2H39v2h-7l-2 5h-3l1-5H17l-3 3H6z" fill="currentColor"/><path d="M45 15l3 6M48 15l-2 6" stroke="currentColor" stroke-width="1.6"/>',
+  shotgun:
+    '<path d="M5 15l10-3h28v2h14v2H35v2H20l-4 3H7z" fill="currentColor"/><rect x="33" y="14" width="12" height="3.5" rx="1" fill="currentColor" opacity=".75"/>',
+  sniper:
+    '<path d="M3 15l10-3h21v1h27v1.8H35v2H20l-4 3H5z" fill="currentColor"/><rect x="19" y="6.5" width="14" height="3.2" rx="1" fill="currentColor" opacity=".85"/>',
+  flamethrower:
+    '<path d="M7 11h34v2h12v2H41v2H22l-3 4h-4l1-4H7z" fill="currentColor"/><rect x="12" y="6" width="14" height="4.5" rx="2" fill="currentColor" opacity=".7"/><circle cx="56" cy="14" r="2.6" fill="#ff9036"/>',
+  bazooka:
+    '<path d="M5 9h5l2 2h38l4-1.5v7L50 15H12l-2 2H5z" fill="currentColor"/><rect x="26" y="15" width="5" height="5" fill="currentColor" opacity=".8"/>',
+  assault_rifle:
+    '<path d="M6 10h10v2h22v1h19v2H38v2h-9l-2 5h-3.5l1-5h-7v3h-4v-3H6z" fill="currentColor"/><path d="M27 16l2.5 5H26l-2-5z" fill="currentColor" opacity=".75"/>',
+  dmr: '<path d="M4 14l10-2h22v1h24v1.8H36v2H22l-2 4h-3l1-4h-4v2H6z" fill="currentColor"/><rect x="20" y="7" width="12" height="3" rx="1" fill="currentColor" opacity=".82"/>',
+  grenade_launcher:
+    '<path d="M6 12h12l2-3h15l2 3h16v4H37l-2 3h-5l-1 4h-4l1-4H16l-3 2H6z" fill="currentColor"/><circle cx="27" cy="13.5" r="4.5" fill="currentColor" opacity=".72"/>',
+  plasma_rifle:
+    '<path d="M7 10h24l3 2h18l4 1v3l-4 1H34l-3 2H20l-2 3h-4l1-3H7z" fill="currentColor"/><rect x="22" y="12.5" width="24" height="3" rx="1" fill="#62f2ff"/>',
+  arc_cannon:
+    '<path d="M7 10h25l3 1.5h10V9l12 2.5h-9v2h9l-12 2.5v-2.5H35l-3 1.5H19l-2 3.5h-4l1-3.5H7z" fill="currentColor"/><path d="M47 12l4-2 2 2 4-1" stroke="#92f7ff" stroke-width="1.5" fill="none"/>',
+  smart_launcher:
+    '<rect x="6" y="7" width="44" height="10" rx="2" fill="currentColor"/><rect x="50" y="8" width="6" height="8" rx="1" fill="#ff7ef5"/><rect x="19" y="17" width="6" height="5" fill="currentColor" opacity=".8"/>',
+  railgun:
+    '<path d="M5 10h20l3 1h30v2H28v2h30v2H28l-3 1H14l-2 3H8l1-3H5z" fill="currentColor"/><rect x="26" y="12.8" width="32" height="2.4" fill="#62f2ff"/>',
+};
+
+const THROWABLE_PATHS: Record<ThrowableId, string> = {
+  frag: '<rect x="9" y="3" width="6" height="4" rx="1" fill="currentColor"/><circle cx="12" cy="14" r="6.5" fill="currentColor"/><path d="M12 7.5v13M5.5 14h13" stroke="#182012" stroke-width="1.4"/>',
+  flashbang:
+    '<rect x="8.5" y="4" width="7" height="16" rx="2.5" fill="currentColor"/><path d="M12 2l2 2M18 9l3-1M18 14l3 1M6 9L3 8" stroke="#fff4a8" stroke-width="1.6"/>',
+  emp: '<circle cx="12" cy="13" r="6.5" fill="currentColor"/><circle cx="12" cy="13" r="3" fill="#62f2ff"/><path d="M12 2v4M5 6l2.5 2.5M19 6l-2.5 2.5" stroke="#62f2ff" stroke-width="1.6"/>',
+};
+
+export function getWeaponIconSvg(id: WeaponId): string {
+  return `<svg class="weapon-svg" viewBox="0 0 64 24" aria-hidden="true">${WEAPON_PATHS[id]}</svg>`;
+}
+
+export function getThrowableIconSvg(id: ThrowableId): string {
+  return `<svg class="throwable-svg" viewBox="0 0 24 24" aria-hidden="true">${THROWABLE_PATHS[id]}</svg>`;
+}
