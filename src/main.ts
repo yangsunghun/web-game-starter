@@ -864,6 +864,12 @@ function setState(next: PlayState, detail = '') {
   }
 }
 
+function syncGameScale() {
+  if (!game || ui.workspace.hidden) return;
+  game.scale.getParentBounds();
+  game.scale.refresh();
+}
+
 function ensureGameAndStart() {
   syncSelectionToUnlocks();
   const stage = getStageById(selectedStageId);
@@ -893,19 +899,39 @@ function ensureGameAndStart() {
         sound,
         initialConfig: config,
         onCountdown: (hud) => {
+          if (state === 'briefing') {
+            scene?.scene.pause();
+            return;
+          }
           setState('countdown');
+          syncGameScale();
           renderHud(hud);
         },
         onReady: (hud) => {
+          if (state === 'briefing') {
+            scene?.scene.pause();
+            return;
+          }
           setState('playing');
+          syncGameScale();
           renderHud(hud);
           if (document.hidden) togglePause();
         },
-        onHudUpdate: (hud) => renderHud(hud),
+        onHudUpdate: (hud) => {
+          if (state === 'briefing') {
+            scene?.scene.pause();
+            return;
+          }
+          renderHud(hud);
+        },
         onAnnounce: (text) => {
           ui.announcement.textContent = text;
         },
         onVictory: (hud) => {
+          if (state === 'briefing') {
+            scene?.scene.pause();
+            return;
+          }
           const result = recordStageClear(progress, selectedStageId, hud.score);
           progress = campaignStorage.save(result.nextProgress);
           pendingNextStageId = result.nextStageId;
@@ -926,6 +952,10 @@ function ensureGameAndStart() {
           );
         },
         onDefeat: (hud) => {
+          if (state === 'briefing') {
+            scene?.scene.pause();
+            return;
+          }
           progress = campaignStorage.save(recordStageScore(progress, selectedStageId, hud.score));
           pendingNextStageId = null;
           renderHud(hud);
@@ -953,8 +983,9 @@ function ensureGameAndStart() {
         scene: [scene],
       });
     } else {
-      game.scale.refresh();
+      syncGameScale();
       scene.startBattle(config);
+      window.requestAnimationFrame(syncGameScale);
     }
   } catch (error) {
     setState('error', error instanceof Error ? error.message : String(error));
@@ -962,7 +993,7 @@ function ensureGameAndStart() {
 }
 
 function openBriefing(view: BriefingView = 'campaign') {
-  if (scene && scene.scene.isActive() && state === 'playing') {
+  if (scene && scene.scene.isActive()) {
     scene.scene.pause();
   }
   const current = getStageById(selectedStageId);

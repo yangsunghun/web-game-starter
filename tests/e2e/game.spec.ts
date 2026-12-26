@@ -264,3 +264,59 @@ test('일시정지, 스테이지 목록 복귀 및 저장소 차단 폴백이 �
   await page.reload();
   await expect(page.locator('#briefing-storage-status')).toContainText('이번 접속 동안만');
 });
+
+test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시 검은 화면·상태 납치가 발생하지 않는다', async ({
+  page,
+}) => {
+  await page.locator('#menu-deploy').click();
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
+
+  // Stay in briefing longer than Phaser ScaleManager.resizeInterval (500ms)
+  await page.locator('#open-briefing').click();
+  await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
+  await page.waitForTimeout(800);
+
+  await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
+
+  const canvas = page.locator('#game canvas');
+  const countdownBox = await canvas.boundingBox();
+  expect(countdownBox).not.toBeNull();
+  expect(countdownBox!.width).toBeGreaterThan(200);
+  expect(countdownBox!.height).toBeGreaterThan(150);
+
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
+  const playingBox = await canvas.boundingBox();
+  expect(playingBox).not.toBeNull();
+  expect(playingBox!.width).toBeGreaterThan(200);
+  expect(playingBox!.height).toBeGreaterThan(150);
+
+  // Leave during countdown and verify briefing is not hijacked back to playing
+  await page.locator('#open-briefing').click();
+  await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
+  await page.waitForTimeout(800);
+  await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
+  await page.locator('#open-briefing').click();
+  await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
+  await page.waitForTimeout(1600);
+  await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
+
+  // Re-enter once more and verify canvas remains properly sized
+  await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
+  const finalBox = await canvas.boundingBox();
+  expect(finalBox).not.toBeNull();
+  expect(finalBox!.width).toBeGreaterThan(200);
+  expect(finalBox!.height).toBeGreaterThan(150);
+});
