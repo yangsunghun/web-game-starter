@@ -94,6 +94,36 @@ function getPalette(u: SoldierRenderInput): Palette {
         mantle: 0x2d3330,
       };
     }
+    if (theater === 'artillery') {
+      // Mud-brown / olive partisan infiltrator
+      return {
+        uniform: 0x4f4734,
+        uniformShade: 0x312c20,
+        vest: 0x6b5d44,
+        gear: 0x3b3326,
+        helmet: 0x423b2c,
+        helmetTrim: 0xf0c96e,
+        visor: 0xe6e0c2,
+        skin: 0xdcb89b,
+        boot: 0x221a12,
+        mantle: 0x47412e,
+      };
+    }
+    if (theater === 'fortress') {
+      // Dark steel-olive ranger commando
+      return {
+        uniform: 0x3e4d3c,
+        uniformShade: 0x263024,
+        vest: 0x5d5746,
+        gear: 0x30362e,
+        helmet: 0x384236,
+        helmetTrim: 0xf5d47a,
+        visor: 0xffe49c,
+        skin: 0xdcb89b,
+        boot: 0x1f1a15,
+        mantle: 0x344032,
+      };
+    }
     if (theater === 'outpost') {
       // Muddy khaki heavy winter/siege defenders
       return {
@@ -273,6 +303,38 @@ function getPalette(u: SoldierRenderInput): Palette {
       boot: 0x181512,
       mantle: 0x3b3f38,
       accent: u.hvt ? 0xf5d47a : undefined,
+    };
+  }
+  if (theater === 'artillery') {
+    // Soot-grey artillery crew & olive-grey Stahlhelm
+    return {
+      uniform: u.hvt ? 0x363b38 : 0x43484c,
+      uniformShade: 0x24282b,
+      vest: u.hvt ? 0x59362b : 0x363833,
+      gear: 0x2e2a24,
+      helmet: u.hvt ? 0x2e322e : 0x494f47,
+      helmetTrim: u.hvt ? 0xf5d47a : 0xff6b57,
+      visor: u.hvt ? 0xf5d47a : 0xff7060,
+      skin: 0xd4b096,
+      boot: 0x1c1815,
+      mantle: 0x3c403c,
+      accent: u.hvt ? 0xf5d47a : 0xd98238,
+    };
+  }
+  if (theater === 'fortress') {
+    // Elite charcoal-steel fortress garrison with crimson collar & gold HVTs
+    return {
+      uniform: u.hvt ? 0x2a2e33 : 0x363b40,
+      uniformShade: 0x1c2024,
+      vest: u.hvt ? 0x5c2b2e : 0x423535,
+      gear: 0x26282a,
+      helmet: u.hvt ? 0x23272b : 0x33383d,
+      helmetTrim: u.hvt ? 0xf5d47a : 0xff5a4a,
+      visor: u.hvt ? 0xf5d47a : 0xff6255,
+      skin: 0xd4b096,
+      boot: 0x171514,
+      mantle: 0x2d3236,
+      accent: u.hvt ? 0xf5d47a : 0xd94638,
     };
   }
   if (theater === 'outpost') {

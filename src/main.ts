@@ -3,10 +3,13 @@ import { SoundEngine } from './audio/sfx';
 import type { SquadOrder } from './core/ai/squad-ai';
 import {
   CAMPAIGNS,
+  countMainCleared,
   createCampaignStorage,
+  EVENT_STAGES,
   getNextPlayableStageId,
   getStageById,
   getStagesByCampaign,
+  getStagesByTab,
   getThrowableUnlockStage,
   getUnlockedThrowables,
   getUnlockedWeapons,
@@ -16,8 +19,9 @@ import {
   recordStageClear,
   recordStageScore,
   STAGES,
-  type CampaignId,
+  STARTER_WEAPONS,
   type CampaignProgress,
+  type CampaignTabId,
   type StageId,
 } from './core/campaign/progression';
 import { DirectionInput } from './core/direction-input';
@@ -69,6 +73,7 @@ const ui = {
   menuDeploySub: getElement('menu-deploy-sub'),
   menuArmory: getElement<HTMLButtonElement>('menu-armory'),
   menuArmorySub: getElement('menu-armory-sub'),
+  menuEvents: getElement<HTMLButtonElement>('menu-events'),
   titleCampaigns: getElement('title-campaigns'),
   campaignBack: getElement<HTMLButtonElement>('campaign-back'),
   campaignTabs: getElement('campaign-tabs'),
@@ -179,10 +184,10 @@ const ERA_BADGES: Record<EraId, string> = {
 let progress: CampaignProgress = campaignStorage.read();
 let state: PlayState = 'briefing';
 let briefingView: BriefingView = 'title';
-let selectedCampaignId: CampaignId = 'ww2';
+let selectedTab: CampaignTabId = 'ww2';
 let selectedStageId: StageId = getNextPlayableStageId(progress);
 let selectedThrowable: ThrowableId = 'frag';
-let selectedLoadout: WeaponId[] = validateLoadout(['rifle', 'smg'], getUnlockedWeapons(progress));
+let selectedLoadout: WeaponId[] = validateLoadout(STARTER_WEAPONS, getUnlockedWeapons(progress));
 let armoryFilter: 'all' | EraId = 'all';
 let recentlyUnlocked = new Set<WeaponId>();
 let pendingNextStageId: StageId | null = null;
@@ -302,7 +307,7 @@ function renderBriefing() {
   syncSelectionToUnlocks();
   const unlockedWeapons = getUnlockedWeapons(progress);
   const unlockedThrowables = getUnlockedThrowables(progress);
-  const clearedTotal = progress.clearedStages.length;
+  const clearedTotal = countMainCleared(progress);
   const nextStage = getStageById(getNextPlayableStageId(progress));
   const currentStage = getStageById(selectedStageId);
 
@@ -314,8 +319,8 @@ function renderBriefing() {
   const activeEra: EraId =
     briefingView === 'loadout'
       ? currentStage.era
-      : briefingView === 'campaign'
-        ? selectedCampaignId
+      : briefingView === 'campaign' && selectedTab !== 'event'
+        ? selectedTab
         : 'ww2';
   ui.shell.dataset.era = activeEra;
 
@@ -353,7 +358,7 @@ function renderBriefing() {
     btn.addEventListener(
       'click',
       () => {
-        selectedCampaignId = camp.id;
+        selectedTab = camp.id;
         setBriefingView('campaign');
       },
       listenerOptions,
@@ -367,14 +372,14 @@ function renderBriefing() {
     const unlocked = isCampaignUnlocked(camp.id, progress);
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.className = `campaign-tab${camp.id === selectedCampaignId ? ' active' : ''}`;
+    tab.className = `campaign-tab${camp.id === selectedTab ? ' active' : ''}`;
     tab.dataset.campaignTab = camp.id;
-    tab.setAttribute('aria-selected', String(camp.id === selectedCampaignId));
+    tab.setAttribute('aria-selected', String(camp.id === selectedTab));
     tab.innerHTML = `${unlocked ? '' : getHudIconSvg('lock')}<span>${camp.roman}. ${camp.title}</span>`;
     tab.addEventListener(
       'click',
       () => {
-        selectedCampaignId = camp.id;
+        selectedTab = camp.id;
         renderBriefing();
       },
       listenerOptions,
@@ -382,37 +387,63 @@ function renderBriefing() {
     ui.campaignTabs.appendChild(tab);
   }
 
-  const activeCamp = CAMPAIGNS.find((c) => c.id === selectedCampaignId) ?? CAMPAIGNS[0]!;
-  const campStages = getStagesByCampaign(activeCamp.id);
-  const campCleared = campStages.filter((s) => progress.clearedStages.includes(s.id)).length;
-  ui.campaignBannerImg.src = ERA_ART_URLS[activeCamp.id];
-  ui.campaignBannerImg.alt = activeCamp.title;
-  ui.campaignBannerYear.textContent = `${activeCamp.roman} · ${activeCamp.year}`;
-  ui.campaignClearLabel.textContent = `${campCleared} / ${campStages.length} CLEARED`;
-  ui.campaignBannerTitle.textContent = activeCamp.title;
-  ui.campaignBannerSub.textContent = activeCamp.subtitle;
-  ui.campaignClearFill.style.width = `${Math.round((campCleared / campStages.length) * 100)}%`;
+  const eventTab = document.createElement('button');
+  eventTab.type = 'button';
+  eventTab.className = `campaign-tab event-tab${selectedTab === 'event' ? ' active' : ''}`;
+  eventTab.dataset.campaignTab = 'event';
+  eventTab.setAttribute('aria-selected', String(selectedTab === 'event'));
+  eventTab.textContent = '★ EVENT';
+  eventTab.addEventListener(
+    'click',
+    () => {
+      selectedTab = 'event';
+      renderBriefing();
+    },
+    listenerOptions,
+  );
+  ui.campaignTabs.appendChild(eventTab);
+
+  const tabStages = getStagesByTab(selectedTab);
+  const tabCleared = tabStages.filter((s) => progress.clearedStages.includes(s.id)).length;
+  if (selectedTab === 'event') {
+    ui.campaignBannerImg.src = COVER_ART_URL;
+    ui.campaignBannerImg.alt = 'EVENT OPS';
+    ui.campaignBannerYear.textContent = 'SPECIAL · EVENT';
+    ui.campaignClearLabel.textContent = `${tabCleared} / ${EVENT_STAGES.length} CLEARED`;
+    ui.campaignBannerTitle.textContent = 'EVENT OPS';
+    ui.campaignBannerSub.textContent = '노르망디 해변 상륙 · 전초기지 사방 방어 (상시 개방)';
+    ui.campaignClearFill.style.width = `${Math.round((tabCleared / EVENT_STAGES.length) * 100)}%`;
+  } else {
+    const activeCamp = CAMPAIGNS.find((c) => c.id === selectedTab) ?? CAMPAIGNS[0]!;
+    ui.campaignBannerImg.src = ERA_ART_URLS[activeCamp.id];
+    ui.campaignBannerImg.alt = activeCamp.title;
+    ui.campaignBannerYear.textContent = `${activeCamp.roman} · ${activeCamp.year}`;
+    ui.campaignClearLabel.textContent = `${tabCleared} / ${tabStages.length} CLEARED`;
+    ui.campaignBannerTitle.textContent = activeCamp.title;
+    ui.campaignBannerSub.textContent = activeCamp.subtitle;
+    ui.campaignClearFill.style.width = `${Math.round((tabCleared / tabStages.length) * 100)}%`;
+  }
 
   ui.stageGrid.innerHTML = '';
-  for (const stage of campStages) {
+  for (const stage of tabStages) {
     const unlocked = isStageUnlocked(stage.id, progress);
     const cleared = progress.clearedStages.includes(stage.id);
     const modeMeta = GAME_MODES.find((m) => m.id === stage.mode) ?? GAME_MODES[0]!;
     const bestScore = progress.stageBestScores[stage.id] ?? 0;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `stage-card${cleared ? ' cleared' : ''}${unlocked ? '' : ' locked'}`;
+    btn.className = `stage-card${stage.isEvent ? ' event-card' : ''}${cleared ? ' cleared' : ''}${unlocked ? '' : ' locked'}`;
     btn.dataset.stage = stage.id;
     btn.disabled = !unlocked;
     const statusHtml = cleared
       ? `<span class="stage-status cleared">${getHudIconSvg('check')}CLEARED</span>`
       : unlocked
-        ? `<span class="stage-status ready">READY</span>`
+        ? `<span class="stage-status ready">${stage.isEvent ? 'EVENT' : 'READY'}</span>`
         : `<span class="stage-status">${getHudIconSvg('lock')}LOCKED</span>`;
 
     btn.innerHTML = `
       <div class="stage-card-head">
-        <span class="stage-code">STAGE ${stage.code}</span>
+        <span class="stage-code">${stage.isEvent ? stage.code : `STAGE ${stage.code}`}</span>
         ${statusHtml}
       </div>
       <div class="stage-mode-row">
@@ -429,13 +460,23 @@ function renderBriefing() {
       </div>
     `;
     const rewardBox = btn.querySelector<HTMLElement>('.stage-rewards');
-    if (rewardBox) renderRewardChips(rewardBox, stage.rewardWeapons, stage.rewardThrowables);
+    if (rewardBox) {
+      if (
+        stage.isEvent &&
+        stage.rewardWeapons.length === 0 &&
+        stage.rewardThrowables.length === 0
+      ) {
+        rewardBox.innerHTML = '<span class="event-chip">SPECIAL EVENT · 상시 개방</span>';
+      } else {
+        renderRewardChips(rewardBox, stage.rewardWeapons, stage.rewardThrowables);
+      }
+    }
     btn.addEventListener(
       'click',
       () => {
         if (!unlocked) return;
         selectedStageId = stage.id;
-        selectedCampaignId = stage.campaignId;
+        selectedTab = stage.isEvent ? 'event' : stage.campaignId;
         setBriefingView('loadout');
       },
       listenerOptions,
@@ -456,12 +497,22 @@ function renderBriefing() {
   const modeMeta = GAME_MODES.find((m) => m.id === currentStage.mode) ?? GAME_MODES[0]!;
   const eraTheme = ERA_THEMES[currentStage.era];
   ui.dossierThumb.src = ERA_ART_URLS[currentStage.era];
-  ui.dossierCode.textContent = `STAGE ${currentStage.code}`;
+  ui.dossierCode.textContent = currentStage.isEvent
+    ? currentStage.code
+    : `STAGE ${currentStage.code}`;
   ui.dossierMode.textContent = modeMeta.subtitle;
   ui.dossierEra.textContent = eraTheme.badge;
   ui.dossierEra.classList.toggle('future', currentStage.era === 'future');
   ui.dossierTitle.textContent = currentStage.title;
-  renderRewardChips(ui.dossierRewards, currentStage.rewardWeapons, currentStage.rewardThrowables);
+  if (
+    currentStage.isEvent &&
+    currentStage.rewardWeapons.length === 0 &&
+    currentStage.rewardThrowables.length === 0
+  ) {
+    ui.dossierRewards.innerHTML = '<span class="event-chip">SPECIAL EVENT</span>';
+  } else {
+    renderRewardChips(ui.dossierRewards, currentStage.rewardWeapons, currentStage.rewardThrowables);
+  }
 
   ui.loadoutPreview.innerHTML = '';
   const fixedKit = currentStage.fixedKit;
@@ -907,7 +958,8 @@ function openBriefing(view: BriefingView = 'campaign') {
   if (scene && scene.scene.isActive() && state === 'playing') {
     scene.scene.pause();
   }
-  selectedCampaignId = getStageById(selectedStageId).campaignId;
+  const current = getStageById(selectedStageId);
+  selectedTab = current.isEvent ? 'event' : current.campaignId;
   setBriefingView(view);
   setState('briefing');
 }
@@ -936,7 +988,7 @@ function restart() {
 ui.menuCampaign.addEventListener(
   'click',
   () => {
-    selectedCampaignId = getStageById(getNextPlayableStageId(progress)).campaignId;
+    selectedTab = getStageById(getNextPlayableStageId(progress)).campaignId;
     setBriefingView('campaign');
   },
   listenerOptions,
@@ -947,13 +999,21 @@ ui.menuDeploy.addEventListener(
   () => {
     const nextId = getNextPlayableStageId(progress);
     selectedStageId = nextId;
-    selectedCampaignId = getStageById(nextId).campaignId;
+    selectedTab = getStageById(nextId).campaignId;
     setBriefingView('loadout');
   },
   listenerOptions,
 );
 
 ui.menuArmory.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
+ui.menuEvents.addEventListener(
+  'click',
+  () => {
+    selectedTab = 'event';
+    setBriefingView('campaign');
+  },
+  listenerOptions,
+);
 ui.campaignBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
 ui.campaignArmoryBtn.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
 ui.armoryToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
@@ -983,10 +1043,10 @@ ui.resetProgress.addEventListener(
     ui.resetProgress.textContent = '진행 초기화';
     progress = campaignStorage.reset();
     recentlyUnlocked.clear();
-    selectedCampaignId = 'ww2';
+    selectedTab = 'ww2';
     selectedStageId = 'ww2-1';
     selectedThrowable = 'frag';
-    selectedLoadout = validateLoadout(['rifle', 'smg'], getUnlockedWeapons(progress));
+    selectedLoadout = validateLoadout(STARTER_WEAPONS, getUnlockedWeapons(progress));
     renderBriefing();
   },
   listenerOptions,
@@ -997,7 +1057,7 @@ ui.messageNext.addEventListener(
   () => {
     if (!pendingNextStageId) return;
     selectedStageId = pendingNextStageId;
-    selectedCampaignId = getStageById(pendingNextStageId).campaignId;
+    selectedTab = getStageById(pendingNextStageId).campaignId;
     pendingNextStageId = null;
     openBriefing('loadout');
   },

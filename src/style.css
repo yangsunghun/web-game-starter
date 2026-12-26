@@ -637,6 +637,17 @@ button:disabled {
   filter: brightness(1.08);
 }
 
+.ew-menu-btn.event-accent {
+  border-color: #8c4b3a;
+  border-left-color: #ff7b52;
+  background: #231613dd;
+}
+
+.ew-menu-btn.event-accent:hover {
+  border-color: #ff9c6e;
+  background: #331e18ee;
+}
+
 .ew-menu-code {
   font-family: ui-monospace, monospace;
   font-size: 0.85rem;
@@ -821,6 +832,18 @@ button:disabled {
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
+.campaign-tab.event-tab {
+  border-color: #8c4b3a;
+  color: #ffb89c;
+}
+
+.campaign-tab.event-tab.active {
+  border-color: #ff7b52;
+  background: #331e18;
+  color: #ffd6c4;
+  box-shadow: inset 0 -2px 0 #ff7b52;
+}
+
 .campaign-tab .hud-svg {
   width: 12px;
   height: 12px;
@@ -936,6 +959,22 @@ button:disabled {
 .stage-card.cleared {
   border-color: #4f8c60;
   box-shadow: inset 0 3px 0 var(--ok);
+}
+
+.stage-card.event-card {
+  border-color: #8c4b3a;
+  box-shadow: inset 0 3px 0 #ff7b52;
+}
+
+.event-chip {
+  font-family: ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #ffd6c4;
+  background: #3d2119;
+  border: 1px solid #ff7b52;
+  padding: 2px 6px;
 }
 
 .stage-card.locked {

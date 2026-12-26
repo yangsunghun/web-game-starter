@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getRoleDetectRange } from '../../src/core/ai/awareness';
 import { ROLE_STATS } from '../../src/core/ai/squad-ai';
-import { STAGES } from '../../src/core/campaign/progression';
+import { ALL_STAGES } from '../../src/core/campaign/progression';
 import { segmentIntersectsRect } from '../../src/core/combat/damage';
 import { COVER_STATS } from '../../src/core/cover/cover-system';
 import { getMapForStage, type BattlefieldConfig } from '../../src/data/maps';
@@ -20,11 +20,11 @@ function hasClearLos(
   return true;
 }
 
-describe('9 unique stage maps', () => {
-  it('모든 9개 스테이지는 고유한 전용 맵, theater, TerrainZone을 가진다', () => {
+describe('11 unique stage maps (9 campaign + 2 event)', () => {
+  it('모든 11개 스테이지는 고유한 전용 맵, theater, TerrainZone을 가진다', () => {
     const instances = new Set<BattlefieldConfig>();
     const theaters = new Set<string>();
-    for (const stage of STAGES) {
+    for (const stage of ALL_STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(instances.has(map)).toBe(false);
       instances.add(map);
@@ -32,14 +32,14 @@ describe('9 unique stage maps', () => {
       theaters.add(map.theater);
       expect(map.zones?.length ?? 0).toBeGreaterThan(0);
     }
-    expect(instances.size).toBe(9);
-    expect(theaters.size).toBe(9);
+    expect(instances.size).toBe(11);
+    expect(theaters.size).toBe(11);
   });
 
   it('고정 화면(fixedCamera) 맵 4종은 정확히 960x580 크기이다', () => {
-    const fixedIds = ['ww2-2', 'ww2-3', 'mod-3', 'fut-1'] as const;
+    const fixedIds = ['ww2-1', 'ev-defense', 'mod-3', 'fut-1'] as const;
     for (const id of fixedIds) {
-      const stage = STAGES.find((s) => s.id === id)!;
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(map.fixedCamera).toBe(true);
       expect(map.width).toBe(960);
@@ -48,7 +48,7 @@ describe('9 unique stage maps', () => {
   });
 
   it('모든 스폰·거점·HQ·증원 좌표는 맵 경계 안에 존재한다', () => {
-    for (const stage of STAGES) {
+    for (const stage of ALL_STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       const check = (x: number, y: number, label: string) => {
         expect(x, `${stage.id} ${label} x`).toBeGreaterThanOrEqual(0);
@@ -71,15 +71,19 @@ describe('9 unique stage maps', () => {
     }
   });
 
-  it('잠입 암살(SPEC-OPS) 맵 3종은 시작 시점(프레임 0)에 플레이어를 보는 적·터렛이 없다', () => {
-    const stealthIds = ['ww2-2', 'mod-2', 'fut-1'] as const;
+  it('잠입 암살(SPEC-OPS) 맵 7종은 HVT 2명 이상과 시작 프레임 0 LOS 차단을 보장한다', () => {
+    const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
     for (const id of stealthIds) {
-      const stage = STAGES.find((s) => s.id === id)!;
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       const px = map.playerSpawn.x;
       const py = map.playerSpawn.y;
+      const enemies = map.waves[0] ?? [];
+      const hvtCount = enemies.filter((e) => e.hvt).length;
+      expect(hvtCount, `${id} HVT count`).toBeGreaterThanOrEqual(2);
+      expect(map.allies, `${id} solo allies`).toHaveLength(0);
 
-      for (const enemy of map.waves[0] ?? []) {
+      for (const enemy of enemies) {
         const dist = Math.hypot(enemy.x - px, enemy.y - py);
         const detectRange = getRoleDetectRange(ROLE_STATS[enemy.role].preferredRange);
         const spotted = dist <= detectRange && hasClearLos(map, enemy.x, enemy.y, px, py);

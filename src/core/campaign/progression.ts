@@ -2,8 +2,19 @@ import { STEALTH_KITS, type EraId, type ThrowableId, type WeaponId } from '../..
 import type { GameModeId } from '../modes/mode-engine';
 
 export type CampaignId = EraId;
+export type CampaignTabId = CampaignId | 'event';
 export type StageId =
-  'ww2-1' | 'ww2-2' | 'ww2-3' | 'mod-1' | 'mod-2' | 'mod-3' | 'fut-1' | 'fut-2' | 'fut-3';
+  | 'ww2-1'
+  | 'ww2-2'
+  | 'ww2-3'
+  | 'mod-1'
+  | 'mod-2'
+  | 'mod-3'
+  | 'fut-1'
+  | 'fut-2'
+  | 'fut-3'
+  | 'ev-beach'
+  | 'ev-defense';
 
 export type CampaignSpec = {
   id: CampaignId;
@@ -21,6 +32,7 @@ export type StageSpec = {
   subtitle: string;
   mode: GameModeId;
   era: EraId;
+  isEvent?: boolean;
   fixedKit?: { weapons: readonly WeaponId[]; throwable: ThrowableId };
   rewardWeapons: readonly WeaponId[];
   rewardThrowables: readonly ThrowableId[];
@@ -33,7 +45,7 @@ export type CampaignProgress = {
 
 export const CAMPAIGN_STORAGE_KEY = 'web-game:endless-war:campaign:v1';
 
-export const STARTER_WEAPONS: readonly WeaponId[] = ['rifle', 'smg'];
+export const STARTER_WEAPONS: readonly WeaponId[] = ['silenced_pistol', 'rifle'];
 export const STARTER_THROWABLES: readonly ThrowableId[] = ['frag'];
 
 export const CAMPAIGNS: readonly CampaignSpec[] = [
@@ -42,21 +54,21 @@ export const CAMPAIGNS: readonly CampaignSpec[] = [
     roman: 'I',
     year: '1944',
     title: 'WWII FRONT',
-    subtitle: '노르망디 · 참호 · 전초기지',
+    subtitle: '참호 벙커 · 포병 진지 · 사령관 요새',
   },
   {
     id: 'modern',
     roman: 'II',
     year: '2024',
     title: 'MODERN OPS',
-    subtitle: '시가전 · 은신처 · 도심 거점',
+    subtitle: '교량 암살 · 은신처 · 도심 교차로',
   },
   {
     id: 'future',
     roman: 'III',
     year: '2089',
     title: 'FUTURE WAR',
-    subtitle: '격벽 연구소 · 에너지 코어',
+    subtitle: '격벽 연구소 · 냉각수 발전소 · 코어',
   },
 ];
 
@@ -65,32 +77,31 @@ export const STAGES: readonly StageSpec[] = [
     id: 'ww2-1',
     campaignId: 'ww2',
     code: '1-1',
-    title: '노르망디 해변 상륙',
-    subtitle: '남→북 해변 상륙 · 벙커 돌파',
-    mode: 'assault',
+    title: '참호 벙커 잠입 암살',
+    subtitle: '고정 화면 요새 · HVT 2명 제거',
+    mode: 'stealth',
     era: 'ww2',
-    rewardWeapons: ['shotgun', 'sniper'],
+    rewardWeapons: ['smg', 'shotgun'],
     rewardThrowables: [],
   },
   {
     id: 'ww2-2',
     campaignId: 'ww2',
     code: '1-2',
-    title: '장교 벙커 잠입 암살',
-    subtitle: '고정 화면 요새 · HVT 2명 제거',
+    title: '포병 진지 침투 암살',
+    subtitle: '참호 포병대 · 장교 HVT 2명 제거',
     mode: 'stealth',
     era: 'ww2',
-    fixedKit: STEALTH_KITS.ww2,
-    rewardWeapons: ['silenced_pistol', 'flamethrower'],
+    rewardWeapons: ['sniper', 'flamethrower'],
     rewardThrowables: [],
   },
   {
     id: 'ww2-3',
     campaignId: 'ww2',
     code: '1-3',
-    title: '전초기지 사방 방어',
-    subtitle: '고정 화면 중앙 HQ 사수',
-    mode: 'defense',
+    title: '사령관 요새 암살',
+    subtitle: '철조망 요새 · 사령관 HVT 3명 제거',
+    mode: 'stealth',
     era: 'ww2',
     rewardWeapons: ['mg42', 'bazooka'],
     rewardThrowables: [],
@@ -99,9 +110,9 @@ export const STAGES: readonly StageSpec[] = [
     id: 'mod-1',
     campaignId: 'modern',
     code: '2-1',
-    title: '도심 교량 돌파 작전',
-    subtitle: '강 교량 2곳 · 폭발 차량 돌파',
-    mode: 'assault',
+    title: '교량 검문소 암살',
+    subtitle: '강 교량 돌파 · 교두보 HVT 2명 제거',
+    mode: 'stealth',
     era: 'modern',
     rewardWeapons: ['assault_rifle'],
     rewardThrowables: ['flashbang'],
@@ -111,7 +122,7 @@ export const STAGES: readonly StageSpec[] = [
     campaignId: 'modern',
     code: '2-2',
     title: '은신처 고위표적 제거',
-    subtitle: '단독 시가 침투 · HVT 2명 제거',
+    subtitle: '단독 시가 침투 · 고정 키트 암살',
     mode: 'stealth',
     era: 'modern',
     fixedKit: STEALTH_KITS.modern,
@@ -134,7 +145,7 @@ export const STAGES: readonly StageSpec[] = [
     campaignId: 'future',
     code: '3-1',
     title: '격벽 연구소 침투',
-    subtitle: '고정 화면 실내 잠입 · 터렛 우회',
+    subtitle: '고정 화면 실내 잠입 · 고정 키트',
     mode: 'stealth',
     era: 'future',
     fixedKit: STEALTH_KITS.future,
@@ -145,9 +156,9 @@ export const STAGES: readonly StageSpec[] = [
     id: 'fut-2',
     campaignId: 'future',
     code: '3-2',
-    title: '냉각수 발전소 돌파',
-    subtitle: '원자로 우회 · EMP 차단문 돌파',
-    mode: 'assault',
+    title: '냉각수 발전소 암살',
+    subtitle: '원자로 우회 · 보안 감독관 HVT 제거',
+    mode: 'stealth',
     era: 'future',
     rewardWeapons: ['arc_cannon', 'smart_launcher'],
     rewardThrowables: [],
@@ -165,14 +176,44 @@ export const STAGES: readonly StageSpec[] = [
   },
 ];
 
-const VALID_STAGE_IDS = new Set<StageId>(STAGES.map((s) => s.id));
+export const EVENT_STAGES: readonly StageSpec[] = [
+  {
+    id: 'ev-beach',
+    campaignId: 'ww2',
+    code: 'EV-1',
+    title: '노르망디 해변 상륙',
+    subtitle: '이벤트 · 남→북 해변 상륙 돌파',
+    mode: 'assault',
+    era: 'ww2',
+    isEvent: true,
+    rewardWeapons: [],
+    rewardThrowables: [],
+  },
+  {
+    id: 'ev-defense',
+    campaignId: 'ww2',
+    code: 'EV-2',
+    title: '전초기지 사방 방어',
+    subtitle: '이벤트 · 고정 화면 중앙 HQ 5웨이브 사수',
+    mode: 'defense',
+    era: 'ww2',
+    isEvent: true,
+    rewardWeapons: [],
+    rewardThrowables: [],
+  },
+];
+
+export const ALL_STAGES: readonly StageSpec[] = [...STAGES, ...EVENT_STAGES];
+
+const VALID_STAGE_IDS = new Set<StageId>(ALL_STAGES.map((s) => s.id));
+const MAIN_STAGE_IDS = new Set<StageId>(STAGES.map((s) => s.id));
 
 export function createEmptyProgress(): CampaignProgress {
   return { clearedStages: [], stageBestScores: {} };
 }
 
 export function getStageById(id: StageId): StageSpec {
-  const found = STAGES.find((s) => s.id === id);
+  const found = ALL_STAGES.find((s) => s.id === id);
   if (!found) throw new Error(`알 수 없는 스테이지 ID: ${id}`);
   return found;
 }
@@ -181,7 +222,23 @@ export function getStagesByCampaign(campaignId: CampaignId): StageSpec[] {
   return STAGES.filter((s) => s.campaignId === campaignId);
 }
 
+export function getStagesByTab(tabId: CampaignTabId): StageSpec[] {
+  if (tabId === 'event') return [...EVENT_STAGES];
+  return getStagesByCampaign(tabId);
+}
+
+export function countMainCleared(progress: CampaignProgress): number {
+  let count = 0;
+  for (const id of progress.clearedStages) {
+    if (MAIN_STAGE_IDS.has(id)) count += 1;
+  }
+  return count;
+}
+
 export function isStageUnlocked(stageId: StageId, progress: CampaignProgress): boolean {
+  const stage = ALL_STAGES.find((s) => s.id === stageId);
+  if (!stage) return false;
+  if (stage.isEvent) return true;
   const idx = STAGES.findIndex((s) => s.id === stageId);
   if (idx < 0) return false;
   if (idx === 0) return true;
@@ -255,6 +312,7 @@ export function recordStageClear(
   newlyUnlockedThrowables: ThrowableId[];
   nextStageId: StageId | null;
 } {
+  const stage = getStageById(stageId);
   const prevWeapons = getUnlockedWeapons(progress);
   const prevThrowables = getUnlockedThrowables(progress);
 
@@ -271,6 +329,15 @@ export function recordStageClear(
       : { ...progress.stageBestScores };
 
   const nextProgress: CampaignProgress = { clearedStages, stageBestScores };
+  if (stage.isEvent) {
+    return {
+      nextProgress,
+      newlyUnlockedWeapons: [],
+      newlyUnlockedThrowables: [],
+      nextStageId: null,
+    };
+  }
+
   const nextWeapons = getUnlockedWeapons(nextProgress);
   const nextThrowables = getUnlockedThrowables(nextProgress);
 

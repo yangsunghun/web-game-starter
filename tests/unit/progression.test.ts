@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMPAIGN_STORAGE_KEY,
+  countMainCleared,
   createCampaignStorage,
   createEmptyProgress,
+  EVENT_STAGES,
   getNextPlayableStageId,
   getThrowableUnlockStage,
   getUnlockedThrowables,
@@ -19,7 +21,7 @@ import {
 import { THROWABLES, WEAPONS } from '../../src/data/weapons';
 
 describe('campaign progression', () => {
-  it('시작 무기 + 9개 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {
+  it('시작 무기 + 9개 메인 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {
     const weaponSeen = new Set<string>(STARTER_WEAPONS);
     for (const stage of STAGES) {
       for (const wid of stage.rewardWeapons) {
@@ -44,10 +46,30 @@ describe('campaign progression', () => {
       expect(throwSeen.has(t.id)).toBe(true);
     }
 
+    expect(STARTER_WEAPONS).toEqual(['silenced_pistol', 'rifle']);
+    expect(getWeaponUnlockStage('silenced_pistol')).toBeNull();
     expect(getWeaponUnlockStage('rifle')).toBeNull();
+    expect(getWeaponUnlockStage('smg')?.code).toBe('1-1');
     expect(getWeaponUnlockStage('shotgun')?.code).toBe('1-1');
     expect(getThrowableUnlockStage('frag')).toBeNull();
     expect(getThrowableUnlockStage('emp')?.code).toBe('3-1');
+  });
+
+  it('메인 스테이지 대부분(7/9)은 단독 암살(stealth)이며 이벤트 스테이지는 항상 개방된다', () => {
+    const stealthCount = STAGES.filter((s) => s.mode === 'stealth').length;
+    expect(stealthCount).toBe(7);
+
+    const progress = createEmptyProgress();
+    expect(EVENT_STAGES.map((s) => s.id)).toEqual(['ev-beach', 'ev-defense']);
+    expect(isStageUnlocked('ev-beach', progress)).toBe(true);
+    expect(isStageUnlocked('ev-defense', progress)).toBe(true);
+
+    const clearedEvent = recordStageClear(progress, 'ev-beach', 1200);
+    expect(clearedEvent.newlyUnlockedWeapons).toEqual([]);
+    expect(clearedEvent.newlyUnlockedThrowables).toEqual([]);
+    expect(clearedEvent.nextStageId).toBeNull();
+    expect(countMainCleared(clearedEvent.nextProgress)).toBe(0);
+    expect(clearedEvent.nextProgress.stageBestScores['ev-beach']).toBe(1200);
   });
 
   it('스테이지 및 캠페인은 이전 스테이지 클리어 시 순차적으로 해금된다', () => {
@@ -61,7 +83,7 @@ describe('campaign progression', () => {
 
     const c1 = recordStageClear(progress, 'ww2-1', 500);
     progress = c1.nextProgress;
-    expect(c1.newlyUnlockedWeapons).toEqual(['shotgun', 'sniper']);
+    expect(c1.newlyUnlockedWeapons).toEqual(['smg', 'shotgun']);
     expect(c1.nextStageId).toBe('ww2-2');
     expect(isStageUnlocked('ww2-2', progress)).toBe(true);
     expect(isCampaignUnlocked('modern', progress)).toBe(false);

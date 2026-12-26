@@ -79,6 +79,8 @@ export type DominationPointConfig = {
 export type BattleTheater =
   | 'beach'
   | 'bunker'
+  | 'artillery'
+  | 'fortress'
   | 'outpost'
   | 'bridge'
   | 'urban_specops'
@@ -269,7 +271,173 @@ export const MAP_WW2_2_BUNKER_STEALTH: BattlefieldConfig = {
   ],
 };
 
-// ==================== 1-3: WWII OUTPOST SIEGE DEFENSE (Fixed 960x580, 4-way) ====================
+// ==================== 1-2: WWII ARTILLERY BATTERY SPEC-OPS (1440x960) ====================
+
+export const MAP_WW2_2_ARTILLERY_STEALTH: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'artillery',
+  stealthMode: true,
+  width: 1440,
+  height: 960,
+  objectiveHint: 'SPEC-OPS · 포병 진지 참호를 우회해 장교 HVT 2명을 암살하세요',
+  playerSpawn: { x: 110, y: 480, hp: 125, speed: 138 },
+  allies: [],
+  zones: [
+    // Entry staging trench & connecting artillery mud trenches
+    { kind: 'trench', x: 115, y: 480, width: 130, height: 520 },
+    { kind: 'trench', x: 640, y: 210, width: 520, height: 110 },
+    { kind: 'trench', x: 640, y: 750, width: 520, height: 110 },
+    // Shell craters across no-man's-land
+    { kind: 'crater', x: 660, y: 480, width: 140, height: 120 },
+    { kind: 'crater', x: 960, y: 480, width: 125, height: 105 },
+    { kind: 'crater', x: 520, y: 400, width: 100, height: 85 },
+    // NE & SE ammunition bunker interiors
+    { kind: 'indoor', x: 1240, y: 220, width: 280, height: 220 },
+    { kind: 'indoor', x: 1240, y: 740, width: 280, height: 220 },
+  ],
+  covers: [
+    // Trench baffle walls sealing spawn (110, 480) on frame 0
+    { kind: 'wall', x: 290, y: 480, width: 38, height: 360 },
+    { kind: 'wall', x: 430, y: 185, width: 36, height: 320 },
+    { kind: 'wall', x: 430, y: 775, width: 36, height: 320 },
+    // Mid-field wrecked armor & gun pits
+    { kind: 'wreck', x: 780, y: 480, width: 86, height: 52 },
+    { kind: 'hedgehog', x: 580, y: 480, width: 42, height: 42 },
+    { kind: 'wire', x: 640, y: 310, width: 140, height: 40 },
+    { kind: 'wire', x: 640, y: 650, width: 140, height: 40 },
+    { kind: 'sandbag', x: 830, y: 210, width: 28, height: 96 },
+    { kind: 'sandbag', x: 830, y: 750, width: 28, height: 96 },
+    { kind: 'sandbag', x: 960, y: 360, width: 92, height: 26 },
+    { kind: 'sandbag', x: 960, y: 600, width: 92, height: 26 },
+    // Ammo bunker walls & explosive shells
+    { kind: 'wall', x: 1100, y: 245, width: 30, height: 170 },
+    { kind: 'wall', x: 1240, y: 330, width: 240, height: 28 },
+    { kind: 'wall', x: 1100, y: 715, width: 30, height: 170 },
+    { kind: 'wall', x: 1240, y: 630, width: 240, height: 28 },
+    { kind: 'crate', x: 730, y: 195, width: 44, height: 44 },
+    { kind: 'crate', x: 730, y: 765, width: 44, height: 44 },
+    { kind: 'barrel', x: 1185, y: 195, width: 30, height: 30 },
+    { kind: 'barrel', x: 1185, y: 765, width: 30, height: 30 },
+    { kind: 'barrel', x: 880, y: 480, width: 30, height: 30 },
+  ],
+  waves: [
+    [
+      {
+        role: 'rifleman',
+        x: 680,
+        y: 210,
+        facing: Math.PI,
+        patrol: [
+          { x: 600, y: 210 },
+          { x: 780, y: 210 },
+        ],
+      },
+      {
+        role: 'rifleman',
+        x: 680,
+        y: 750,
+        facing: Math.PI,
+        patrol: [
+          { x: 600, y: 750 },
+          { x: 780, y: 750 },
+        ],
+      },
+      { role: 'assault', x: 960, y: 230, facing: Math.PI },
+      { role: 'assault', x: 960, y: 730, facing: Math.PI },
+      { role: 'sniper', x: 1120, y: 480, facing: Math.PI },
+      { role: 'rifleman', x: 1320, y: 480, facing: Math.PI },
+      // 2 artillery officer HVTs
+      { role: 'heavy', x: 1280, y: 210, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1280, y: 750, hvt: true, facing: Math.PI },
+    ],
+  ],
+};
+
+// ==================== 1-3: WWII COMMAND FORTRESS SPEC-OPS (1560x980) ====================
+
+export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'fortress',
+  stealthMode: true,
+  width: 1560,
+  height: 980,
+  objectiveHint: 'SPEC-OPS · 철조망 요새를 뚫고 사령관 HVT 3명을 모두 암살하세요',
+  playerSpawn: { x: 110, y: 490, hp: 130, speed: 138 },
+  allies: [],
+  zones: [
+    // Approach road to central fortress courtyard
+    { kind: 'road_h', x: 480, y: 490, width: 680, height: 140 },
+    // Fortified central courtyard plaza
+    { kind: 'plaza', x: 920, y: 490, width: 420, height: 360 },
+    // 3 officer quarter interiors (North, East, South)
+    { kind: 'indoor', x: 1260, y: 185, width: 320, height: 220 },
+    { kind: 'indoor', x: 1370, y: 490, width: 240, height: 230 },
+    { kind: 'indoor', x: 1260, y: 795, width: 320, height: 220 },
+    // Outer siege craters
+    { kind: 'crater', x: 600, y: 220, width: 120, height: 100 },
+    { kind: 'crater', x: 600, y: 760, width: 120, height: 100 },
+  ],
+  covers: [
+    // Outer bastion walls sealing spawn (110, 490) on frame 0
+    { kind: 'wall', x: 310, y: 490, width: 40, height: 360 },
+    { kind: 'wall', x: 450, y: 180, width: 36, height: 310 },
+    { kind: 'wall', x: 450, y: 800, width: 36, height: 310 },
+    // Barbed wire perimeter belts
+    { kind: 'wire', x: 630, y: 340, width: 42, height: 150 },
+    { kind: 'wire', x: 630, y: 640, width: 42, height: 150 },
+    // Fortress courtyard cover
+    { kind: 'wreck', x: 890, y: 490, width: 88, height: 52 },
+    { kind: 'hedgehog', x: 740, y: 490, width: 42, height: 42 },
+    { kind: 'sandbag', x: 760, y: 260, width: 100, height: 26 },
+    { kind: 'sandbag', x: 760, y: 720, width: 100, height: 26 },
+    // 3 fortified officer quarter walls
+    { kind: 'wall', x: 1100, y: 185, width: 30, height: 165 },
+    { kind: 'wall', x: 1270, y: 295, width: 250, height: 28 },
+    { kind: 'wall', x: 1100, y: 795, width: 30, height: 165 },
+    { kind: 'wall', x: 1270, y: 685, width: 250, height: 28 },
+    { kind: 'wall', x: 1250, y: 420, width: 28, height: 90 },
+    { kind: 'wall', x: 1250, y: 560, width: 28, height: 90 },
+    // Crates & explosive barrels
+    { kind: 'crate', x: 960, y: 350, width: 46, height: 46 },
+    { kind: 'crate', x: 960, y: 630, width: 46, height: 46 },
+    { kind: 'barrel', x: 1185, y: 180, width: 30, height: 30 },
+    { kind: 'barrel', x: 1185, y: 800, width: 30, height: 30 },
+    { kind: 'barrel', x: 1320, y: 490, width: 30, height: 30 },
+  ],
+  waves: [
+    [
+      {
+        role: 'assault',
+        x: 780,
+        y: 350,
+        facing: Math.PI,
+        patrol: [
+          { x: 750, y: 340 },
+          { x: 920, y: 340 },
+        ],
+      },
+      {
+        role: 'assault',
+        x: 780,
+        y: 630,
+        facing: Math.PI,
+        patrol: [
+          { x: 750, y: 640 },
+          { x: 920, y: 640 },
+        ],
+      },
+      { role: 'rifleman', x: 1050, y: 380, facing: Math.PI },
+      { role: 'rifleman', x: 1050, y: 600, facing: Math.PI },
+      { role: 'sniper', x: 1170, y: 490, facing: Math.PI },
+      // 3 fortress commander HVTs
+      { role: 'heavy', x: 1310, y: 175, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1390, y: 490, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1310, y: 805, hvt: true, facing: Math.PI },
+    ],
+  ],
+};
+
+// ==================== EV-2: WWII OUTPOST SIEGE DEFENSE (Fixed 960x580, 4-way) ====================
 
 export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
   mode: 'defense',
@@ -378,21 +546,17 @@ export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
   ],
 };
 
-// ==================== 2-1: MODERN RIVER BRIDGE PUSH (Horizontal 1760x940) ====================
+// ==================== 2-1: MODERN RIVER BRIDGE ASSASSINATION (Horizontal 1760x940) ====================
 
 export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
-  mode: 'assault',
+  mode: 'stealth',
   theater: 'bridge',
+  stealthMode: true,
   width: 1760,
   height: 940,
-  objectiveHint: 'WAVE 1 · 강 교량 2곳과 폭발 차량을 활용해 동쪽 광장을 돌파하세요',
+  objectiveHint: 'SPEC-OPS · 강 교량을 건너 동쪽 교두보 지휘관 HVT 2명을 암살하세요',
   playerSpawn: { x: 145, y: 470, hp: 145, speed: 142 },
-  allies: [
-    { role: 'assault', x: 120, y: 380 },
-    { role: 'rifleman', x: 120, y: 560 },
-    { role: 'assault', x: 225, y: 470 },
-  ],
-  captureZone: { x: 1540, y: 470, radius: 92 },
+  allies: [],
   zones: [
     // River splitting map vertically
     { kind: 'water', x: 880, y: 470, width: 180, height: 940 },
@@ -413,8 +577,10 @@ export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
     { kind: 'water_block', x: 880, y: 97, width: 180, height: 194 },
     { kind: 'water_block', x: 880, y: 470, width: 180, height: 290 },
     { kind: 'water_block', x: 880, y: 843, width: 180, height: 194 },
-    // West bank checkpoint building walls
-    { kind: 'wall', x: 400, y: 470, width: 32, height: 110 },
+    // West bank checkpoint walls sealing frame-0 LOS from (145, 470)
+    { kind: 'wall', x: 400, y: 470, width: 34, height: 340 },
+    { kind: 'wall', x: 540, y: 195, width: 32, height: 280 },
+    { kind: 'wall', x: 540, y: 745, width: 32, height: 280 },
     { kind: 'wall', x: 640, y: 470, width: 32, height: 110 },
     // Explosive parked cars on bridges & approaches
     { kind: 'car', x: 860, y: 245, width: 88, height: 44 },
@@ -440,21 +606,34 @@ export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
   ],
   waves: [
     [
-      { role: 'assault', x: 670, y: 230, facing: Math.PI },
-      { role: 'assault', x: 670, y: 710, facing: Math.PI },
-      { role: 'rifleman', x: 1095, y: 230, facing: Math.PI },
-      { role: 'rifleman', x: 1095, y: 710, facing: Math.PI },
-      { role: 'assault', x: 1290, y: 340, facing: Math.PI },
-      { role: 'assault', x: 1290, y: 600, facing: Math.PI },
-      { role: 'sniper', x: 1440, y: 185, facing: Math.PI },
-      { role: 'sniper', x: 1440, y: 755, facing: Math.PI },
-    ],
-    [
-      { role: 'heavy', x: 1540, y: 470, facing: Math.PI },
-      { role: 'assault', x: 1460, y: 300, facing: Math.PI },
-      { role: 'assault', x: 1460, y: 640, facing: Math.PI },
-      { role: 'rifleman', x: 1620, y: 380, facing: Math.PI },
-      { role: 'rifleman', x: 1620, y: 560, facing: Math.PI },
+      {
+        role: 'assault',
+        x: 685,
+        y: 230,
+        facing: Math.PI,
+        patrol: [
+          { x: 650, y: 230 },
+          { x: 755, y: 230 },
+        ],
+      },
+      {
+        role: 'assault',
+        x: 685,
+        y: 710,
+        facing: Math.PI,
+        patrol: [
+          { x: 650, y: 710 },
+          { x: 755, y: 710 },
+        ],
+      },
+      { role: 'rifleman', x: 1110, y: 230, facing: Math.PI },
+      { role: 'rifleman', x: 1110, y: 710, facing: Math.PI },
+      { role: 'assault', x: 1295, y: 380, facing: Math.PI },
+      { role: 'assault', x: 1295, y: 560, facing: Math.PI },
+      { role: 'sniper', x: 1460, y: 470, facing: Math.PI },
+      // 2 East bridgehead commander HVTs
+      { role: 'heavy', x: 1560, y: 360, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1560, y: 580, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -701,21 +880,17 @@ export const MAP_FUT_1_LAB_STEALTH: BattlefieldConfig = {
   ],
 };
 
-// ==================== 3-2: FUTURE COOLANT POWER PLANT PUSH (1760x960) ====================
+// ==================== 3-2: FUTURE COOLANT POWER PLANT ASSASSINATION (1760x960) ====================
 
 export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
-  mode: 'assault',
+  mode: 'stealth',
   theater: 'reactor',
+  stealthMode: true,
   width: 1760,
   height: 960,
-  objectiveHint: 'WAVE 1 · 중앙 원자로 냉각수를 우회해 EMP 차단문 너머를 돌파하세요',
+  objectiveHint: 'SPEC-OPS · 원자로 냉각수를 우회해 제어실 감독관 HVT 2명을 제거하세요',
   playerSpawn: { x: 150, y: 480, hp: 150, speed: 146 },
-  allies: [
-    { role: 'assault', x: 130, y: 390 },
-    { role: 'assault', x: 130, y: 570 },
-    { role: 'rifleman', x: 230, y: 480 },
-  ],
-  captureZone: { x: 1540, y: 480, radius: 92 },
+  allies: [],
   enemyTurrets: [
     { x: 1180, y: 210, baseAngle: Math.PI, sweepRad: 0.85, range: 360 },
     { x: 1180, y: 750, baseAngle: Math.PI, sweepRad: 0.85, range: 360 },
@@ -732,6 +907,12 @@ export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
     { kind: 'indoor', x: 1470, y: 480, width: 420, height: 680 },
   ],
   covers: [
+    // Full-height entry bulkhead sealing (150, 480) on frame 0
+    { kind: 'wall', x: 330, y: 115, width: 36, height: 230 },
+    { kind: 'energy_barrier', x: 330, y: 305, width: 24, height: 150 },
+    { kind: 'wall', x: 330, y: 480, width: 36, height: 200 },
+    { kind: 'energy_barrier', x: 330, y: 655, width: 24, height: 150 },
+    { kind: 'wall', x: 330, y: 845, width: 36, height: 230 },
     // Coolant basin water blocker & central reactor core
     { kind: 'water_block', x: 880, y: 480, width: 280, height: 470 },
     { kind: 'reactor', x: 880, y: 480, width: 96, height: 96 },
@@ -745,7 +926,6 @@ export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
     { kind: 'wall', x: 1280, y: 640, width: 42, height: 140 },
     { kind: 'energy_barrier', x: 1280, y: 480, width: 26, height: 150 },
     // Crates & plasma canisters
-    { kind: 'crate', x: 320, y: 480, width: 48, height: 48 },
     { kind: 'crate', x: 640, y: 200, width: 44, height: 44 },
     { kind: 'crate', x: 640, y: 760, width: 44, height: 44 },
     { kind: 'barrel', x: 695, y: 390, width: 32, height: 32 },
@@ -754,18 +934,33 @@ export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
   ],
   waves: [
     [
-      { role: 'assault', x: 640, y: 155, facing: Math.PI },
-      { role: 'assault', x: 640, y: 805, facing: Math.PI },
+      {
+        role: 'assault',
+        x: 640,
+        y: 155,
+        facing: Math.PI,
+        patrol: [
+          { x: 580, y: 155 },
+          { x: 740, y: 155 },
+        ],
+      },
+      {
+        role: 'assault',
+        x: 640,
+        y: 805,
+        facing: Math.PI,
+        patrol: [
+          { x: 580, y: 805 },
+          { x: 740, y: 805 },
+        ],
+      },
       { role: 'sniper', x: 1180, y: 350, facing: Math.PI },
       { role: 'sniper', x: 1180, y: 610, facing: Math.PI },
       { role: 'rifleman', x: 1400, y: 340, facing: Math.PI },
       { role: 'rifleman', x: 1400, y: 620, facing: Math.PI },
-    ],
-    [
-      { role: 'heavy', x: 1540, y: 480, facing: Math.PI },
-      { role: 'assault', x: 1470, y: 260, facing: Math.PI },
-      { role: 'assault', x: 1470, y: 700, facing: Math.PI },
-      { role: 'sniper', x: 1640, y: 480, facing: Math.PI },
+      // 2 control deck overseer HVTs
+      { role: 'heavy', x: 1545, y: 310, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1545, y: 650, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -854,15 +1049,17 @@ export const MAP_FUT_3_OMEGA_ARENA: BattlefieldConfig = {
 // ==================== 1:1 STAGE MAP REGISTRY & HELPERS ====================
 
 export const STAGE_MAPS: Record<StageId, BattlefieldConfig> = {
-  'ww2-1': MAP_WW2_1_BEACH,
-  'ww2-2': MAP_WW2_2_BUNKER_STEALTH,
-  'ww2-3': MAP_WW2_3_SIEGE_DEFENSE,
+  'ww2-1': MAP_WW2_2_BUNKER_STEALTH,
+  'ww2-2': MAP_WW2_2_ARTILLERY_STEALTH,
+  'ww2-3': MAP_WW2_3_FORTRESS_STEALTH,
   'mod-1': MAP_MOD_1_BRIDGE_PUSH,
   'mod-2': MAP_MOD_2_SAFEHOUSE_STEALTH,
   'mod-3': MAP_MOD_3_CROSSROAD_DOM,
   'fut-1': MAP_FUT_1_LAB_STEALTH,
   'fut-2': MAP_FUT_2_REACTOR_PUSH,
   'fut-3': MAP_FUT_3_OMEGA_ARENA,
+  'ev-beach': MAP_WW2_1_BEACH,
+  'ev-defense': MAP_WW2_3_SIEGE_DEFENSE,
 };
 
 // Backward-compatible aliases

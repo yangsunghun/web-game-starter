@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const CAMPAIGN_KEY = 'web-game:endless-war:campaign:v1';
 
-const ALL_STAGES = [
+const ALL_MAIN_STAGES = [
   'ww2-1',
   'ww2-2',
   'ww2-3',
@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'title');
 });
 
-test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트 및 캠페인 진행 스탬프가 정상 표시된다', async ({
+test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스탬프 및 EVENT OPS 메뉴가 표시된다', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -37,6 +37,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트 및 캠페인
   expect(titleFits).toBe(true);
 
   await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/9 · ARSENAL 2/16');
+  await expect(page.locator('#menu-events')).toBeVisible();
 
   await expect
     .poll(() =>
@@ -57,7 +58,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트 및 캠페인
   expect(errors).toEqual([]);
 });
 
-test('신규 플레이어는 1-1과 기본 무기 2종만 해금된 상태로 출격·사격·재장전·투척이 동작한다', async ({
+test('신규 플레이어는 1-1 단독 암살(소음 권총+소총)로 출격·사격·재장전·투척이 동작한다', async ({
   page,
 }) => {
   await page.locator('#menu-campaign').click();
@@ -84,47 +85,40 @@ test('신규 플레이어는 1-1과 기본 무기 2종만 해금된 상태로 �
   });
   await expect(page.locator('#game canvas')).toHaveCount(1);
   await expect(page.locator('#mode-badge')).toContainText('1-1');
+  await expect(page.locator('#mode-label')).toHaveText('잠입 암살');
+  await expect(page.locator('#stealth-status')).toHaveText('GHOST');
+  await expect(page.locator('#allies-alive')).toHaveText('1');
   await expect(page.locator('.weapon-bar [data-weapon-slot]:visible')).toHaveCount(2);
-  await expect(page.locator('#weapon-name')).toHaveText('볼트액션 소총');
+  await expect(page.locator('#weapon-name')).toHaveText('소음 권총');
 
   const canvas = page.locator('#game canvas');
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
   await canvas.click({ position: { x: box!.width * 0.72, y: box!.height * 0.5 } });
-  await expect(page.locator('#ammo')).toHaveText('4 / 5');
+  await expect(page.locator('#ammo')).toHaveText('9 / 10');
 
   await page.keyboard.press('KeyR');
   await expect(page.locator('#ammo')).toContainText('재장전');
-  await expect(page.locator('#ammo')).toHaveText('5 / 5', { timeout: 15000 });
+  await expect(page.locator('#ammo')).toHaveText('10 / 10', { timeout: 15000 });
 
   await page.keyboard.press('Digit2');
-  await expect(page.locator('#weapon-name')).toHaveText('기관단총');
+  await expect(page.locator('#weapon-name')).toHaveText('볼트액션 소총');
 
   await expect(page.locator('#grenade-count')).toHaveText('4');
   await page.keyboard.press('KeyG');
   await expect(page.locator('#grenade-count')).toHaveText('3');
 });
 
-test('1-1, 1-2 클리어 시 1-3 디펜스와 무기 6종이 해금되고 상점·분대 명령이 정상 동작한다', async ({
+test('신규 저장 상태에서도 EVENT OPS(해변 상륙·사방 방어)가 상시 개방되고 정상 동작한다', async ({
   page,
   isMobile,
 }) => {
-  await page.evaluate(
-    (key) =>
-      localStorage.setItem(
-        key,
-        JSON.stringify({ clearedStages: ['ww2-1', 'ww2-2'], stageBestScores: { 'ww2-1': 900 } }),
-      ),
-    CAMPAIGN_KEY,
-  );
-  await page.reload();
-  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 2/9 · ARSENAL 6/16');
+  await page.locator('#menu-events').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
+  await expect(page.locator('[data-stage="ev-beach"]')).toBeEnabled();
+  await expect(page.locator('[data-stage="ev-defense"]')).toBeEnabled();
 
-  await page.locator('#menu-campaign').click();
-  await expect(page.locator('[data-stage="ww2-3"]')).toBeEnabled();
-  await page.locator('[data-stage="ww2-3"]').click();
-  await expect(page.locator('#armory-count')).toHaveText('해금 6 / 16');
-
+  await page.locator('[data-stage="ev-defense"]').click();
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
@@ -151,7 +145,7 @@ test('1-1, 1-2 클리어 시 1-3 디펜스와 무기 6종이 해금되고 상점
   await expect(page.locator('#gold')).toHaveText('30');
 });
 
-test('전체 캠페인 해금 시 현대 잠입 암살(2-2)과 근미래 거점 점령전(3-3)이 정상 동작한다', async ({
+test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 점령전(3-3)이 정상 동작한다', async ({
   page,
 }) => {
   await page.evaluate(
@@ -160,12 +154,12 @@ test('전체 캠페인 해금 시 현대 잠입 암살(2-2)과 근미래 거점 
         key as string,
         JSON.stringify({ clearedStages: cleared, stageBestScores: {} }),
       ),
-    [CAMPAIGN_KEY, ALL_STAGES] as const,
+    [CAMPAIGN_KEY, ALL_MAIN_STAGES] as const,
   );
   await page.reload();
   await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 9/9 · ARSENAL 16/16');
 
-  // Modern 2-2 Stealth Spec-Ops
+  // Modern 2-2 Fixed-Kit Stealth Spec-Ops
   await page.locator('[data-campaign-card="modern"]').click();
   await page.locator('[data-stage="mod-2"]').click();
   await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
