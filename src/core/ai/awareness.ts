@@ -1,18 +1,20 @@
 export type AlertState = 'unaware' | 'suspicious' | 'alert';
 
 export type AwarenessConfig = {
-  visionRange: number;
-  visionHalfAngleRad: number;
-  detectionRatePerSec: number;
-  decayRatePerSec: number;
+  detectRange: number;
+  memoryDurationMs: number;
+  investigateDurationMs: number;
 };
 
 export const DEFAULT_AWARENESS_CONFIG: AwarenessConfig = {
-  visionRange: 340,
-  visionHalfAngleRad: (36 * Math.PI) / 180,
-  detectionRatePerSec: 1.45,
-  decayRatePerSec: 0.28,
+  detectRange: 520,
+  memoryDurationMs: 4200,
+  investigateDurationMs: 4500,
 };
+
+export function getRoleDetectRange(preferredRange: number): number {
+  return preferredRange + 220;
+}
 
 export type AwarenessState = {
   state: AlertState;
@@ -44,114 +46,70 @@ export function createAwarenessState(
   };
 }
 
-function normalizeAngleDiff(a: number, b: number): number {
-  let diff = a - b;
-  while (diff > Math.PI) diff -= Math.PI * 2;
-  while (diff < -Math.PI) diff += Math.PI * 2;
-  return diff;
-}
-
-export function isPointInVisionCone(
-  ox: number,
-  oy: number,
-  facingRad: number,
-  halfAngleRad: number,
-  range: number,
-  tx: number,
-  ty: number,
+export function canUnitSeeTarget(
+  ux: number,
+  uy: number,
+  target: { x: number; y: number } | null,
+  hasLos: boolean,
+  detectRange: number,
 ): boolean {
-  const dx = tx - ox;
-  const dy = ty - oy;
-  const dist = Math.hypot(dx, dy);
-  if (dist > range) return false;
-  if (dist < 1) return true;
-  const angleToTarget = Math.atan2(dy, dx);
-  return Math.abs(normalizeAngleDiff(angleToTarget, facingRad)) <= halfAngleRad;
+  if (!target || !hasLos) return false;
+  return Math.hypot(target.x - ux, target.y - uy) <= detectRange;
 }
 
 export function stepUnitAwareness(
   current: AwarenessState,
   ux: number,
   uy: number,
-  facingRad: number,
   target: { x: number; y: number } | null,
   hasLos: boolean,
   dtMs: number,
   config: AwarenessConfig = DEFAULT_AWARENESS_CONFIG,
 ): AwarenessState {
-  if (current.state === 'alert') {
-    if (target && hasLos) {
-      return {
-        ...current,
-        suspicion: 1,
-        investigateX: target.x,
-        investigateY: target.y,
-        investigateTimerMs: 6500,
-      };
-    }
-    return current;
-  }
+  const safeDt = Math.max(0, dtMs);
 
-  const dtSec = Math.max(0, dtMs) / 1000;
-  let seesTarget = false;
-  let dist = Number.POSITIVE_INFINITY;
-
-  if (target && hasLos) {
-    dist = Math.hypot(target.x - ux, target.y - uy);
-    seesTarget = isPointInVisionCone(
-      ux,
-      uy,
-      facingRad,
-      config.visionHalfAngleRad,
-      config.visionRange,
-      target.x,
-      target.y,
-    );
-    // Immediate close-range bump sense (within 34px even from flank)
-    if (!seesTarget && dist <= 34) {
-      seesTarget = true;
-    }
-  }
-
-  if (seesTarget && target) {
-    const proximityBoost = 1 + Math.max(0, 1 - dist / config.visionRange) * 1.4;
-    const suspicion = Math.min(
-      1,
-      current.suspicion + config.detectionRatePerSec * proximityBoost * dtSec,
-    );
-    const nextState: AlertState =
-      suspicion >= 1 ? 'alert' : suspicion >= 0.35 ? 'suspicious' : current.state;
+  if (canUnitSeeTarget(ux, uy, target, hasLos, config.detectRange) && target) {
     return {
       ...current,
-      state: nextState,
-      suspicion,
+      state: 'alert',
+      suspicion: 1,
       investigateX: target.x,
       investigateY: target.y,
-      investigateTimerMs: 4800,
+      investigateTimerMs: config.memoryDurationMs,
     };
   }
 
-  // Not currently seeing target
-  if (current.state === 'suspicious') {
-    const remaining = Math.max(0, current.investigateTimerMs - dtMs);
+  // Blocked by obstacle, out of attack range, or no target
+  if (current.state === 'alert') {
+    const remaining = Math.max(0, current.investigateTimerMs - safeDt);
     if (remaining > 0) {
       return {
         ...current,
         investigateTimerMs: remaining,
       };
     }
-    const suspicion = Math.max(0, current.suspicion - config.decayRatePerSec * dtSec);
     return {
       ...current,
-      state: suspicion <= 0.05 ? 'unaware' : 'suspicious',
-      suspicion,
-      investigateTimerMs: 0,
+      state: 'suspicious',
+      suspicion: 0.5,
+      investigateTimerMs: config.investigateDurationMs,
     };
   }
 
-  if (current.suspicion > 0) {
-    const suspicion = Math.max(0, current.suspicion - config.decayRatePerSec * dtSec);
-    return { ...current, suspicion };
+  if (current.state === 'suspicious') {
+    const remaining = Math.max(0, current.investigateTimerMs - safeDt);
+    if (remaining > 0) {
+      return {
+        ...current,
+        investigateTimerMs: remaining,
+      };
+    }
+    return {
+      ...current,
+      state: 'unaware',
+      suspicion: 0,
+      investigateTimerMs: 0,
+    };
   }
 
   return current;

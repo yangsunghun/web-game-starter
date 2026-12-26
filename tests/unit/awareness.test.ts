@@ -1,62 +1,90 @@
 import { describe, expect, it } from 'vitest';
 import {
   applySoundStimulus,
+  canUnitSeeTarget,
   computeStealthDamage,
   createAwarenessState,
   DEFAULT_AWARENESS_CONFIG,
-  isPointInVisionCone,
+  getRoleDetectRange,
   stepUnitAwareness,
 } from '../../src/core/ai/awareness';
 
 describe('awareness AI', () => {
-  it('시야각(vision cone) 안/밖을 정확히 판정한다', () => {
-    expect(isPointInVisionCone(0, 0, 0, Math.PI / 4, 300, 200, 0)).toBe(true);
-    expect(isPointInVisionCone(0, 0, 0, Math.PI / 4, 300, 200, 50)).toBe(true);
-    // Behind the guard
-    expect(isPointInVisionCone(0, 0, 0, Math.PI / 4, 300, -100, 0)).toBe(false);
-    // Outside range
-    expect(isPointInVisionCone(0, 0, 0, Math.PI / 4, 300, 350, 0)).toBe(false);
+  it('360도 전방향에서 장애물이 없고 공격 가능 거리 안이면 인지한다', () => {
+    // Front, side, and directly behind with clear LOS
+    expect(canUnitSeeTarget(0, 0, { x: 200, y: 0 }, true, 520)).toBe(true);
+    expect(canUnitSeeTarget(0, 0, { x: 0, y: 300 }, true, 520)).toBe(true);
+    expect(canUnitSeeTarget(0, 0, { x: -200, y: 0 }, true, 520)).toBe(true);
+
+    // Blocked by obstacle -> cannot see even up close
+    expect(canUnitSeeTarget(0, 0, { x: 80, y: 0 }, false, 520)).toBe(false);
+
+    // Outside engagement/detect range -> cannot see
+    expect(canUnitSeeTarget(0, 0, { x: 600, y: 0 }, true, 520)).toBe(false);
+    expect(canUnitSeeTarget(0, 0, null, true, 520)).toBe(false);
   });
 
-  it('엄폐물로 시야가 가려지면 플레이어를 인지하지 못하고, 시야에 보이면 의심 → 경계로 전환한다', () => {
+  it('역할별 인지 거리는 공격 가능 거리(preferredRange + 220)와 일치한다', () => {
+    expect(getRoleDetectRange(300)).toBe(520);
+    expect(getRoleDetectRange(470)).toBe(690);
+    expect(getRoleDetectRange(195)).toBe(415);
+  });
+
+  it('엄폐물로 가려지면 미인지를 유지하고, 사선이 열리면 즉시 경계로 전환 후 시야 차단 시 기억을 감쇠한다', () => {
     let state = createAwarenessState('unaware');
-    // Blocked by wall -> stays unaware
+
+    // Blocked by wall even at close range -> stays unaware
+    state = stepUnitAwareness(state, 0, 0, { x: 100, y: 0 }, false, 1500, DEFAULT_AWARENESS_CONFIG);
+    expect(state.state).toBe('unaware');
+    expect(state.suspicion).toBe(0);
+
+    // Clear LOS inside detectRange -> immediate alert on single tick (16ms)
+    state = stepUnitAwareness(state, 0, 0, { x: 260, y: 40 }, true, 16, DEFAULT_AWARENESS_CONFIG);
+    expect(state.state).toBe('alert');
+    expect(state.suspicion).toBe(1);
+    expect(state.investigateX).toBe(260);
+    expect(state.investigateY).toBe(40);
+
+    // LOS broken -> keeps last known position, stays alert during memory window
     state = stepUnitAwareness(
       state,
       0,
       0,
-      0,
-      { x: 150, y: 0 },
+      { x: 480, y: 200 },
       false,
-      1500,
+      1000,
+      DEFAULT_AWARENESS_CONFIG,
+    );
+    expect(state.state).toBe('alert');
+    expect(state.investigateX).toBe(260);
+    expect(state.investigateY).toBe(40);
+
+    // After remaining memoryDurationMs -> drops to suspicious
+    state = stepUnitAwareness(
+      state,
+      0,
+      0,
+      { x: 480, y: 200 },
+      false,
+      DEFAULT_AWARENESS_CONFIG.memoryDurationMs,
+      DEFAULT_AWARENESS_CONFIG,
+    );
+    expect(state.state).toBe('suspicious');
+    expect(state.investigateX).toBe(260);
+    expect(state.investigateY).toBe(40);
+
+    // After investigateDurationMs -> returns to unaware
+    state = stepUnitAwareness(
+      state,
+      0,
+      0,
+      { x: 480, y: 200 },
+      false,
+      DEFAULT_AWARENESS_CONFIG.investigateDurationMs,
       DEFAULT_AWARENESS_CONFIG,
     );
     expect(state.state).toBe('unaware');
     expect(state.suspicion).toBe(0);
-
-    // Clear LOS inside cone -> suspicious then alert
-    state = stepUnitAwareness(
-      state,
-      0,
-      0,
-      0,
-      { x: 120, y: 0 },
-      true,
-      200,
-      DEFAULT_AWARENESS_CONFIG,
-    );
-    expect(state.state).toBe('suspicious');
-    state = stepUnitAwareness(
-      state,
-      0,
-      0,
-      0,
-      { x: 120, y: 0 },
-      true,
-      800,
-      DEFAULT_AWARENESS_CONFIG,
-    );
-    expect(state.state).toBe('alert');
   });
 
   it('소음 반경에 따라 무음/소음탄은 인지되지 않고 큰 총성은 의심/경계를 유발한다', () => {

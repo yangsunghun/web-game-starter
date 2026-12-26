@@ -5,7 +5,7 @@ import {
   computeStealthDamage,
   createAwarenessState,
   DEFAULT_AWARENESS_CONFIG,
-  isPointInVisionCone,
+  getRoleDetectRange,
   stepUnitAwareness,
   type AlertState,
   type AwarenessState,
@@ -200,6 +200,7 @@ type EnemyTurretActor = {
   maxHp: number;
   cooldownMs: number;
   flashMs: number;
+  locked: boolean;
   alive: boolean;
 };
 
@@ -487,7 +488,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.waveBanner =
       this.startConfig.mode === 'stealth'
-        ? 'SPEC-OPS · 시야를 피해 HVT 표적을 암살하세요'
+        ? 'SPEC-OPS · 엄폐물로 사선을 차단하고 HVT를 제거하세요'
         : this.startConfig.mode === 'defense'
           ? `WAVE 1 / ${this.mapConfig.waves.length} · 본부 방어 시작`
           : this.startConfig.mode === 'domination'
@@ -602,6 +603,7 @@ export class BattleScene extends Phaser.Scene {
         maxHp: 95,
         cooldownMs: 300,
         flashMs: 0,
+        locked: false,
         alive: true,
       });
     }
@@ -845,6 +847,8 @@ export class BattleScene extends Phaser.Scene {
       if (prev !== 'alert' && unit.awareness.state === 'alert') {
         this.alertCount += 1;
         this.options.sound.playAlert();
+        unit.facing = Math.atan2(y - unit.zone.y, x - unit.zone.x);
+        unit.fireCooldownMs = Math.max(unit.fireCooldownMs, 240);
       }
     }
   }
@@ -1183,35 +1187,9 @@ export class BattleScene extends Phaser.Scene {
       g.fillCircle(turret.x, turret.y, 6);
     }
 
-    // Ray-clipped vision cones for unaware / suspicious enemies
+    // HVT target markers & alert badges (no floor vision cones — authentic Endless War LOS)
     for (const unit of this.units) {
       if (!unit.alive || unit.team !== 'enemy') continue;
-      if (unit.awareness.state !== 'alert') {
-        const half = DEFAULT_AWARENESS_CONFIG.visionHalfAngleRad;
-        const range = DEFAULT_AWARENESS_CONFIG.visionRange;
-        const rays = 8;
-        const coneColor = unit.awareness.state === 'suspicious' ? 0xffb347 : 0xffe49c;
-        const coneAlpha = unit.awareness.state === 'suspicious' ? 0.16 : 0.08;
-        g.fillStyle(coneColor, coneAlpha);
-        g.beginPath();
-        g.moveTo(unit.zone.x, unit.zone.y);
-        for (let r = 0; r <= rays; r += 1) {
-          const ang = unit.facing - half + (half * 2 * r) / rays;
-          let maxDist = range;
-          // Coarse binary clip against blocking cover
-          for (let step = 40; step <= range; step += 28) {
-            const tx = unit.zone.x + Math.cos(ang) * step;
-            const ty = unit.zone.y + Math.sin(ang) * step;
-            if (!this.hasLineOfSight(unit.zone.x, unit.zone.y, tx, ty)) {
-              maxDist = Math.max(24, step - 14);
-              break;
-            }
-          }
-          g.lineTo(unit.zone.x + Math.cos(ang) * maxDist, unit.zone.y + Math.sin(ang) * maxDist);
-        }
-        g.closePath();
-        g.fillPath();
-      }
 
       // Pulsing gold HVT target marker
       if (unit.hvt) {
@@ -1257,26 +1235,11 @@ export class BattleScene extends Phaser.Scene {
     // Enemy sweeping security turrets (Future maps)
     for (const et of this.enemyTurrets) {
       if (!et.alive) continue;
-      // Radar cone
-      g.fillStyle(0xff4a3a, 0.12);
-      g.beginPath();
-      g.moveTo(et.x, et.y);
-      const rays = 6;
-      for (let r = 0; r <= rays; r += 1) {
-        const ang = et.angle - 0.34 + (0.68 * r) / rays;
-        let maxDist = et.range;
-        for (let step = 45; step <= et.range; step += 32) {
-          const tx = et.x + Math.cos(ang) * step;
-          const ty = et.y + Math.sin(ang) * step;
-          if (!this.hasLineOfSight(et.x, et.y, tx, ty)) {
-            maxDist = Math.max(24, step - 16);
-            break;
-          }
-        }
-        g.lineTo(et.x + Math.cos(ang) * maxDist, et.y + Math.sin(ang) * maxDist);
+      // Thin targeting laser when locked on unobstructed player
+      if (et.locked && this.playerUnit?.alive) {
+        g.lineStyle(1.4, 0xff4a3a, 0.55);
+        g.lineBetween(et.x, et.y, this.playerUnit.zone.x, this.playerUnit.zone.y);
       }
-      g.closePath();
-      g.fillPath();
 
       // Turret body
       g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x3f2d34, 1);
@@ -1756,10 +1719,11 @@ export class BattleScene extends Phaser.Scene {
       let target: UnitActor | null = null;
       if (player && player.alive) {
         const sees =
-          isPointInVisionCone(et.x, et.y, et.angle, 0.34, et.range, player.zone.x, player.zone.y) &&
+          Math.hypot(player.zone.x - et.x, player.zone.y - et.y) <= et.range &&
           this.hasLineOfSight(et.x, et.y, player.zone.x, player.zone.y);
         if (sees) target = player;
       }
+      et.locked = Boolean(target);
 
       if (target) {
         et.angle = Math.atan2(target.zone.y - et.y, target.zone.x - et.x);
@@ -1882,22 +1846,39 @@ export class BattleScene extends Phaser.Scene {
       const wireSlow = this.isInBarbedWire(unit.zone.x, unit.zone.y) ? 0.52 : 1;
 
       // Enemy awareness & patrol/investigate loop (stealth & assault modes)
-      if (unit.team === 'enemy' && unit.awareness.state !== 'alert') {
-        const hasLos = losFn(unit.zone.x, unit.zone.y, player.zone.x, player.zone.y);
+      if (
+        unit.team === 'enemy' &&
+        (this.startConfig.mode === 'stealth' || this.startConfig.mode === 'assault')
+      ) {
+        const detectRange = getRoleDetectRange(stats.preferredRange);
+        let visibleTarget: AITargetView | null = null;
+        let visibleDist = Number.POSITIVE_INFINITY;
+        for (const t of enemyTargets) {
+          const d = Math.hypot(t.x - unit.zone.x, t.y - unit.zone.y);
+          if (d < visibleDist && losFn(unit.zone.x, unit.zone.y, t.x, t.y)) {
+            visibleDist = d;
+            visibleTarget = t;
+          }
+        }
+
+        const prevState = unit.awareness.state;
         const nextAwareness = stepUnitAwareness(
           unit.awareness,
           unit.zone.x,
           unit.zone.y,
-          unit.facing,
-          player.alive ? { x: player.zone.x, y: player.zone.y } : null,
-          hasLos,
+          visibleTarget,
+          Boolean(visibleTarget),
           dtMs,
-          DEFAULT_AWARENESS_CONFIG,
+          { ...DEFAULT_AWARENESS_CONFIG, detectRange },
         );
         unit.awareness = nextAwareness;
-        if (nextAwareness.state === 'alert') {
+        if (prevState !== 'alert' && nextAwareness.state === 'alert') {
           this.alertCount += 1;
           this.options.sound.playAlert();
+          if (visibleTarget) {
+            unit.facing = Math.atan2(visibleTarget.y - unit.zone.y, visibleTarget.x - unit.zone.x);
+          }
+          unit.fireCooldownMs = Math.max(unit.fireCooldownMs, 240);
         }
 
         if (unit.awareness.state === 'suspicious') {
@@ -1940,6 +1921,24 @@ export class BattleScene extends Phaser.Scene {
             }
           } else {
             unit.body.setVelocity(0, 0);
+          }
+          continue;
+        }
+
+        const hasActiveVisual = Boolean(visibleTarget && visibleDist <= detectRange);
+        if (this.startConfig.mode === 'stealth' && !hasActiveVisual) {
+          const dx = unit.awareness.investigateX - unit.zone.x;
+          const dy = unit.awareness.investigateY - unit.zone.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 28) {
+            unit.facing = Math.atan2(dy, dx);
+            unit.body.setVelocity(
+              (dx / dist) * stats.speed * 0.85 * wireSlow,
+              (dy / dist) * stats.speed * 0.85 * wireSlow,
+            );
+          } else {
+            unit.body.setVelocity(0, 0);
+            unit.facing += Math.sin(this.time.now * 0.005 + unit.id) * 0.04;
           }
           continue;
         }
