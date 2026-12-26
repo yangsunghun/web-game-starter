@@ -76,8 +76,20 @@ export type DominationPointConfig = {
   radius: number;
 };
 
+export type BattleTheater =
+  | 'beach'
+  | 'bunker'
+  | 'outpost'
+  | 'bridge'
+  | 'urban_specops'
+  | 'crossroad'
+  | 'lab'
+  | 'reactor'
+  | 'omega';
+
 export type BattlefieldConfig = {
   mode: GameModeId;
+  theater: BattleTheater;
   width: number;
   height: number;
   fixedCamera?: boolean;
@@ -101,6 +113,7 @@ export type BattlefieldConfig = {
 
 export const MAP_WW2_1_BEACH: BattlefieldConfig = {
   mode: 'assault',
+  theater: 'beach',
   width: 1080,
   height: 1460,
   objectiveHint: 'WAVE 1 · 남쪽 해변 상륙 — 북쪽 벙커 거점을 돌파하세요',
@@ -181,6 +194,7 @@ export const MAP_WW2_1_BEACH: BattlefieldConfig = {
 
 export const MAP_WW2_2_BUNKER_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
+  theater: 'bunker',
   stealthMode: true,
   fixedCamera: true,
   width: 960,
@@ -259,6 +273,7 @@ export const MAP_WW2_2_BUNKER_STEALTH: BattlefieldConfig = {
 
 export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
   mode: 'defense',
+  theater: 'outpost',
   fixedCamera: true,
   width: 960,
   height: 580,
@@ -367,6 +382,7 @@ export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
 
 export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
   mode: 'assault',
+  theater: 'bridge',
   width: 1760,
   height: 940,
   objectiveHint: 'WAVE 1 · 강 교량 2곳과 폭발 차량을 활용해 동쪽 광장을 돌파하세요',
@@ -447,6 +463,7 @@ export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
 
 export const MAP_MOD_2_SAFEHOUSE_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
+  theater: 'urban_specops',
   stealthMode: true,
   width: 1480,
   height: 980,
@@ -544,6 +561,7 @@ export const MAP_MOD_2_SAFEHOUSE_STEALTH: BattlefieldConfig = {
 
 export const MAP_MOD_3_CROSSROAD_DOM: BattlefieldConfig = {
   mode: 'domination',
+  theater: 'crossroad',
   fixedCamera: true,
   width: 960,
   height: 580,
@@ -611,6 +629,7 @@ export const MAP_MOD_3_CROSSROAD_DOM: BattlefieldConfig = {
 
 export const MAP_FUT_1_LAB_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
+  theater: 'lab',
   stealthMode: true,
   fixedCamera: true,
   width: 960,
@@ -686,6 +705,7 @@ export const MAP_FUT_1_LAB_STEALTH: BattlefieldConfig = {
 
 export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
   mode: 'assault',
+  theater: 'reactor',
   width: 1760,
   height: 960,
   objectiveHint: 'WAVE 1 · 중앙 원자로 냉각수를 우회해 EMP 차단문 너머를 돌파하세요',
@@ -754,6 +774,7 @@ export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
 
 export const MAP_FUT_3_OMEGA_ARENA: BattlefieldConfig = {
   mode: 'domination',
+  theater: 'omega',
   width: 1360,
   height: 1040,
   objectiveHint: '오메가 코어 아레나 · 중앙 코어(B)와 발전 베이(A·C)를 점령하세요',

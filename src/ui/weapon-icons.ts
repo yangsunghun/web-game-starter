@@ -4,41 +4,41 @@ import type { ThrowableId, WeaponId, WeaponSpec } from '../data/weapons';
 
 const WEAPON_PATHS: Record<WeaponId, string> = {
   rifle:
-    '<path d="M4 15l10-3h20l2-2h4v2h19v2H38v2H22l-4 3H7z" fill="currentColor"/><rect x="27" y="9" width="7" height="2" fill="currentColor" opacity=".7"/>',
-  smg: '<path d="M8 10h28v3h14v2H36v2h-6l-2 6h-4l1-6h-6v3h-5v-3H8z" fill="currentColor"/><rect x="19" y="13" width="3" height="8" rx="1" fill="currentColor" opacity=".75"/>',
-  mg42: '<path d="M4 14l9-3h26v1h19v2H39v2h-7l-2 5h-3l1-5H17l-3 3H6z" fill="currentColor"/><path d="M45 15l3 6M48 15l-2 6" stroke="currentColor" stroke-width="1.6"/>',
+    '<path d="M3 16.5l10-4h16v3.5H19l-5 3H6z" fill="#9b6b3f"/><path d="M19 11.5h15l1.5-2h3.5v2h21v2.2H35v2H19z" fill="currentColor"/><rect x="23" y="10.2" width="12" height="1.4" fill="#d8dde0" opacity=".45"/><rect x="29" y="8.2" width="5" height="2" rx=".5" fill="#e3b854"/>',
+  smg: '<path d="M6 10.5h29v3.2h15v2.2H35v2.2h-7l-2 5.2h-4l1-5.2h-5v3.2h-4.5v-3.2H6z" fill="currentColor"/><rect x="20" y="13.5" width="3.5" height="8.5" rx=".8" fill="#5b636b"/><rect x="8" y="11.5" width="11" height="1.4" fill="#9b6b3f" opacity=".8"/><rect x="35" y="11.2" width="14" height="1" fill="#ffffff" opacity=".28"/>',
+  mg42: '<path d="M3 14.5l9-3.5h8v5.5h-7l-3 2.5H5z" fill="#9b6b3f"/><path d="M19 10.5h21v1.4h20v2.4H40v2.2h-8l-2 5.2h-3.4l1-5.2H19z" fill="currentColor"/><rect x="41" y="11.4" width="17" height="1.2" fill="#ffffff" opacity=".25"/><rect x="26" y="13.8" width="5" height="4.8" rx=".8" fill="#e3b854"/><path d="M46 15l3 6.5M49 15l-2.5 6.5" stroke="#8a9299" stroke-width="1.6"/>',
   shotgun:
-    '<path d="M5 15l10-3h28v2h14v2H35v2H20l-4 3H7z" fill="currentColor"/><rect x="33" y="14" width="12" height="3.5" rx="1" fill="currentColor" opacity=".75"/>',
+    '<path d="M4 16l10-3.5h12v4H18l-4 2.8H6z" fill="#9b6b3f"/><path d="M22 11.5h14v1.8h22v2.2H36v2.2H22z" fill="currentColor"/><rect x="34" y="14.2" width="13" height="3.6" rx="1" fill="#7d512b"/><rect x="36" y="11.8" width="21" height="1.2" fill="#ffffff" opacity=".3"/><rect x="24" y="13.5" width="3.5" height="2" fill="#e0553e"/>',
   sniper:
-    '<path d="M3 15l10-3h21v1h27v1.8H35v2H20l-4 3H5z" fill="currentColor"/><rect x="19" y="6.5" width="14" height="3.2" rx="1" fill="currentColor" opacity=".85"/>',
+    '<path d="M2 16l10-3.5h15v3.5H18l-4 2.8H4z" fill="#9b6b3f"/><path d="M22 11.5h14v1.4h26v1.8H36v2.2H22z" fill="currentColor"/><rect x="19" y="5.8" width="16" height="3.6" rx="1" fill="#2c3338"/><rect x="34" y="6.3" width="2" height="2.6" fill="#7be3f6"/><rect x="18" y="6.3" width="1.6" height="2.6" fill="#7be3f6"/><rect x="23" y="9.4" width="1.8" height="2.1" fill="#59626a"/><rect x="30" y="9.4" width="1.8" height="2.1" fill="#59626a"/><path d="M46 15l2 5M49 15l-1.5 5" stroke="#8a9299" stroke-width="1.3"/>',
   flamethrower:
-    '<path d="M7 11h34v2h12v2H41v2H22l-3 4h-4l1-4H7z" fill="currentColor"/><rect x="12" y="6" width="14" height="4.5" rx="2" fill="currentColor" opacity=".7"/><circle cx="56" cy="14" r="2.6" fill="#ff9036"/>',
+    '<path d="M6 11.2h35v2.4h13v2.2H41v2.2H21l-2.8 4.2h-4l1-4.2H6z" fill="currentColor"/><rect x="11" y="5.2" width="16" height="5.2" rx="2.4" fill="#d95b2b"/><rect x="14" y="6.2" width="10" height="1.4" rx=".7" fill="#ffb37a" opacity=".7"/><rect x="29" y="7" width="8" height="3.5" rx="1" fill="#707880"/><circle cx="57" cy="14.6" r="3" fill="#ff9036"/><circle cx="57.5" cy="14.6" r="1.4" fill="#fff09c"/>',
   bazooka:
-    '<path d="M5 9h5l2 2h38l4-1.5v7L50 15H12l-2 2H5z" fill="currentColor"/><rect x="26" y="15" width="5" height="5" fill="currentColor" opacity=".8"/>',
+    '<path d="M4 9.5h5l2 2h38v6H11l-2 2H4z" fill="currentColor"/><rect x="11" y="12.2" width="38" height="1.5" fill="#ffffff" opacity=".2"/><path d="M49 10.5l9 4-9 4z" fill="#e0553e"/><rect x="25" y="17.5" width="5" height="4.8" fill="#5b636b"/><rect x="35" y="8" width="2.2" height="3.5" fill="#e3b854"/>',
   assault_rifle:
-    '<path d="M6 10h10v2h22v1h19v2H38v2h-9l-2 5h-3.5l1-5h-7v3h-4v-3H6z" fill="currentColor"/><path d="M27 16l2.5 5H26l-2-5z" fill="currentColor" opacity=".75"/>',
-  dmr: '<path d="M4 14l10-2h22v1h24v1.8H36v2H22l-2 4h-3l1-4h-4v2H6z" fill="currentColor"/><rect x="20" y="7" width="12" height="3" rx="1" fill="currentColor" opacity=".82"/>',
+    '<path d="M5 10.5h9v2h24v1h19v2H38v2.2h-9l-2 5h-3.6l1-5h-7v3h-4v-3H5z" fill="currentColor"/><path d="M26 16.5l3 5.2h-3.8l-2.4-5.2z" fill="#b8a378"/><rect x="15" y="13.2" width="8" height="1.4" fill="#b8a378" opacity=".8"/><rect x="21" y="8.2" width="7" height="2.4" rx=".6" fill="#2c3338"/><circle cx="25" cy="9.2" r="1" fill="#ff5a4a"/><rect x="38" y="13.8" width="18" height="1" fill="#ffffff" opacity=".28"/>',
+  dmr: '<path d="M3 14.5l10-2.2h14v4H18l-3 2.8H5z" fill="#b8a378"/><path d="M22 11.2h15v1.4h23v1.8H37v2.2H22z" fill="currentColor"/><rect x="19" y="6.2" width="15" height="3.4" rx="1" fill="#2c3338"/><rect x="33" y="6.7" width="1.8" height="2.4" fill="#7be3f6"/><rect x="27" y="16.4" width="3.8" height="4.4" fill="#59626a"/><rect x="37" y="13" width="22" height=".9" fill="#ffffff" opacity=".3"/>',
   grenade_launcher:
-    '<path d="M6 12h12l2-3h15l2 3h16v4H37l-2 3h-5l-1 4h-4l1-4H16l-3 2H6z" fill="currentColor"/><circle cx="27" cy="13.5" r="4.5" fill="currentColor" opacity=".72"/>',
+    '<path d="M5 12h12l2.2-3.5h16.5l2.2 3.5h16v4.4H38l-2.2 3.2h-5l-1 3.8h-4l1-3.8H16l-3 2H5z" fill="currentColor"/><circle cx="27.5" cy="14" r="5" fill="#464d54"/><circle cx="27.5" cy="14" r="3.4" fill="#e3b854" opacity=".85"/><circle cx="27.5" cy="14" r="1.4" fill="#1e2226"/><rect x="38" y="12.5" width="15" height="1.2" fill="#ffffff" opacity=".25"/>',
   plasma_rifle:
-    '<path d="M7 10h24l3 2h18l4 1v3l-4 1H34l-3 2H20l-2 3h-4l1-3H7z" fill="currentColor"/><rect x="22" y="12.5" width="24" height="3" rx="1" fill="#62f2ff"/>',
+    '<path d="M6 10h24l3.5 2h19l4.5 1.2v3.6L52.5 18h-19L30 20H18l-2 2.8h-4l1-2.8H6z" fill="currentColor"/><rect x="21" y="12.6" width="25" height="3.6" rx="1.2" fill="#152b38"/><rect x="23" y="13.5" width="21" height="1.8" rx=".8" fill="#62f2ff"/><rect x="48" y="13.6" width="6" height="1.6" fill="#cfffff" opacity=".85"/><rect x="11" y="11" width="10" height="1.5" fill="#92f7ff" opacity=".6"/>',
   arc_cannon:
-    '<path d="M7 10h25l3 1.5h10V9l12 2.5h-9v2h9l-12 2.5v-2.5H35l-3 1.5H19l-2 3.5h-4l1-3.5H7z" fill="currentColor"/><path d="M47 12l4-2 2 2 4-1" stroke="#92f7ff" stroke-width="1.5" fill="none"/>',
+    '<path d="M6 9.8h24l3 1.6h12V8.8l13 2.8h-10v2.8h10L45 17.2v-2.6H33l-3 1.6H18l-2 3.6h-4l1-3.6H6z" fill="currentColor"/><rect x="18" y="11.6" width="12" height="2.6" rx="1" fill="#1a3444"/><rect x="20" y="12.3" width="8" height="1.2" fill="#62f2ff"/><path d="M47 13l4-2.2 2.2 2.2 4.3-1.2" stroke="#92f7ff" stroke-width="1.6" fill="none"/>',
   smart_launcher:
-    '<rect x="6" y="7" width="44" height="10" rx="2" fill="currentColor"/><rect x="50" y="8" width="6" height="8" rx="1" fill="#ff7ef5"/><rect x="19" y="17" width="6" height="5" fill="currentColor" opacity=".8"/>',
+    '<rect x="5" y="7" width="46" height="10.4" rx="2" fill="currentColor"/><rect x="11" y="9" width="28" height="6.4" rx="1" fill="#2c2438"/><rect x="13" y="10.5" width="24" height="1.4" fill="#ff7ef5" opacity=".75"/><rect x="13" y="13" width="24" height="1.4" fill="#ff7ef5" opacity=".45"/><rect x="51" y="8" width="6.5" height="8.4" rx="1.2" fill="#ff7ef5"/><rect x="18" y="17.4" width="6.5" height="5" fill="#524663"/><rect x="33" y="5" width="5" height="2" rx=".6" fill="#62f2ff"/>',
   railgun:
-    '<path d="M5 10h20l3 1h30v2H28v2h30v2H28l-3 1H14l-2 3H8l1-3H5z" fill="currentColor"/><rect x="26" y="12.8" width="32" height="2.4" fill="#62f2ff"/>',
+    '<path d="M4 9.6h21l3 1.2h31v2.2H28v2h31v2.2H28l-3 1.2H14l-2 3H7.5l1-3H4z" fill="currentColor"/><rect x="26" y="12.9" width="33" height="2.2" fill="#62f2ff"/><rect x="26" y="13.5" width="33" height=".9" fill="#e6ffff"/><rect x="12" y="11.2" width="10" height="5.6" rx="1" fill="#1b3342"/><rect x="14" y="12.4" width="6" height="3.2" fill="#62f2ff" opacity=".8"/>',
   silenced_pistol:
-    '<path d="M12 10h19v2h21v3H31v1h-6l-2 6h-5l1.5-6H12z" fill="currentColor"/><rect x="33" y="11.5" width="18" height="4" rx="1" fill="currentColor" opacity=".78"/>',
+    '<path d="M11 9.8h19v2.2h3v3.2h-3v1.2h-6l-2.2 6h-5.2l1.6-6H11z" fill="currentColor"/><rect x="33" y="11.4" width="21" height="4.2" rx="1.2" fill="#2d3438"/><path d="M38 11.4v4.2M43 11.4v4.2M48 11.4v4.2" stroke="#6d787f" stroke-width="1"/><rect x="13" y="10.8" width="14" height="1" fill="#ffffff" opacity=".28"/>',
   silenced_smg:
-    '<path d="M7 10h25v2h24v3H32v2h-6l-2 5h-4l1-5h-6v3h-4v-3H7z" fill="currentColor"/><rect x="34" y="11.5" width="21" height="4" rx="1" fill="currentColor" opacity=".82"/>',
+    '<path d="M6 10h26v2.2h3v3.2h-3v2.2h-6.5l-2 5h-4l1-5h-6v3.2h-4v-3.2H6z" fill="currentColor"/><rect x="35" y="11.4" width="22" height="4.2" rx="1.2" fill="#2d3438"/><path d="M40 11.4v4.2M45 11.4v4.2M50 11.4v4.2" stroke="#6d787f" stroke-width="1"/><rect x="19" y="13.6" width="3.2" height="7" rx=".6" fill="#59636b"/><rect x="12" y="8.2" width="7" height="2" rx=".5" fill="#7be3f6" opacity=".75"/>',
 };
 
 const THROWABLE_PATHS: Record<ThrowableId, string> = {
-  frag: '<rect x="9" y="3" width="6" height="4" rx="1" fill="currentColor"/><circle cx="12" cy="14" r="6.5" fill="currentColor"/><path d="M12 7.5v13M5.5 14h13" stroke="#182012" stroke-width="1.4"/>',
+  frag: '<rect x="9" y="3" width="6" height="4.2" rx=".8" fill="#8b9485"/><path d="M15 4.2l3.2 4.5-1.4 1.2-2.8-4z" fill="#b8b59a"/><circle cx="7.5" cy="5.5" r="2" stroke="#e3b854" stroke-width="1.4" fill="none"/><circle cx="12" cy="14.2" r="6.8" fill="currentColor"/><path d="M12 7.5v13.4M5.4 14.2h13.2M7.2 9.8h9.6M7.2 18.6h9.6" stroke="#182012" stroke-width="1.2"/><rect x="7" y="12.8" width="10" height="2.4" fill="#e3b854" opacity=".6"/>',
   flashbang:
-    '<rect x="8.5" y="4" width="7" height="16" rx="2.5" fill="currentColor"/><path d="M12 2l2 2M18 9l3-1M18 14l3 1M6 9L3 8" stroke="#fff4a8" stroke-width="1.6"/>',
-  emp: '<circle cx="12" cy="13" r="6.5" fill="currentColor"/><circle cx="12" cy="13" r="3" fill="#62f2ff"/><path d="M12 2v4M5 6l2.5 2.5M19 6l-2.5 2.5" stroke="#62f2ff" stroke-width="1.6"/>',
+    '<rect x="8.2" y="4" width="7.6" height="16.2" rx="2.2" fill="currentColor"/><rect x="8.2" y="9.2" width="7.6" height="3.2" fill="#f2d257"/><circle cx="12" cy="15.2" r="1.2" fill="#182012"/><circle cx="12" cy="7.2" r="1.1" fill="#182012"/><path d="M12 2l2.2 2M18 9.2l3.2-1.2M18 14.2l3.2 1.2M6 9.2L2.8 8" stroke="#fff4a8" stroke-width="1.6"/>',
+  emp: '<circle cx="12" cy="13.2" r="6.8" fill="currentColor"/><circle cx="12" cy="13.2" r="4.2" fill="#102938"/><circle cx="12" cy="13.2" r="2.6" fill="#62f2ff"/><path d="M12 2.2v3.6M4.8 6l2.5 2.5M19.2 6l-2.5 2.5M2.6 13.2h2.2M19.2 13.2h2.2" stroke="#62f2ff" stroke-width="1.6"/>',
 };
 
 const MODE_PATHS: Record<GameModeId, string> = {

@@ -234,6 +234,18 @@ export class SoundEngine {
     this.playTone('triangle', 680, 1140, 0.09, 0.09);
   }
 
+  playCountdownTick(step: number): void {
+    if (this.muted) return;
+    const freq = step === 1 ? 720 : step === 2 ? 620 : 540;
+    this.playTone('triangle', freq, freq * 0.92, 0.09, 0.09);
+  }
+
+  playCountdownGo(): void {
+    if (this.muted) return;
+    this.playTone('triangle', 860, 1120, 0.18, 0.11);
+    setTimeout(() => this.playTone('triangle', 1180, 1420, 0.2, 0.1), 80);
+  }
+
   playVictory(): void {
     if (this.muted) return;
     this.playTone('triangle', 440, 660, 0.22, 0.1);

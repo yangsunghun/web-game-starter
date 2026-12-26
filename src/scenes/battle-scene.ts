@@ -154,6 +154,7 @@ export type BattleSceneOptions = {
   input: DirectionInput;
   sound: SoundEngine;
   initialConfig?: BattleStartConfig;
+  onCountdown?: (hud: BattleHudState) => void;
   onReady: (hud: BattleHudState) => void;
   onHudUpdate: (hud: BattleHudState) => void;
   onVictory: (hud: BattleHudState) => void;
@@ -378,10 +379,16 @@ export class BattleScene extends Phaser.Scene {
   private crosshairGfx!: Phaser.GameObjects.Graphics;
   private minimapGfx!: Phaser.GameObjects.Graphics;
   private waveBannerText?: Phaser.GameObjects.Text;
+  private countdownGfx!: Phaser.GameObjects.Graphics;
+  private countdownText!: Phaser.GameObjects.Text;
+  private countdownSubText!: Phaser.GameObjects.Text;
 
   private coverDirty = true;
   private nextId = 1;
   private ended = false;
+  private countdownRemainingMs = 0;
+  private lastCountdownInt = 0;
+  private goBannerTimerMs = 0;
   private squadOrder: SquadOrder = 'follow';
   private grenadesLeft = 4;
   private grenadeCooldownMs = 0;
@@ -641,6 +648,36 @@ export class BattleScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(12);
 
+    this.countdownGfx = this.add.graphics().setScrollFactor(0).setDepth(20);
+    this.countdownText = this.add
+      .text(this.scale.width / 2, this.scale.height / 2 - 12, '3', {
+        fontFamily: 'ui-monospace, monospace',
+        fontSize: '72px',
+        fontStyle: 'bold',
+        color: this.startConfig.era === 'future' ? '#62f2ff' : '#fff0b8',
+        stroke: '#0b0e0a',
+        strokeThickness: 6,
+      })
+      .setOrigin(0.5, 0.5)
+      .setScrollFactor(0)
+      .setDepth(21);
+    this.countdownSubText = this.add
+      .text(this.scale.width / 2, this.scale.height / 2 + 48, this.waveBanner, {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#ebe8d8',
+        backgroundColor: '#0e130dcc',
+        padding: { x: 10, y: 4 },
+      })
+      .setOrigin(0.5, 0.5)
+      .setScrollFactor(0)
+      .setDepth(21);
+
+    this.countdownRemainingMs = 1350;
+    this.lastCountdownInt = 3;
+    this.goBannerTimerMs = 0;
+
     this.bindInputListeners();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanupListeners());
 
@@ -650,8 +687,14 @@ export class BattleScene extends Phaser.Scene {
     this.renderEffects();
     this.renderCrosshair();
     this.renderMinimap();
+    this.renderCountdownOverlay();
 
-    this.options.onReady(this.buildHudState());
+    this.options.sound.playCountdownTick(3);
+    if (this.options.onCountdown) {
+      this.options.onCountdown(this.buildHudState());
+    } else {
+      this.options.onReady(this.buildHudState());
+    }
   }
 
   private bindInputListeners(): void {
@@ -1278,6 +1321,32 @@ export class BattleScene extends Phaser.Scene {
       this.updateVisualEffects(dtMs, dtSec);
       this.renderEffects();
       return;
+    }
+
+    if (this.countdownRemainingMs > 0) {
+      this.countdownRemainingMs = Math.max(0, this.countdownRemainingMs - dtMs);
+      const step = Math.ceil(this.countdownRemainingMs / 450);
+      if (step > 0 && step < this.lastCountdownInt) {
+        this.lastCountdownInt = step;
+        this.options.sound.playCountdownTick(step);
+      }
+      this.renderObjectives();
+      this.renderUnits();
+      this.renderMinimap();
+      this.renderCountdownOverlay();
+
+      if (this.countdownRemainingMs <= 0) {
+        this.goBannerTimerMs = 520;
+        this.options.sound.playCountdownGo();
+        this.renderCountdownOverlay();
+        this.options.onReady(this.buildHudState());
+      }
+      return;
+    }
+
+    if (this.goBannerTimerMs > 0) {
+      this.goBannerTimerMs = Math.max(0, this.goBannerTimerMs - dtMs);
+      this.renderCountdownOverlay();
     }
 
     const player = this.playerUnit;
@@ -2887,6 +2956,8 @@ export class BattleScene extends Phaser.Scene {
         role: unit.role,
         isPlayer: unit.isPlayer,
         era: this.startConfig.era,
+        theater: this.mapConfig.theater,
+        hvt: unit.hvt,
         weaponId: unit.isPlayer ? activeWeapon.id : unit.weaponId,
         walkPhase: unit.walkPhase,
         walkIntensity: unit.walkIntensity,
@@ -3089,6 +3160,62 @@ export class BattleScene extends Phaser.Scene {
       g.arc(x, y, 18, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
       g.strokePath();
     }
+  }
+
+  private renderCountdownOverlay(): void {
+    const g = this.countdownGfx;
+    g.clear();
+
+    const cx = this.scale.width / 2;
+    const cy = this.scale.height / 2 - 12;
+
+    if (this.countdownRemainingMs > 0) {
+      const step = Math.max(1, Math.ceil(this.countdownRemainingMs / 450));
+      const frac = (this.countdownRemainingMs % 450) / 450;
+      const pulse = step === 3 && this.countdownRemainingMs >= 1350 ? 1 : frac;
+      const accent = this.startConfig.era === 'future' ? 0x62f2ff : 0xf0c96e;
+
+      g.fillStyle(0x090c08, 0.34);
+      g.fillRect(0, 0, this.scale.width, this.scale.height);
+
+      // Pulsing tactical reticle ring
+      g.lineStyle(4, accent, 0.85);
+      g.beginPath();
+      g.arc(cx, cy, 56 + pulse * 10, -Math.PI / 2, -Math.PI / 2 + pulse * Math.PI * 2);
+      g.strokePath();
+      g.lineStyle(1.8, 0xffffff, 0.25);
+      g.strokeCircle(cx, cy, 56);
+
+      this.countdownText.setVisible(true);
+      this.countdownText.setText(String(step));
+      this.countdownText.setScale(0.95 + pulse * 0.28);
+      this.countdownText.setAlpha(1);
+      this.countdownText.setColor(this.startConfig.era === 'future' ? '#62f2ff' : '#fff0b8');
+
+      this.countdownSubText.setVisible(true);
+      this.countdownSubText.setText(this.waveBanner);
+      this.countdownSubText.setAlpha(0.96);
+      return;
+    }
+
+    if (this.goBannerTimerMs > 0) {
+      const alpha = Math.min(1, this.goBannerTimerMs / 360);
+      const expand = 1 - this.goBannerTimerMs / 520;
+      g.lineStyle(5 * alpha, 0x72df96, alpha * 0.85);
+      g.strokeCircle(cx, cy, 58 + expand * 52);
+
+      this.countdownText.setVisible(true);
+      this.countdownText.setText('GO!');
+      this.countdownText.setScale(1.0 + expand * 0.32);
+      this.countdownText.setAlpha(alpha);
+      this.countdownText.setColor('#72df96');
+
+      this.countdownSubText.setVisible(false);
+      return;
+    }
+
+    this.countdownText.setVisible(false);
+    this.countdownSubText.setVisible(false);
   }
 
   private renderMinimap(): void {

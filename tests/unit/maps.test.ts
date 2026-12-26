@@ -21,15 +21,19 @@ function hasClearLos(
 }
 
 describe('9 unique stage maps', () => {
-  it('모든 9개 스테이지는 고유한 전용 맵과 TerrainZone을 가진다', () => {
+  it('모든 9개 스테이지는 고유한 전용 맵, theater, TerrainZone을 가진다', () => {
     const instances = new Set<BattlefieldConfig>();
+    const theaters = new Set<string>();
     for (const stage of STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(instances.has(map)).toBe(false);
       instances.add(map);
+      expect(theaters.has(map.theater)).toBe(false);
+      theaters.add(map.theater);
       expect(map.zones?.length ?? 0).toBeGreaterThan(0);
     }
     expect(instances.size).toBe(9);
+    expect(theaters.size).toBe(9);
   });
 
   it('고정 화면(fixedCamera) 맵 4종은 정확히 960x580 크기이다', () => {

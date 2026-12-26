@@ -78,7 +78,10 @@ test('신규 플레이어는 1-1과 기본 무기 2종만 해금된 상태로 �
   expect(loadoutFits).toBe(true);
 
   await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
   await expect(page.locator('#game canvas')).toHaveCount(1);
   await expect(page.locator('#mode-badge')).toContainText('1-1');
   await expect(page.locator('.weapon-bar [data-weapon-slot]:visible')).toHaveCount(2);
@@ -123,7 +126,9 @@ test('1-1, 1-2 클리어 시 1-3 디펜스와 무기 6종이 해금되고 상점
   await expect(page.locator('#armory-count')).toHaveText('해금 6 / 16');
 
   await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
   await expect(page.locator('#mode-label')).toHaveText('웨이브 디펜스');
   await expect(page.locator('#wave')).toHaveText('1/5');
   await expect(page.locator('#defense-shop')).toBeVisible();
@@ -165,7 +170,9 @@ test('전체 캠페인 해금 시 현대 잠입 암살(2-2)과 근미래 거점 
   await page.locator('[data-stage="mod-2"]').click();
   await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
   await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
   await expect(page.locator('#mode-label')).toHaveText('잠입 암살');
   await expect(page.locator('#stealth-status')).toBeVisible();
   await expect(page.locator('#stealth-status')).toHaveText('GHOST');
@@ -184,7 +191,9 @@ test('전체 캠페인 해금 시 현대 잠입 암살(2-2)과 근미래 거점 
   await page.locator('[data-armory-weapon="plasma_rifle"]').click();
 
   await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
   await expect(page.locator('#mode-label')).toHaveText('거점 점령전');
   await expect(page.locator('#era-badge')).toHaveText('FUTURE');
   await expect(page.locator('#domination-bar')).toBeVisible();
@@ -201,7 +210,9 @@ test('일시정지, 스테이지 목록 복귀 및 저장소 차단 폴백이 �
 }) => {
   await page.locator('#menu-deploy').click();
   await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
 
   if (isMobile) await page.locator('#pause').tap();
   else await page.keyboard.press('KeyP');

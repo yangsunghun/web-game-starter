@@ -46,7 +46,8 @@ import {
   type HudIconKind,
 } from './ui/weapon-icons';
 
-type PlayState = 'briefing' | 'loading' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
+type PlayState =
+  'briefing' | 'loading' | 'countdown' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
 type BriefingView = 'title' | 'campaign' | 'loadout' | 'armory';
 
 function getElement<T extends HTMLElement>(id: string): T {
@@ -760,6 +761,7 @@ function setState(next: PlayState, detail = '') {
   ui.viewport.dataset.state = next;
 
   const isBriefing = next === 'briefing';
+  const isCountdown = next === 'countdown';
   const playing = next === 'playing';
   const paused = next === 'paused';
   const ended = next === 'victory' || next === 'defeat';
@@ -773,7 +775,7 @@ function setState(next: PlayState, detail = '') {
   ui.pause.textContent = paused ? '계속' : '일시정지';
   ui.restart.disabled = isBriefing || next === 'loading';
   ui.grenadeBtn.disabled = !playing;
-  ui.message.hidden = playing || isBriefing;
+  ui.message.hidden = playing || isBriefing || isCountdown;
   ui.messageAction.hidden = !paused && !ended;
   ui.messageBriefing.hidden = !paused && !ended;
   ui.messageNext.hidden = !(next === 'victory' && pendingNextStageId !== null);
@@ -784,6 +786,7 @@ function setState(next: PlayState, detail = '') {
   const titles: Record<PlayState, string> = {
     briefing: '',
     loading: 'LOADING',
+    countdown: '',
     playing: '',
     paused: 'PAUSED',
     victory: 'STAGE CLEAR',
@@ -831,6 +834,10 @@ function ensureGameAndStart() {
         input,
         sound,
         initialConfig: config,
+        onCountdown: (hud) => {
+          setState('countdown');
+          renderHud(hud);
+        },
         onReady: (hud) => {
           setState('playing');
           renderHud(hud);
