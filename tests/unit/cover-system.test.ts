@@ -77,4 +77,25 @@ describe('cover-system', () => {
     expect(res.destroyed).toBe(true);
     expect(res.triggeredExplosion).toBe(true);
   });
+
+  it('water_block은 이동만 차단하고 탄환을 통과시키며, 랜드마크 3종은 파괴 불가능하다', () => {
+    const water = createCoverEntity(7, {
+      kind: 'water_block',
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 80,
+    });
+    expect(water.stats.blocksMovement).toBe(true);
+    expect(water.stats.blocksBullets).toBe(false);
+    expect(water.stats.destructible).toBe(false);
+    expect(damageCover(water, 500, 1).destroyed).toBe(false);
+
+    for (const kind of ['hedgehog', 'wreck', 'reactor'] as const) {
+      const prop = createCoverEntity(8, { kind, x: 0, y: 0, width: 48, height: 48 });
+      expect(prop.stats.blocksMovement).toBe(true);
+      expect(prop.stats.blocksBullets).toBe(true);
+      expect(prop.stats.destructible).toBe(false);
+    }
+  });
 });

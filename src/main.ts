@@ -810,6 +810,7 @@ function ensureGameAndStart() {
   const unlockedThrowables = getUnlockedThrowables(progress);
   const fixedKit = stage.fixedKit;
   const config = {
+    stageId: stage.id,
     mode: stage.mode,
     era: stage.era,
     weaponIds: fixedKit ? fixedKit.weapons : validateLoadout(selectedLoadout, unlockedWeapons),

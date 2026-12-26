@@ -1,4 +1,15 @@
-export type CoverKind = 'sandbag' | 'crate' | 'barrel' | 'wall' | 'energy_barrier' | 'wire' | 'car';
+export type CoverKind =
+  | 'sandbag'
+  | 'crate'
+  | 'barrel'
+  | 'wall'
+  | 'energy_barrier'
+  | 'wire'
+  | 'car'
+  | 'water_block'
+  | 'hedgehog'
+  | 'wreck'
+  | 'reactor';
 
 export type CoverStats = {
   maxHp: number;
@@ -91,6 +102,46 @@ export const COVER_STATS: Record<CoverKind, CoverStats> = {
     explosive: true,
     blastRadius: 165,
     blastDamage: 140,
+  },
+  water_block: {
+    maxHp: Number.POSITIVE_INFINITY,
+    destructible: false,
+    blocksMovement: true,
+    blocksBullets: false,
+    blocksFlame: false,
+    explosive: false,
+    blastRadius: 0,
+    blastDamage: 0,
+  },
+  hedgehog: {
+    maxHp: Number.POSITIVE_INFINITY,
+    destructible: false,
+    blocksMovement: true,
+    blocksBullets: true,
+    blocksFlame: false,
+    explosive: false,
+    blastRadius: 0,
+    blastDamage: 0,
+  },
+  wreck: {
+    maxHp: Number.POSITIVE_INFINITY,
+    destructible: false,
+    blocksMovement: true,
+    blocksBullets: true,
+    blocksFlame: true,
+    explosive: false,
+    blastRadius: 0,
+    blastDamage: 0,
+  },
+  reactor: {
+    maxHp: Number.POSITIVE_INFINITY,
+    destructible: false,
+    blocksMovement: true,
+    blocksBullets: true,
+    blocksFlame: true,
+    explosive: false,
+    blastRadius: 0,
+    blastDamage: 0,
   },
 };
 

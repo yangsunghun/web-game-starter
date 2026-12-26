@@ -53,8 +53,9 @@ import {
   type PointOwner,
 } from '../core/modes/mode-engine';
 import { WeaponController } from '../core/weapons/weapon-controller';
+import type { StageId } from '../core/campaign/progression';
 import { ERA_THEMES, type EraTheme } from '../data/eras';
-import { getMapForMode, type BattlefieldConfig, type UnitSpawn } from '../data/maps';
+import { getMapForStage, type BattlefieldConfig, type UnitSpawn } from '../data/maps';
 import {
   getThrowableById,
   getWeaponById,
@@ -71,6 +72,7 @@ import { drawBattlefieldMarkings } from './renderers/ground-textures';
 import { drawTacticalSoldier } from './renderers/soldier-renderer';
 
 export type BattleStartConfig = {
+  stageId?: StageId;
   mode: GameModeId;
   era: EraId;
   weaponIds: readonly WeaponId[];
@@ -334,7 +336,6 @@ type ShellCasing = {
 };
 
 const MINIMAP_WIDTH = 168;
-const MINIMAP_HEIGHT = 100;
 const MINIMAP_MARGIN = 12;
 
 export class BattleScene extends Phaser.Scene {
@@ -427,6 +428,7 @@ export class BattleScene extends Phaser.Scene {
 
   startBattle(config: BattleStartConfig): void {
     this.startConfig = {
+      stageId: config.stageId,
       mode: config.mode,
       era: config.era,
       weaponIds: validateLoadout(config.weaponIds),
@@ -441,7 +443,11 @@ export class BattleScene extends Phaser.Scene {
   create() {
     this.theme = ERA_THEMES[this.startConfig.era];
     this.throwableSpec = getThrowableById(this.startConfig.throwableId);
-    this.mapConfig = getMapForMode(this.startConfig.mode, this.startConfig.era);
+    this.mapConfig = getMapForStage(
+      this.startConfig.stageId,
+      this.startConfig.mode,
+      this.startConfig.era,
+    );
     const validatedIds = validateLoadout(this.startConfig.weaponIds);
     this.activeWeapons = validatedIds.map(getWeaponById);
     this.weaponController = new WeaponController(this.activeWeapons);
@@ -487,13 +493,14 @@ export class BattleScene extends Phaser.Scene {
     this.enemyReinforceTimerMs = 6500;
 
     this.waveBanner =
-      this.startConfig.mode === 'stealth'
+      this.mapConfig.objectiveHint ??
+      (this.startConfig.mode === 'stealth'
         ? 'SPEC-OPS · 엄폐물로 사선을 차단하고 HVT를 제거하세요'
         : this.startConfig.mode === 'defense'
           ? `WAVE 1 / ${this.mapConfig.waves.length} · 본부 방어 시작`
           : this.startConfig.mode === 'domination'
             ? 'A · B · C 거점을 점령해 300점을 선취하세요'
-            : 'WAVE 1 · 동쪽 방어선 돌파';
+            : 'WAVE 1 · 동쪽 방어선 돌파');
     this.waveBannerTimerMs = 2800;
     this.waveTransitionTimerMs = 0;
     this.hudEmitTimerMs = 0;
@@ -506,10 +513,15 @@ export class BattleScene extends Phaser.Scene {
     const { width, height, playerSpawn } = this.mapConfig;
     this.physics.world.setBounds(0, 0, width, height);
     this.cameras.main.setBounds(0, 0, width, height);
-    this.cameras.main.centerOn(playerSpawn.x + 120, playerSpawn.y);
-    this.camTargetX = playerSpawn.x + 120;
-    this.camTargetY = playerSpawn.y;
-    this.aimWorldX = playerSpawn.x + 260;
+    if (this.mapConfig.fixedCamera) {
+      this.camTargetX = width / 2;
+      this.camTargetY = height / 2;
+    } else {
+      this.camTargetX = playerSpawn.x;
+      this.camTargetY = playerSpawn.y;
+    }
+    this.cameras.main.centerOn(this.camTargetX, this.camTargetY);
+    this.aimWorldX = Math.min(width - 40, playerSpawn.x + 180);
     this.aimWorldY = playerSpawn.y;
 
     this.input.mouse?.disableContextMenu();
@@ -1328,12 +1340,14 @@ export class BattleScene extends Phaser.Scene {
     this.updateVisualEffects(dtMs, dtSec);
     this.updateModeState(dtMs);
 
-    const lookX = Phaser.Math.Clamp((this.aimWorldX - player.zone.x) * 0.16, -78, 78);
-    const lookY = Phaser.Math.Clamp((this.aimWorldY - player.zone.y) * 0.16, -54, 54);
-    const lerp = Math.min(1, dtSec * 8);
-    this.camTargetX = Phaser.Math.Linear(this.camTargetX, player.zone.x + lookX, lerp);
-    this.camTargetY = Phaser.Math.Linear(this.camTargetY, player.zone.y + lookY, lerp);
-    this.cameras.main.centerOn(this.camTargetX, this.camTargetY);
+    if (!this.mapConfig.fixedCamera) {
+      const lookX = Phaser.Math.Clamp((this.aimWorldX - player.zone.x) * 0.16, -78, 78);
+      const lookY = Phaser.Math.Clamp((this.aimWorldY - player.zone.y) * 0.16, -54, 54);
+      const lerp = Math.min(1, dtSec * 8);
+      this.camTargetX = Phaser.Math.Linear(this.camTargetX, player.zone.x + lookX, lerp);
+      this.camTargetY = Phaser.Math.Linear(this.camTargetY, player.zone.y + lookY, lerp);
+      this.cameras.main.centerOn(this.camTargetX, this.camTargetY);
+    }
 
     if (this.coverDirty) this.redrawCover();
     this.renderObjectives();
@@ -2639,18 +2653,32 @@ export class BattleScene extends Phaser.Scene {
       if (this.allyReinforceTimerMs <= 0) {
         this.allyReinforceTimerMs = 7000;
         if (this.countAlive('ally') < 5) {
-          const y = 260 + Math.random() * 520;
-          this.spawnUnit('ally', Math.random() > 0.5 ? 'assault' : 'rifleman', 150, y, false);
+          const pts = this.mapConfig.allyReinforcePoints;
+          const sp =
+            pts && pts.length > 0
+              ? pts[Math.floor(Math.random() * pts.length)]!
+              : {
+                  x: 150,
+                  y: 80 + Math.random() * Math.max(120, this.mapConfig.height - 160),
+                };
+          this.spawnUnit('ally', Math.random() > 0.5 ? 'assault' : 'rifleman', sp.x, sp.y, false);
         }
       }
       this.enemyReinforceTimerMs -= dtMs;
       if (this.enemyReinforceTimerMs <= 0) {
         this.enemyReinforceTimerMs = 6500;
         if (this.countAlive('enemy') < 6) {
-          const y = 220 + Math.random() * 600;
+          const pts = this.mapConfig.enemyReinforcePoints;
+          const sp =
+            pts && pts.length > 0
+              ? pts[Math.floor(Math.random() * pts.length)]!
+              : {
+                  x: this.mapConfig.width - 140,
+                  y: 80 + Math.random() * Math.max(120, this.mapConfig.height - 160),
+                };
           const r = Math.random();
           const role: UnitRole = r > 0.85 ? 'heavy' : r > 0.65 ? 'sniper' : 'assault';
-          this.spawnUnit('enemy', role, this.mapConfig.width - 140, y, false);
+          this.spawnUnit('enemy', role, sp.x, sp.y, false);
         }
       }
 
@@ -3066,26 +3094,46 @@ export class BattleScene extends Phaser.Scene {
   private renderMinimap(): void {
     const g = this.minimapGfx;
     g.clear();
+    if (this.mapConfig.fixedCamera) return;
 
-    const mx = this.scale.width - MINIMAP_WIDTH - MINIMAP_MARGIN;
+    const maxH = 112;
+    const scale = Math.min(MINIMAP_WIDTH / this.mapConfig.width, maxH / this.mapConfig.height);
+    const mw = Math.round(this.mapConfig.width * scale);
+    const mh = Math.round(this.mapConfig.height * scale);
+    const mx = this.scale.width - mw - MINIMAP_MARGIN;
     const my = MINIMAP_MARGIN;
-    const sx = MINIMAP_WIDTH / this.mapConfig.width;
-    const sy = MINIMAP_HEIGHT / this.mapConfig.height;
+    const sx = scale;
+    const sy = scale;
 
     g.fillStyle(0x0c110b, 0.78);
-    g.fillRoundedRect(mx, my, MINIMAP_WIDTH, MINIMAP_HEIGHT, 6);
+    g.fillRoundedRect(mx, my, mw, mh, 6);
     g.lineStyle(1.5, 0x4b5741, 0.95);
-    g.strokeRoundedRect(mx, my, MINIMAP_WIDTH, MINIMAP_HEIGHT, 6);
+    g.strokeRoundedRect(mx, my, mw, mh, 6);
+
+    for (const z of this.mapConfig.zones ?? []) {
+      if (z.kind !== 'water' && z.kind !== 'coolant') continue;
+      g.fillStyle(z.kind === 'coolant' ? 0x1b6d8a : 0x1b4254, 0.82);
+      g.fillRect(
+        mx + (z.x - z.width / 2) * sx,
+        my + (z.y - z.height / 2) * sy,
+        Math.max(2, z.width * sx),
+        Math.max(2, z.height * sy),
+      );
+    }
 
     for (const record of this.coverRecords) {
       const c = record.entity;
-      if (c.destroyed) continue;
+      if (c.destroyed || c.kind === 'water_block') continue;
       if (c.kind === 'barrel') {
         g.fillStyle(0xff6b4a, 0.9);
         g.fillCircle(mx + c.x * sx, my + c.y * sy, 2.2);
       } else {
         g.fillStyle(
-          c.kind === 'energy_barrier' ? 0x62f2ff : c.kind === 'wall' ? 0x868c8f : 0x9b8a62,
+          c.kind === 'energy_barrier' || c.kind === 'reactor'
+            ? 0x62f2ff
+            : c.kind === 'wall' || c.kind === 'wreck'
+              ? 0x868c8f
+              : 0x9b8a62,
           0.7,
         );
         g.fillRect(
@@ -3156,8 +3204,8 @@ export class BattleScene extends Phaser.Scene {
     g.strokeRect(
       mx + view.x * sx,
       my + view.y * sy,
-      Math.min(MINIMAP_WIDTH, view.width * sx),
-      Math.min(MINIMAP_HEIGHT, view.height * sy),
+      Math.min(mw, view.width * sx),
+      Math.min(mh, view.height * sy),
     );
   }
 

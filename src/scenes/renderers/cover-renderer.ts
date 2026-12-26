@@ -19,7 +19,7 @@ export function drawTacticalCover(
 
   for (const record of records) {
     const c = record.entity;
-    if (c.destroyed) continue;
+    if (c.destroyed || c.kind === 'water_block') continue;
     const left = c.x - c.width / 2;
     const top = c.y - c.height / 2;
     const damageRatio = c.stats.destructible ? Math.max(0, 1 - c.hp / c.maxHp) : 0;
@@ -32,7 +32,7 @@ export function drawTacticalCover(
         top + 6,
         c.width,
         c.height,
-        c.kind === 'barrel' ? 14 : c.kind === 'car' ? 9 : 4,
+        c.kind === 'barrel' || c.kind === 'reactor' ? 14 : c.kind === 'car' ? 9 : 4,
       );
     }
 
@@ -216,6 +216,88 @@ export function drawTacticalCover(
       g.fillStyle(0xff4a3a, 0.88);
       g.fillRect(left + 1, top + 5, 3, 8);
       g.fillRect(left + 1, top + c.height - 13, 3, 8);
+    } else if (c.kind === 'hedgehog') {
+      // WWII Czech hedgehog anti-tank steel beams
+      const r = Math.min(c.width, c.height) * 0.46;
+      const drawBeam = (angle: number) => {
+        const dx = Math.cos(angle) * r;
+        const dy = Math.sin(angle) * r;
+        g.lineStyle(8, OUTLINE, 0.9);
+        g.lineBetween(c.x - dx, c.y - dy, c.x + dx, c.y + dy);
+        g.lineStyle(5, 0x4e5559, 1);
+        g.lineBetween(c.x - dx, c.y - dy, c.x + dx, c.y + dy);
+        g.lineStyle(1.6, 0x8c969c, 0.85);
+        g.lineBetween(c.x - dx * 0.85, c.y - dy * 0.85, c.x + dx * 0.85, c.y + dy * 0.85);
+      };
+      drawBeam(0.25);
+      drawBeam(0.25 + (Math.PI * 2) / 3);
+      drawBeam(0.25 + (Math.PI * 4) / 3);
+      g.fillStyle(0x2a2e30, 1);
+      g.fillCircle(c.x, c.y, 4.5);
+      g.fillStyle(0xa0a9ad, 0.9);
+      g.fillCircle(c.x - 1, c.y - 1, 1.8);
+    } else if (c.kind === 'wreck') {
+      // Burnt top-down armored vehicle / tank wreck
+      const vertical = c.height > c.width;
+      const w = vertical ? c.height : c.width;
+      const h = vertical ? c.width : c.height;
+      const drawRect = (ox: number, oy: number, rw: number, rh: number, col: number) => {
+        if (vertical) {
+          g.fillStyle(col, 1);
+          g.fillRoundedRect(c.x - oy - rh / 2, c.y + ox - rw / 2, rh, rw, 3);
+        } else {
+          g.fillStyle(col, 1);
+          g.fillRoundedRect(c.x + ox - rw / 2, c.y + oy - rh / 2, rw, rh, 3);
+        }
+      };
+      // Tracks
+      drawRect(0, -h * 0.4, w * 0.96, h * 0.22, 0x1d1f1c);
+      drawRect(0, h * 0.4, w * 0.96, h * 0.22, 0x1d1f1c);
+      // Hull
+      drawRect(0, 0, w * 0.86, h * 0.66, 0x3e423a);
+      g.lineStyle(2.2, OUTLINE, 0.95);
+      g.strokeRoundedRect(left + 2, top + 2, c.width - 4, c.height - 4, 4);
+      // Scorched engine grate
+      drawRect(-w * 0.26, 0, w * 0.22, h * 0.44, 0x22201c);
+      // Skewed blown turret & broken barrel
+      const tx = c.x + (vertical ? 2 : 6);
+      const ty = c.y + (vertical ? 6 : -2);
+      const tr = Math.min(c.width, c.height) * 0.28;
+      g.fillStyle(0x2c2f29, 1);
+      g.fillCircle(tx, ty, tr);
+      g.lineStyle(2, OUTLINE, 0.95);
+      g.strokeCircle(tx, ty, tr);
+      const barrelAngle = c.id % 2 === 0 ? -0.65 : 2.35;
+      g.lineStyle(5, 0x1f221d, 1);
+      g.lineBetween(
+        tx,
+        ty,
+        tx + Math.cos(barrelAngle) * tr * 2.1,
+        ty + Math.sin(barrelAngle) * tr * 2.1,
+      );
+      // Burn mark center
+      g.fillStyle(0x16120e, 0.72);
+      g.fillCircle(tx - 2, ty + 2, tr * 0.45);
+    } else if (c.kind === 'reactor') {
+      // Glowing SF energy core column
+      const r = Math.min(c.width, c.height) * 0.48;
+      g.fillStyle(0x123e54, 0.32);
+      g.fillCircle(c.x, c.y, r + 6);
+      g.fillStyle(0x263847, 1);
+      g.fillCircle(c.x, c.y, r);
+      g.lineStyle(2.5, OUTLINE, 0.95);
+      g.strokeCircle(c.x, c.y, r);
+      // 4 radial conduit spokes
+      g.lineStyle(4, 0x3b586e, 1);
+      g.lineBetween(c.x - r * 0.85, c.y, c.x + r * 0.85, c.y);
+      g.lineBetween(c.x, c.y - r * 0.85, c.x, c.y + r * 0.85);
+      // Energy core rings
+      g.lineStyle(2.5, 0x62f2ff, 0.95);
+      g.strokeCircle(c.x, c.y, r * 0.68);
+      g.fillStyle(0x26b8d4, 0.88);
+      g.fillCircle(c.x, c.y, r * 0.46);
+      g.fillStyle(0xcfffff, 0.98);
+      g.fillCircle(c.x, c.y, r * 0.24);
     }
 
     // Progressive fracture / scorch damage overlay
