@@ -28,6 +28,10 @@ const WEAPON_PATHS: Record<WeaponId, string> = {
     '<rect x="6" y="7" width="44" height="10" rx="2" fill="currentColor"/><rect x="50" y="8" width="6" height="8" rx="1" fill="#ff7ef5"/><rect x="19" y="17" width="6" height="5" fill="currentColor" opacity=".8"/>',
   railgun:
     '<path d="M5 10h20l3 1h30v2H28v2h30v2H28l-3 1H14l-2 3H8l1-3H5z" fill="currentColor"/><rect x="26" y="12.8" width="32" height="2.4" fill="#62f2ff"/>',
+  silenced_pistol:
+    '<path d="M12 10h19v2h21v3H31v1h-6l-2 6h-5l1.5-6H12z" fill="currentColor"/><rect x="33" y="11.5" width="18" height="4" rx="1" fill="currentColor" opacity=".78"/>',
+  silenced_smg:
+    '<path d="M7 10h25v2h24v3H32v2h-6l-2 5h-4l1-5h-6v3h-4v-3H7z" fill="currentColor"/><rect x="34" y="11.5" width="21" height="4" rx="1" fill="currentColor" opacity=".82"/>',
 };
 
 const THROWABLE_PATHS: Record<ThrowableId, string> = {
@@ -38,6 +42,8 @@ const THROWABLE_PATHS: Record<ThrowableId, string> = {
 };
 
 const MODE_PATHS: Record<GameModeId, string> = {
+  stealth:
+    '<path d="M5 19l11-11 2-4-4 2L3 17l2 2z" fill="currentColor"/><circle cx="15" cy="15" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none" opacity=".75"/>',
   assault:
     '<path d="M3 16h12V8h11l-3 4 3 4H15v6H3z" fill="currentColor" opacity=".25"/><path d="M4 18V5l14 4-14 4M18 19l4-4-4-4M13 15h9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="square"/>',
   defense:
@@ -65,7 +71,8 @@ export type HudIconKind =
   | 'gold'
   | 'hq'
   | 'sound_on'
-  | 'sound_off';
+  | 'sound_off'
+  | 'melee';
 
 const HUD_PATHS: Record<HudIconKind, string> = {
   hp: '<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z" fill="currentColor"/>',
@@ -83,6 +90,8 @@ const HUD_PATHS: Record<HudIconKind, string> = {
     '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.8" fill="none"/>',
   sound_off:
     '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2"/>',
+  melee:
+    '<path d="M5 19l11-11 3-4-4 3L4 18z" fill="currentColor"/><path d="M10 14l4 4" stroke="currentColor" stroke-width="2"/>',
 };
 
 export function getWeaponIconSvg(id: WeaponId): string {

@@ -1,4 +1,4 @@
-export type GameModeId = 'assault' | 'defense' | 'domination';
+export type GameModeId = 'stealth' | 'assault' | 'defense' | 'domination';
 
 export type ModeMeta = {
   id: GameModeId;
@@ -9,6 +9,13 @@ export type ModeMeta = {
 };
 
 export const GAME_MODES: readonly ModeMeta[] = [
+  {
+    id: 'stealth',
+    name: '잠입 암살',
+    subtitle: 'SPEC-OPS',
+    summary: '단독 잠입으로 적 시야를 피해 지휘 표적(HVT)을 암살하세요.',
+    objectiveHint: 'HVT 표적 암살',
+  },
   {
     id: 'assault',
     name: '전선 돌파',

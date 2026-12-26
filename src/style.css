@@ -334,7 +334,7 @@ button:disabled {
 
 .mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -769,6 +769,49 @@ button:disabled {
 .tag.era.future {
   color: var(--future);
   border-color: #2b7a8e;
+}
+
+.tag.stealth {
+  color: var(--ok);
+  border-color: var(--ok);
+  background: #173322;
+}
+
+.tag.stealth.suspicious {
+  color: #ffd24d;
+  border-color: #ffd24d;
+  background: #382f15;
+}
+
+.tag.stealth.alert {
+  color: #ff9e94;
+  border-color: var(--danger);
+  background: #3d1b18;
+}
+
+.tactical-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.melee-btn.ready-hit {
+  border-color: var(--ok);
+  background: #1b3d26;
+  color: #e6fff0;
+  box-shadow: 0 0 12px #72df9655;
+}
+
+.kit-badge {
+  font-family: ui-monospace, monospace;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  padding: 3px 7px;
+  border: 1px solid var(--accent);
+  background: #2c2817;
+  color: var(--accent);
 }
 
 .objective-line {
@@ -1369,6 +1412,9 @@ kbd {
 }
 
 @media (max-width: 820px) {
+  .mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }

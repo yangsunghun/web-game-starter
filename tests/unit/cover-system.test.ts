@@ -64,4 +64,17 @@ describe('cover-system', () => {
     expect(barrier.destroyed).toBe(true);
     expect(applyEmpToCover(barrier)).toBe(false);
   });
+
+  it('철조망(wire)은 통과 가능+감속, 주차 차량(car)은 파괴 시 폭발한다', () => {
+    const wire = createCoverEntity(5, { kind: 'wire', x: 0, y: 0, width: 80, height: 40 });
+    expect(wire.stats.blocksMovement).toBe(false);
+    expect(wire.stats.blocksBullets).toBe(false);
+    expect(wire.stats.slowsMovement).toBe(true);
+
+    const car = createCoverEntity(6, { kind: 'car', x: 100, y: 100, width: 92, height: 46 });
+    expect(car.stats.blocksMovement).toBe(true);
+    const res = damageCover(car, 150, 1);
+    expect(res.destroyed).toBe(true);
+    expect(res.triggeredExplosion).toBe(true);
+  });
 });

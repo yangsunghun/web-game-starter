@@ -13,7 +13,9 @@ export type WeaponId =
   | 'plasma_rifle'
   | 'arc_cannon'
   | 'smart_launcher'
-  | 'railgun';
+  | 'railgun'
+  | 'silenced_pistol'
+  | 'silenced_smg';
 export type ThrowableId = 'frag' | 'flashbang' | 'emp';
 export type FireMode = 'semi' | 'auto' | 'stream' | 'charge';
 export type ProjectileKind =
@@ -63,6 +65,8 @@ export type WeaponSpec = {
   recoilKick: number;
   color: number;
   barrelLength: number;
+  suppressed?: boolean;
+  noiseRadius?: number;
 };
 
 export const WEAPONS: readonly WeaponSpec[] = [
@@ -488,7 +492,104 @@ export const WEAPONS: readonly WeaponSpec[] = [
     color: 0xff7ef5,
     barrelLength: 27,
   },
+  {
+    id: 'silenced_pistol',
+    slot: 15,
+    name: '소음 권총',
+    shortName: '소음권총',
+    era: 'ww2',
+    category: '은밀',
+    description: '극소 소음으로 암살 시 2배 기습 피해를 입힙니다.',
+    fireMode: 'semi',
+    projectileKind: 'bullet',
+    damage: 38,
+    fireIntervalMs: 260,
+    magSize: 10,
+    reloadMs: 1050,
+    projectileSpeed: 900,
+    range: 520,
+    spreadDeg: 0.8,
+    bloomPerShotDeg: 0.7,
+    maxBloomDeg: 3.0,
+    bloomDecayPerSec: 9,
+    pellets: 1,
+    pierceCount: 0,
+    coverDamageMultiplier: 0.8,
+    knockback: 45,
+    recoilKick: 2.0,
+    color: 0xd9e8c8,
+    barrelLength: 17,
+    suppressed: true,
+    noiseRadius: 95,
+  },
+  {
+    id: 'silenced_smg',
+    slot: 16,
+    name: '소음 MP5SD',
+    shortName: '소음SMG',
+    era: 'modern',
+    category: '은밀',
+    description: '소음기가 장착된 근접 침투용 연사 기관단총.',
+    fireMode: 'auto',
+    projectileKind: 'bullet',
+    damage: 20,
+    fireIntervalMs: 95,
+    magSize: 24,
+    reloadMs: 1200,
+    projectileSpeed: 820,
+    range: 490,
+    spreadDeg: 2.0,
+    bloomPerShotDeg: 0.55,
+    maxBloomDeg: 5.5,
+    bloomDecayPerSec: 11,
+    pellets: 1,
+    pierceCount: 0,
+    coverDamageMultiplier: 0.75,
+    knockback: 32,
+    recoilKick: 1.5,
+    color: 0xc9e0d4,
+    barrelLength: 21,
+    suppressed: true,
+    noiseRadius: 125,
+  },
 ];
+
+const DEFAULT_NOISE_RADIUS: Record<WeaponId, number> = {
+  silenced_pistol: 95,
+  silenced_smg: 125,
+  flamethrower: 260,
+  smg: 440,
+  assault_rifle: 480,
+  plasma_rifle: 460,
+  arc_cannon: 490,
+  rifle: 540,
+  dmr: 520,
+  smart_launcher: 560,
+  shotgun: 600,
+  mg42: 620,
+  grenade_launcher: 620,
+  sniper: 650,
+  bazooka: 660,
+  railgun: 660,
+};
+
+export function getWeaponNoiseRadius(weapon: WeaponSpec): number {
+  return weapon.noiseRadius ?? DEFAULT_NOISE_RADIUS[weapon.id] ?? 500;
+}
+
+export const STEALTH_KITS: Record<EraId, { weapons: readonly WeaponId[]; throwable: ThrowableId }> =
+  {
+    ww2: { weapons: ['silenced_pistol', 'sniper'], throwable: 'frag' },
+    modern: { weapons: ['silenced_pistol', 'silenced_smg'], throwable: 'flashbang' },
+    future: { weapons: ['silenced_pistol', 'railgun'], throwable: 'emp' },
+  };
+
+export const MELEE_SPEC = {
+  range: 56,
+  damage: 145,
+  cooldownMs: 480,
+  noiseRadius: 55,
+} as const;
 
 export type ThrowableSpec = {
   id: ThrowableId;

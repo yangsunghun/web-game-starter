@@ -16,6 +16,7 @@ import { ERA_LIST, ERA_THEMES } from './data/eras';
 import {
   getThrowableById,
   getWeaponById,
+  STEALTH_KITS,
   THROWABLES,
   WEAPONS,
   type EraId,
@@ -57,6 +58,7 @@ const ui = {
   workspace: getElement('workspace'),
   modeBadge: getElement('mode-badge'),
   eraBadge: getElement('era-badge'),
+  stealthStatus: getElement('stealth-status'),
   objectiveStatus: getElement('objective-status'),
   dominationBar: getElement('domination-bar'),
   domAllyScore: getElement('dom-ally-score'),
@@ -75,6 +77,7 @@ const ui = {
   muteLabel: getElement('mute-label'),
   pause: getElement<HTMLButtonElement>('pause'),
   restart: getElement<HTMLButtonElement>('restart'),
+  meleeBtn: getElement<HTMLButtonElement>('melee-btn'),
   grenadeBtn: getElement<HTMLButtonElement>('grenade-btn'),
   throwableIcon: getElement('throwable-icon'),
   throwableLabel: getElement('throwable-label'),
@@ -109,6 +112,7 @@ const filterTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[dat
 const input = new DirectionInput([]);
 const sound = new SoundEngine();
 const records = {
+  stealth: createLocalRecord('endless-war-stealth'),
   assault: createLocalRecord('endless-war-assault'),
   defense: createLocalRecord('endless-war-defense'),
   domination: createLocalRecord('endless-war-domination'),
@@ -168,6 +172,7 @@ function initStaticIcons() {
 
 function updateStorageMessage() {
   const persistent =
+    records.stealth.isPersistent() &&
     records.assault.isPersistent() &&
     records.defense.isPersistent() &&
     records.domination.isPersistent();
@@ -316,7 +321,15 @@ function renderBriefing() {
   }
 
   ui.loadoutPreview.innerHTML = '';
-  selectedLoadout.forEach((id, idx) => {
+  const isStealth = selectedMode === 'stealth';
+  const activePreviewIds = isStealth ? STEALTH_KITS[selectedEra].weapons : selectedLoadout;
+  if (isStealth) {
+    const badge = document.createElement('span');
+    badge.className = 'kit-badge';
+    badge.textContent = 'SPEC-OPS KIT';
+    ui.loadoutPreview.appendChild(badge);
+  }
+  activePreviewIds.forEach((id, idx) => {
     const weapon = getWeaponById(id);
     const chip = document.createElement('div');
     chip.className = 'preview-slot';
@@ -374,7 +387,22 @@ function renderHud(hud: BattleHudState) {
   ui.eraBadge.classList.toggle('future', hud.era === 'future');
   ui.modeLabel.textContent = modeMeta.name;
 
-  if (hud.mode === 'defense') {
+  if (hud.mode === 'stealth') {
+    ui.defenseShop.hidden = true;
+    ui.dominationBar.hidden = true;
+    ui.stealthStatus.hidden = false;
+    const alertLabel =
+      hud.stealthAlert === 'alert'
+        ? 'ALERT'
+        : hud.stealthAlert === 'suspicious'
+          ? 'CAUTION'
+          : 'GHOST';
+    ui.stealthStatus.textContent = alertLabel;
+    ui.stealthStatus.classList.toggle('suspicious', hud.stealthAlert === 'suspicious');
+    ui.stealthStatus.classList.toggle('alert', hud.stealthAlert === 'alert');
+    ui.objectiveStatus.textContent = `HVT ${hud.hvtRemaining}/${hud.hvtTotal}`;
+  } else if (hud.mode === 'defense') {
+    ui.stealthStatus.hidden = true;
     ui.objectiveStatus.textContent = `HQ ${hud.hqHp}/${hud.hqMaxHp} · WAVE ${hud.wave}/${hud.totalWaves}`;
     ui.defenseShop.hidden = false;
     ui.dominationBar.hidden = true;
@@ -382,10 +410,12 @@ function renderHud(hud: BattleHudState) {
     ui.hqHp.textContent = `${hud.hqHp} / ${hud.hqMaxHp}`;
     renderUpgradeButtons(hud);
   } else if (hud.mode === 'domination' && hud.domination) {
+    ui.stealthStatus.hidden = true;
     ui.defenseShop.hidden = true;
     ui.dominationBar.hidden = false;
     ui.objectiveStatus.textContent = `TARGET ${hud.domination.targetScore}`;
     const d = hud.domination;
+    ui.dominationBar.dataset.target = String(d.targetScore);
     ui.domAllyScore.textContent = String(d.allyScore);
     ui.domEnemyScore.textContent = String(d.enemyScore);
     ui.domAllyFill.style.width = `${Math.min(100, (d.allyScore / d.targetScore) * 100)}%`;
@@ -397,6 +427,7 @@ function renderHud(hud: BattleHudState) {
       )
       .join('');
   } else {
+    ui.stealthStatus.hidden = true;
     ui.defenseShop.hidden = true;
     ui.dominationBar.hidden = true;
     if (hud.captureActive) {
@@ -469,6 +500,11 @@ function renderHud(hud: BattleHudState) {
   ui.throwableLabel.textContent = hud.throwableName;
   ui.grenadeCount.textContent = String(hud.grenades);
   ui.grenadeBtn.disabled = state !== 'playing' || hud.grenades <= 0;
+  ui.meleeBtn.disabled = state !== 'playing' || !hud.meleeReady;
+  ui.meleeBtn.classList.toggle(
+    'ready-hit',
+    state === 'playing' && hud.meleeInRange && hud.meleeReady,
+  );
 
   ui.squadOrder.textContent = ORDER_LABELS[hud.squadOrder];
   for (const button of orderButtons) {
@@ -477,7 +513,12 @@ function renderHud(hud: BattleHudState) {
     button.setAttribute('aria-pressed', String(isActive));
   }
 
-  ui.wave.textContent = hud.mode === 'domination' ? 'LIVE' : `${hud.wave}/${hud.totalWaves}`;
+  ui.wave.textContent =
+    hud.mode === 'domination'
+      ? 'LIVE'
+      : hud.mode === 'stealth'
+        ? `HVT ${hud.hvtRemaining}`
+        : `${hud.wave}/${hud.totalWaves}`;
   ui.enemiesLeft.textContent = String(hud.enemiesRemaining);
   ui.alliesAlive.textContent = String(hud.alliesAlive);
   ui.kills.textContent = String(hud.kills);
@@ -526,11 +567,13 @@ function setState(next: PlayState, detail = '') {
 }
 
 function ensureGameAndStart() {
+  const stealthKit = STEALTH_KITS[selectedEra];
   const config = {
     mode: selectedMode,
     era: selectedEra,
-    weaponIds: validateLoadout(selectedLoadout),
-    throwableId: getThrowableById(selectedThrowable).id,
+    weaponIds: selectedMode === 'stealth' ? stealthKit.weapons : validateLoadout(selectedLoadout),
+    throwableId:
+      selectedMode === 'stealth' ? stealthKit.throwable : getThrowableById(selectedThrowable).id,
   };
 
   setState('loading');
@@ -649,6 +692,14 @@ ui.mute.addEventListener(
     ui.mute.setAttribute('aria-pressed', String(nextMuted));
     ui.muteIcon.innerHTML = getHudIconSvg(nextMuted ? 'sound_off' : 'sound_on');
     ui.muteLabel.textContent = nextMuted ? 'MUTE' : 'SFX';
+  },
+  listenerOptions,
+);
+
+ui.meleeBtn.addEventListener(
+  'click',
+  () => {
+    if (state === 'playing' && scene) scene.triggerMelee();
   },
   listenerOptions,
 );

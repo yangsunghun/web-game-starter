@@ -11,8 +11,8 @@ import {
 } from '../../src/ui/weapon-icons';
 
 describe('weapon-icons', () => {
-  it('모든 14종 무기가 유효한 인라인 SVG 마크업과 0..100 스탯 바를 반환한다', () => {
-    expect(WEAPONS).toHaveLength(14);
+  it('모든 16종 무기가 유효한 인라인 SVG 마크업과 0..100 스탯 바를 반환한다', () => {
+    expect(WEAPONS).toHaveLength(16);
     for (const weapon of WEAPONS) {
       const svg = getWeaponIconSvg(weapon.id);
       expect(svg).toContain('<svg');
@@ -40,7 +40,7 @@ describe('weapon-icons', () => {
   });
 
   it('모드, 분대 명령, HUD 아이콘이 모두 유효한 SVG를 반환한다', () => {
-    for (const mode of ['assault', 'defense', 'domination'] as const) {
+    for (const mode of ['stealth', 'assault', 'defense', 'domination'] as const) {
       expect(getModeIconSvg(mode)).toContain('<svg');
     }
     for (const order of ['follow', 'charge', 'hold'] as const) {
@@ -58,6 +58,7 @@ describe('weapon-icons', () => {
       'hq',
       'sound_on',
       'sound_off',
+      'melee',
     ];
     for (const kind of hudKinds) {
       expect(getHudIconSvg(kind)).toContain('<svg');

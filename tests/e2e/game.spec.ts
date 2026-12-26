@@ -20,13 +20,15 @@ test('초기 렌더링 FOUC 방지용 stylesheet 링크가 head에 존재하고 
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
   expect(briefingFits).toBe(true);
-  await expect(page.locator('#armory-grid svg.weapon-svg')).toHaveCount(14);
+  await expect(page.locator('#armory-grid svg.weapon-svg')).toHaveCount(16);
 
   await expect
     .poll(() =>
       page.evaluate(() => {
         const cover = document.getElementById('cover-art-img') as HTMLImageElement | null;
-        const eras = Array.from(document.querySelectorAll<HTMLImageElement>('#era-grid [data-era] img'));
+        const eras = Array.from(
+          document.querySelectorAll<HTMLImageElement>('#era-grid [data-era] img'),
+        );
         return (
           Boolean(cover && cover.complete && cover.naturalWidth > 0) &&
           eras.length === 3 &&
@@ -126,6 +128,26 @@ test('웨이브 디펜스 모드에서 상점, HQ HP, 분대 명령이 정상 �
 
   await page.locator('[data-upgrade="reinforce"]').click();
   await expect(page.locator('#gold')).toHaveText('30');
+});
+
+test('잠입 암살(SPEC-OPS) 모드는 단독 고정 키트, GHOST 상태, 암살 버튼으로 출격한다', async ({
+  page,
+}) => {
+  await page.locator('[data-mode="stealth"]').click();
+  await page.locator('[data-era="modern"]').click();
+  await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
+
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#mode-label')).toHaveText('잠입 암살');
+  await expect(page.locator('#stealth-status')).toBeVisible();
+  await expect(page.locator('#stealth-status')).toHaveText('GHOST');
+  await expect(page.locator('#allies-alive')).toHaveText('1');
+  await expect(page.locator('#weapon-name')).toHaveText('소음 권총');
+  await expect(page.locator('#melee-btn')).toBeVisible();
+
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(fits).toBe(true);
 });
 
 test('일시정지, 브리핑 복귀, 반복 재시작 및 저장소 차단 폴백이 정상 동작한다', async ({

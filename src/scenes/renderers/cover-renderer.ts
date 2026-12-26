@@ -25,9 +25,15 @@ export function drawTacticalCover(
     const damageRatio = c.stats.destructible ? Math.max(0, 1 - c.hp / c.maxHp) : 0;
 
     // Soft directional contact shadow
-    if (c.kind !== 'energy_barrier') {
+    if (c.kind !== 'energy_barrier' && c.kind !== 'wire') {
       g.fillStyle(0x070a06, 0.44);
-      g.fillRoundedRect(left + 5, top + 6, c.width, c.height, c.kind === 'barrel' ? 14 : 4);
+      g.fillRoundedRect(
+        left + 5,
+        top + 6,
+        c.width,
+        c.height,
+        c.kind === 'barrel' ? 14 : c.kind === 'car' ? 9 : 4,
+      );
     }
 
     if (c.kind === 'wall') {
@@ -167,6 +173,49 @@ export function drawTacticalCover(
         g.fillStyle(0x2b1512, 0.9);
         g.fillCircle(c.x + r * 0.36, c.y - r * 0.36, 2.8);
       }
+    } else if (c.kind === 'wire') {
+      // Coiled barbed wire stretched between wooden stakes (passable hazard!)
+      const vertical = c.height > c.width;
+      const len = vertical ? c.height : c.width;
+      const loops = Math.max(4, Math.floor(len / 20));
+      g.fillStyle(0x3a2f20, 0.25);
+      g.fillRect(left, top, c.width, c.height);
+      g.lineStyle(1.6, 0x9aa2a6, 0.78);
+      for (let i = 0; i < loops; i += 1) {
+        const cx = vertical ? c.x : left + ((i + 0.5) * c.width) / loops;
+        const cy = vertical ? top + ((i + 0.5) * c.height) / loops : c.y;
+        const r = Math.min(vertical ? c.width : c.height, 36) * 0.38;
+        g.strokeCircle(cx, cy, r);
+        g.lineBetween(cx - r * 0.8, cy - r * 0.6, cx + r * 0.8, cy + r * 0.6);
+      }
+      // Corner timber posts
+      g.fillStyle(0x5c462c, 1);
+      g.fillCircle(left + 5, top + 5, 3.5);
+      g.fillCircle(left + c.width - 5, top + c.height - 5, 3.5);
+      g.fillCircle(left + c.width - 5, top + 5, 3.5);
+      g.fillCircle(left + 5, top + c.height - 5, 3.5);
+    } else if (c.kind === 'car') {
+      // Top-down tactical urban sedan (explosive!)
+      const bodyColor = c.id % 2 === 0 ? 0x4b5c6e : 0x5c4b46;
+      g.fillStyle(bodyColor, 1);
+      g.fillRoundedRect(left, top, c.width, c.height, 8);
+      g.lineStyle(2.2, OUTLINE, 0.96);
+      g.strokeRoundedRect(left, top, c.width, c.height, 8);
+      // Tinted windshield & rear glass
+      g.fillStyle(0x1b2630, 0.92);
+      g.fillRoundedRect(left + c.width * 0.22, top + 5, c.width * 0.52, c.height - 10, 4);
+      // Roof bevel
+      g.fillStyle(bodyColor, 0.95);
+      g.fillRoundedRect(left + c.width * 0.32, top + 7, c.width * 0.3, c.height - 14, 3);
+      g.lineStyle(1, 0xffffff, 0.2);
+      g.strokeRoundedRect(left + c.width * 0.32, top + 7, c.width * 0.3, c.height - 14, 3);
+      // Headlights & taillights
+      g.fillStyle(0xfff1b8, 0.85);
+      g.fillRect(left + c.width - 4, top + 5, 3, 8);
+      g.fillRect(left + c.width - 4, top + c.height - 13, 3, 8);
+      g.fillStyle(0xff4a3a, 0.88);
+      g.fillRect(left + 1, top + 5, 3, 8);
+      g.fillRect(left + 1, top + c.height - 13, 3, 8);
     }
 
     // Progressive fracture / scorch damage overlay

@@ -1,6 +1,16 @@
 import Phaser from 'phaser';
 import type { SoundEngine } from '../audio/sfx';
 import {
+  applySoundStimulus,
+  computeStealthDamage,
+  createAwarenessState,
+  DEFAULT_AWARENESS_CONFIG,
+  isPointInVisionCone,
+  stepUnitAwareness,
+  type AlertState,
+  type AwarenessState,
+} from '../core/ai/awareness';
+import {
   computeUnitDecision,
   ROLE_STATS,
   type AITargetView,
@@ -48,6 +58,8 @@ import { getMapForMode, type BattlefieldConfig, type UnitSpawn } from '../data/m
 import {
   getThrowableById,
   getWeaponById,
+  getWeaponNoiseRadius,
+  MELEE_SPEC,
   type EraId,
   type ThrowableId,
   type ThrowableSpec,
@@ -128,6 +140,12 @@ export type BattleHudState = {
   maxTurrets: number;
   upgrades: UpgradeHud[];
   domination: DominationHud | null;
+  hvtRemaining: number;
+  hvtTotal: number;
+  stealthAlert: AlertState;
+  meleeReady: boolean;
+  meleeInRange: boolean;
+  isFixedLoadout: boolean;
 };
 
 export type BattleSceneOptions = {
@@ -164,7 +182,42 @@ type UnitActor = {
   walkIntensity: number;
   recoilOffset: number;
   weaponId: WeaponId;
+  hvt: boolean;
+  awareness: AwarenessState;
   alive: boolean;
+};
+
+type EnemyTurretActor = {
+  id: number;
+  x: number;
+  y: number;
+  baseAngle: number;
+  angle: number;
+  sweepRad: number;
+  sweepDir: number;
+  range: number;
+  hp: number;
+  maxHp: number;
+  cooldownMs: number;
+  flashMs: number;
+  alive: boolean;
+};
+
+type NoiseRing = {
+  x: number;
+  y: number;
+  maxRadius: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  color: number;
+};
+
+type MeleeSlash = {
+  x: number;
+  y: number;
+  angle: number;
+  lifeMs: number;
+  maxLifeMs: number;
 };
 
 type TurretActor = {
@@ -299,6 +352,7 @@ export class BattleScene extends Phaser.Scene {
   private coverRecords: CoverRecord[] = [];
   private units: UnitActor[] = [];
   private turrets: TurretActor[] = [];
+  private enemyTurrets: EnemyTurretActor[] = [];
   private playerUnit?: UnitActor;
   private projectiles: Projectile[] = [];
   private grenades: Grenade[] = [];
@@ -308,6 +362,11 @@ export class BattleScene extends Phaser.Scene {
   private particles: Particle[] = [];
   private muzzleFlashes: MuzzleFlash[] = [];
   private shellCasings: ShellCasing[] = [];
+  private noiseRings: NoiseRing[] = [];
+  private meleeSlashes: MeleeSlash[] = [];
+  private meleeCooldownMs = 0;
+  private hvtTotal = 0;
+  private alertCount = 0;
 
   private decalGfx!: Phaser.GameObjects.Graphics;
   private objectiveGfx!: Phaser.GameObjects.Graphics;
@@ -381,7 +440,7 @@ export class BattleScene extends Phaser.Scene {
   create() {
     this.theme = ERA_THEMES[this.startConfig.era];
     this.throwableSpec = getThrowableById(this.startConfig.throwableId);
-    this.mapConfig = getMapForMode(this.startConfig.mode);
+    this.mapConfig = getMapForMode(this.startConfig.mode, this.startConfig.era);
     const validatedIds = validateLoadout(this.startConfig.weaponIds);
     this.activeWeapons = validatedIds.map(getWeaponById);
     this.weaponController = new WeaponController(this.activeWeapons);
@@ -393,6 +452,7 @@ export class BattleScene extends Phaser.Scene {
     this.coverRecords = [];
     this.units = [];
     this.turrets = [];
+    this.enemyTurrets = [];
     this.projectiles = [];
     this.grenades = [];
     this.beams = [];
@@ -401,6 +461,11 @@ export class BattleScene extends Phaser.Scene {
     this.particles = [];
     this.muzzleFlashes = [];
     this.shellCasings = [];
+    this.noiseRings = [];
+    this.meleeSlashes = [];
+    this.meleeCooldownMs = 0;
+    this.hvtTotal = 0;
+    this.alertCount = 0;
     this.hqZone = undefined;
 
     this.nextId = 1;
@@ -421,11 +486,13 @@ export class BattleScene extends Phaser.Scene {
     this.enemyReinforceTimerMs = 6500;
 
     this.waveBanner =
-      this.startConfig.mode === 'defense'
-        ? `WAVE 1 / ${this.mapConfig.waves.length} · 본부 방어 시작`
-        : this.startConfig.mode === 'domination'
-          ? 'A · B · C 거점을 점령해 300점을 선취하세요'
-          : 'WAVE 1 · 동쪽 방어선 돌파';
+      this.startConfig.mode === 'stealth'
+        ? 'SPEC-OPS · 시야를 피해 HVT 표적을 암살하세요'
+        : this.startConfig.mode === 'defense'
+          ? `WAVE 1 / ${this.mapConfig.waves.length} · 본부 방어 시작`
+          : this.startConfig.mode === 'domination'
+            ? 'A · B · C 거점을 점령해 300점을 선취하세요'
+            : 'WAVE 1 · 동쪽 방어선 돌파';
     this.waveBannerTimerMs = 2800;
     this.waveTransitionTimerMs = 0;
     this.hudEmitTimerMs = 0;
@@ -513,11 +580,31 @@ export class BattleScene extends Phaser.Scene {
           : placement.kind;
       const entity = createCoverEntity(this.nextId++, { ...placement, kind });
       const zone = this.add.zone(entity.x, entity.y, entity.width, entity.height);
-      this.physics.add.existing(zone, true);
-      this.coverGroup.add(zone);
+      if (entity.stats.blocksMovement) {
+        this.physics.add.existing(zone, true);
+        this.coverGroup.add(zone);
+      }
       this.coverRecords.push({ entity, zone });
     }
     this.coverDirty = true;
+
+    for (const et of this.mapConfig.enemyTurrets ?? []) {
+      this.enemyTurrets.push({
+        id: this.nextId++,
+        x: et.x,
+        y: et.y,
+        baseAngle: et.baseAngle,
+        angle: et.baseAngle,
+        sweepRad: et.sweepRad,
+        sweepDir: 1,
+        range: et.range,
+        hp: 95,
+        maxHp: 95,
+        cooldownMs: 300,
+        flashMs: 0,
+        alive: true,
+      });
+    }
 
     this.playerUnit = this.spawnUnit('ally', 'rifleman', playerSpawn.x, playerSpawn.y, true);
     for (const ally of this.mapConfig.allies) {
@@ -590,6 +677,11 @@ export class BattleScene extends Phaser.Scene {
         case 'KeyG':
           event.preventDefault();
           this.throwGrenade();
+          break;
+        case 'KeyF':
+        case 'Space':
+          event.preventDefault();
+          this.triggerMelee();
           break;
         case 'KeyZ':
           event.preventDefault();
@@ -692,6 +784,103 @@ export class BattleScene extends Phaser.Scene {
     this.grenadeRequested = true;
   }
 
+  triggerMelee(): void {
+    this.options.sound.unlock();
+    if (this.ended || this.meleeCooldownMs > 0 || !this.playerUnit || !this.playerUnit.alive) {
+      return;
+    }
+    const player = this.playerUnit;
+    this.meleeCooldownMs = MELEE_SPEC.cooldownMs;
+    this.options.sound.playMelee();
+    this.meleeSlashes.push({
+      x: player.zone.x,
+      y: player.zone.y,
+      angle: player.facing,
+      lifeMs: 170,
+      maxLifeMs: 170,
+    });
+    this.emitNoise(player.zone.x, player.zone.y, MELEE_SPEC.noiseRadius, 0xd9e8c8);
+
+    // Hit closest enemy in melee range
+    let best: UnitActor | null = null;
+    let bestDist: number = MELEE_SPEC.range;
+    for (const unit of this.units) {
+      if (!unit.alive || unit.team !== 'enemy') continue;
+      const d = Math.hypot(unit.zone.x - player.zone.x, unit.zone.y - player.zone.y);
+      if (d <= bestDist + unit.radius) {
+        bestDist = d;
+        best = unit;
+      }
+    }
+    if (best) {
+      this.applyUnitDamage(
+        best,
+        MELEE_SPEC.damage,
+        Math.cos(player.facing) * 140,
+        Math.sin(player.facing) * 140,
+        true,
+      );
+      this.spawnSparks(best.zone.x, best.zone.y, 0xffe49c, 10, 210);
+      this.cameras.main.shake(90, 0.007);
+    }
+    this.emitHud();
+  }
+
+  private emitNoise(x: number, y: number, radius: number, color = 0xffd27a): void {
+    if (radius <= 0) return;
+    if (this.startConfig.mode === 'stealth' || this.startConfig.mode === 'assault') {
+      this.noiseRings.push({
+        x,
+        y,
+        maxRadius: Math.min(280, radius * 0.52),
+        lifeMs: 360,
+        maxLifeMs: 360,
+        color,
+      });
+    }
+    for (const unit of this.units) {
+      if (!unit.alive || unit.team !== 'enemy') continue;
+      const prev = unit.awareness.state;
+      unit.awareness = applySoundStimulus(unit.awareness, unit.zone.x, unit.zone.y, x, y, radius);
+      if (prev !== 'alert' && unit.awareness.state === 'alert') {
+        this.alertCount += 1;
+        this.options.sound.playAlert();
+      }
+    }
+  }
+
+  private isInBarbedWire(x: number, y: number): boolean {
+    for (const record of this.coverRecords) {
+      const c = record.entity;
+      if (c.destroyed || !c.stats.slowsMovement) continue;
+      if (
+        x >= c.x - c.width / 2 &&
+        x <= c.x + c.width / 2 &&
+        y >= c.y - c.height / 2 &&
+        y <= c.y + c.height / 2
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private findClosestMeleeTarget(): UnitActor | null {
+    const player = this.playerUnit;
+    if (!player || !player.alive) return null;
+    let best: UnitActor | null = null;
+    let bestDist: number = MELEE_SPEC.range;
+    for (const unit of this.units) {
+      if (!unit.alive || unit.team !== 'enemy') continue;
+      const d = Math.hypot(unit.zone.x - player.zone.x, unit.zone.y - player.zone.y);
+      if (d <= bestDist + unit.radius) {
+        bestDist = d;
+        best = unit;
+      }
+    }
+    return best;
+  }
+
   setSquadOrder(order: SquadOrder): void {
     this.options.sound.unlock();
     if (this.squadOrder === order) return;
@@ -789,16 +978,28 @@ export class BattleScene extends Phaser.Scene {
     x: number,
     y: number,
     isPlayer: boolean,
+    opts?: { hvt?: boolean; facing?: number; patrol?: readonly { x: number; y: number }[] },
   ): UnitActor {
     const stats = ROLE_STATS[role];
     const radius = isPlayer ? 15 : role === 'heavy' ? 19 : 14;
-    const maxHp = isPlayer ? this.mapConfig.playerSpawn.hp : stats.maxHp;
+    const maxHp = isPlayer
+      ? this.mapConfig.playerSpawn.hp
+      : opts?.hvt
+        ? Math.round(stats.maxHp * 0.85)
+        : stats.maxHp;
     const zone = this.add.zone(x, y, radius * 2, radius * 2);
     this.unitGroup.add(zone);
     const body = zone.body as Phaser.Physics.Arcade.Body;
     body.setCircle(radius);
     body.setCollideWorldBounds(true);
     body.setBounce(0);
+
+    const initialAlert: AlertState =
+      team === 'enemy' &&
+      (this.startConfig.mode === 'stealth' || this.startConfig.mode === 'assault')
+        ? 'unaware'
+        : 'alert';
+    const baseFacing = opts?.facing ?? (team === 'ally' ? 0 : Math.PI);
 
     const actor: UnitActor = {
       id: this.nextId++,
@@ -810,7 +1011,7 @@ export class BattleScene extends Phaser.Scene {
       radius,
       hp: maxHp,
       maxHp,
-      facing: team === 'ally' ? 0 : Math.PI,
+      facing: baseFacing,
       holdX: x,
       holdY: y,
       fireCooldownMs: isPlayer ? 0 : 400 + Math.random() * 500,
@@ -823,6 +1024,8 @@ export class BattleScene extends Phaser.Scene {
       walkIntensity: 0,
       recoilOffset: 0,
       weaponId: this.resolveUnitWeapon(role),
+      hvt: Boolean(opts?.hvt),
+      awareness: createAwarenessState(initialAlert, baseFacing, opts?.patrol ?? []),
       alive: true,
     };
     this.units.push(actor);
@@ -850,7 +1053,12 @@ export class BattleScene extends Phaser.Scene {
     const spawns: readonly UnitSpawn[] | undefined = this.mapConfig.waves[index];
     if (!spawns) return;
     for (const spawn of spawns) {
-      this.spawnUnit('enemy', spawn.role, spawn.x, spawn.y, false);
+      if (spawn.hvt) this.hvtTotal += 1;
+      this.spawnUnit('enemy', spawn.role, spawn.x, spawn.y, false, {
+        hvt: spawn.hvt,
+        facing: spawn.facing,
+        patrol: spawn.patrol,
+      });
     }
   }
 
@@ -974,6 +1182,112 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0x62f2ff, 1);
       g.fillCircle(turret.x, turret.y, 6);
     }
+
+    // Ray-clipped vision cones for unaware / suspicious enemies
+    for (const unit of this.units) {
+      if (!unit.alive || unit.team !== 'enemy') continue;
+      if (unit.awareness.state !== 'alert') {
+        const half = DEFAULT_AWARENESS_CONFIG.visionHalfAngleRad;
+        const range = DEFAULT_AWARENESS_CONFIG.visionRange;
+        const rays = 8;
+        const coneColor = unit.awareness.state === 'suspicious' ? 0xffb347 : 0xffe49c;
+        const coneAlpha = unit.awareness.state === 'suspicious' ? 0.16 : 0.08;
+        g.fillStyle(coneColor, coneAlpha);
+        g.beginPath();
+        g.moveTo(unit.zone.x, unit.zone.y);
+        for (let r = 0; r <= rays; r += 1) {
+          const ang = unit.facing - half + (half * 2 * r) / rays;
+          let maxDist = range;
+          // Coarse binary clip against blocking cover
+          for (let step = 40; step <= range; step += 28) {
+            const tx = unit.zone.x + Math.cos(ang) * step;
+            const ty = unit.zone.y + Math.sin(ang) * step;
+            if (!this.hasLineOfSight(unit.zone.x, unit.zone.y, tx, ty)) {
+              maxDist = Math.max(24, step - 14);
+              break;
+            }
+          }
+          g.lineTo(unit.zone.x + Math.cos(ang) * maxDist, unit.zone.y + Math.sin(ang) * maxDist);
+        }
+        g.closePath();
+        g.fillPath();
+      }
+
+      // Pulsing gold HVT target marker
+      if (unit.hvt) {
+        const pulse = 0.5 + 0.5 * Math.sin(this.time.now * 0.008);
+        const hr = unit.radius + 9 + pulse * 3;
+        g.lineStyle(2.4, 0xffd24d, 0.78 + pulse * 0.22);
+        g.strokeCircle(unit.zone.x, unit.zone.y, hr);
+        g.fillStyle(0xffd24d, 1);
+        g.fillTriangle(
+          unit.zone.x,
+          unit.zone.y - hr - 8,
+          unit.zone.x - 5,
+          unit.zone.y - hr - 15,
+          unit.zone.x + 5,
+          unit.zone.y - hr - 15,
+        );
+      }
+
+      // Alertness badge above head
+      if (unit.awareness.state === 'suspicious') {
+        g.fillStyle(0xffb347, 0.92);
+        g.fillCircle(unit.zone.x, unit.zone.y - unit.radius - 20, 6);
+      } else if (unit.awareness.state === 'alert' && this.startConfig.mode === 'stealth') {
+        g.fillStyle(0xff5a4a, 0.95);
+        g.fillTriangle(
+          unit.zone.x,
+          unit.zone.y - unit.radius - 27,
+          unit.zone.x - 6,
+          unit.zone.y - unit.radius - 16,
+          unit.zone.x + 6,
+          unit.zone.y - unit.radius - 16,
+        );
+      }
+    }
+
+    // Melee takedown range hint ring
+    const meleeTarget = this.findClosestMeleeTarget();
+    if (meleeTarget && this.meleeCooldownMs <= 0) {
+      g.lineStyle(2.5, 0x72df96, 0.92);
+      g.strokeCircle(meleeTarget.zone.x, meleeTarget.zone.y, meleeTarget.radius + 8);
+    }
+
+    // Enemy sweeping security turrets (Future maps)
+    for (const et of this.enemyTurrets) {
+      if (!et.alive) continue;
+      // Radar cone
+      g.fillStyle(0xff4a3a, 0.12);
+      g.beginPath();
+      g.moveTo(et.x, et.y);
+      const rays = 6;
+      for (let r = 0; r <= rays; r += 1) {
+        const ang = et.angle - 0.34 + (0.68 * r) / rays;
+        let maxDist = et.range;
+        for (let step = 45; step <= et.range; step += 32) {
+          const tx = et.x + Math.cos(ang) * step;
+          const ty = et.y + Math.sin(ang) * step;
+          if (!this.hasLineOfSight(et.x, et.y, tx, ty)) {
+            maxDist = Math.max(24, step - 16);
+            break;
+          }
+        }
+        g.lineTo(et.x + Math.cos(ang) * maxDist, et.y + Math.sin(ang) * maxDist);
+      }
+      g.closePath();
+      g.fillPath();
+
+      // Turret body
+      g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x3f2d34, 1);
+      g.fillCircle(et.x, et.y, 17);
+      g.lineStyle(2.2, 0xff5a4a, 0.92);
+      g.strokeCircle(et.x, et.y, 17);
+      g.lineStyle(4, 0xff9a8a, 1);
+      g.lineBetween(et.x, et.y, et.x + Math.cos(et.angle) * 23, et.y + Math.sin(et.angle) * 23);
+      g.fillStyle(0xff4a3a, 1);
+      g.fillCircle(et.x, et.y, 5);
+    }
   }
 
   private redrawCover(): void {
@@ -1004,10 +1318,12 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Movement
+    // Movement (slowed by barbed wire!)
+    if (this.meleeCooldownMs > 0) this.meleeCooldownMs = Math.max(0, this.meleeCooldownMs - dtMs);
     const move = this.options.input.read();
     const moveLen = Math.hypot(move.x, move.y);
-    const speed = this.mapConfig.playerSpawn.speed;
+    const wireMult = this.isInBarbedWire(player.zone.x, player.zone.y) ? 0.52 : 1;
+    const speed = this.mapConfig.playerSpawn.speed * wireMult;
     if (moveLen > 0) {
       player.body.setVelocity((move.x / moveLen) * speed, (move.y / moveLen) * speed);
     } else {
@@ -1093,6 +1409,12 @@ export class BattleScene extends Phaser.Scene {
     const my = player.zone.y + Math.sin(player.facing) * muzzleDist;
 
     this.options.sound.playWeaponFire(weapon.id);
+    this.emitNoise(
+      player.zone.x,
+      player.zone.y,
+      getWeaponNoiseRadius(weapon),
+      weapon.suppressed ? 0xcfe8c8 : 0xffb36b,
+    );
     player.recoilOffset = 1;
     if (weapon.projectileKind === 'bullet' || weapon.projectileKind === 'pellet') {
       const ejectAngle = player.facing + Math.PI / 2 + (Math.random() - 0.5) * 0.45;
@@ -1423,6 +1745,67 @@ export class BattleScene extends Phaser.Scene {
         });
       }
     }
+
+    // Update enemy sweeping security turrets (Future maps)
+    const player = this.playerUnit;
+    for (const et of this.enemyTurrets) {
+      if (!et.alive) continue;
+      if (et.flashMs > 0) et.flashMs = Math.max(0, et.flashMs - dtMs);
+      et.cooldownMs -= dtMs;
+
+      let target: UnitActor | null = null;
+      if (player && player.alive) {
+        const sees =
+          isPointInVisionCone(et.x, et.y, et.angle, 0.34, et.range, player.zone.x, player.zone.y) &&
+          this.hasLineOfSight(et.x, et.y, player.zone.x, player.zone.y);
+        if (sees) target = player;
+      }
+
+      if (target) {
+        et.angle = Math.atan2(target.zone.y - et.y, target.zone.x - et.x);
+        if (et.cooldownMs <= 0) {
+          et.cooldownMs = 360;
+          et.flashMs = 60;
+          const mx = et.x + Math.cos(et.angle) * 20;
+          const my = et.y + Math.sin(et.angle) * 20;
+          this.options.sound.playTurretFire();
+          this.projectiles.push({
+            team: 'enemy',
+            kind: 'bullet',
+            x: mx,
+            y: my,
+            vx: Math.cos(et.angle) * 690,
+            vy: Math.sin(et.angle) * 690,
+            damage: 11,
+            radius: 3.5,
+            color: 0xff5a4a,
+            distanceTraveled: 0,
+            maxRange: et.range + 60,
+            pierceLeft: 0,
+            hitIds: new Set<number>(),
+            coverDamageMultiplier: 0.5,
+            ignoresCover: false,
+            blastRadius: 0,
+            burnDps: 0,
+            burnDurationMs: 0,
+            knockback: 24,
+            trailTimerMs: 0,
+            homingTurnRate: 0,
+            overclocked: false,
+          });
+        }
+      } else {
+        // Gentle radar sweep
+        et.angle += et.sweepDir * 0.55 * (dtMs / 1000);
+        if (et.angle > et.baseAngle + et.sweepRad) {
+          et.angle = et.baseAngle + et.sweepRad;
+          et.sweepDir = -1;
+        } else if (et.angle < et.baseAngle - et.sweepRad) {
+          et.angle = et.baseAngle - et.sweepRad;
+          et.sweepDir = 1;
+        }
+      }
+    }
   }
 
   private updateUnits(dtMs: number): void {
@@ -1496,6 +1879,72 @@ export class BattleScene extends Phaser.Scene {
       if (unit.isPlayer || !player) continue;
 
       const stats = ROLE_STATS[unit.role];
+      const wireSlow = this.isInBarbedWire(unit.zone.x, unit.zone.y) ? 0.52 : 1;
+
+      // Enemy awareness & patrol/investigate loop (stealth & assault modes)
+      if (unit.team === 'enemy' && unit.awareness.state !== 'alert') {
+        const hasLos = losFn(unit.zone.x, unit.zone.y, player.zone.x, player.zone.y);
+        const nextAwareness = stepUnitAwareness(
+          unit.awareness,
+          unit.zone.x,
+          unit.zone.y,
+          unit.facing,
+          player.alive ? { x: player.zone.x, y: player.zone.y } : null,
+          hasLos,
+          dtMs,
+          DEFAULT_AWARENESS_CONFIG,
+        );
+        unit.awareness = nextAwareness;
+        if (nextAwareness.state === 'alert') {
+          this.alertCount += 1;
+          this.options.sound.playAlert();
+        }
+
+        if (unit.awareness.state === 'suspicious') {
+          const dx = unit.awareness.investigateX - unit.zone.x;
+          const dy = unit.awareness.investigateY - unit.zone.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 28) {
+            unit.facing = Math.atan2(dy, dx);
+            unit.body.setVelocity(
+              (dx / dist) * stats.speed * 0.6 * wireSlow,
+              (dy / dist) * stats.speed * 0.6 * wireSlow,
+            );
+          } else {
+            unit.body.setVelocity(0, 0);
+            unit.facing += Math.sin(this.time.now * 0.004 + unit.id) * 0.03;
+          }
+          continue;
+        }
+
+        if (unit.awareness.state === 'unaware') {
+          const pts = unit.awareness.patrolPoints;
+          if (pts.length > 0) {
+            const targetPt = pts[unit.awareness.patrolIndex % pts.length]!;
+            const dx = targetPt.x - unit.zone.x;
+            const dy = targetPt.y - unit.zone.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 18) {
+              unit.body.setVelocity(0, 0);
+              unit.awareness.patrolWaitMs += dtMs;
+              if (unit.awareness.patrolWaitMs >= 1600) {
+                unit.awareness.patrolWaitMs = 0;
+                unit.awareness.patrolIndex = (unit.awareness.patrolIndex + 1) % pts.length;
+              }
+            } else {
+              unit.facing = Math.atan2(dy, dx);
+              unit.body.setVelocity(
+                (dx / dist) * stats.speed * 0.45 * wireSlow,
+                (dy / dist) * stats.speed * 0.45 * wireSlow,
+              );
+            }
+          } else {
+            unit.body.setVelocity(0, 0);
+          }
+          continue;
+        }
+      }
+
       let decision = computeUnitDecision(
         {
           id: unit.id,
@@ -1538,7 +1987,10 @@ export class BattleScene extends Phaser.Scene {
       }
 
       unit.facing = decision.aimAngle;
-      unit.body.setVelocity(decision.moveX * stats.speed, decision.moveY * stats.speed);
+      unit.body.setVelocity(
+        decision.moveX * stats.speed * wireSlow,
+        decision.moveY * stats.speed * wireSlow,
+      );
 
       unit.fireCooldownMs -= dtMs;
       if (decision.shouldFire && unit.fireCooldownMs <= 0) {
@@ -1727,6 +2179,30 @@ export class BattleScene extends Phaser.Scene {
       }
 
       const speed = Math.hypot(p.vx, p.vy) || 1;
+      if (p.team === 'ally') {
+        let hitTurret = false;
+        for (const et of this.enemyTurrets) {
+          if (!et.alive) continue;
+          const thit = segmentCircleHit(prevX, prevY, p.x, p.y, et.x, et.y, 18 + p.radius);
+          if (!thit.hit) continue;
+          et.hp -= p.damage;
+          et.flashMs = 80;
+          this.spawnSparks(et.x, et.y, 0x62f2ff, 5, 160);
+          this.options.sound.playHit(true);
+          if (et.hp <= 0) {
+            et.alive = false;
+            this.kills += 1;
+            this.score += 180;
+            this.spawnSparks(et.x, et.y, 0xff9a33, 18, 250);
+          }
+          hitTurret = true;
+          break;
+        }
+        if (hitTurret) {
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      }
       for (const unit of this.units) {
         if (!unit.alive || unit.team === p.team || p.hitIds.has(unit.id)) continue;
         const hit = segmentCircleHit(
@@ -1863,6 +2339,14 @@ export class BattleScene extends Phaser.Scene {
           this.spawnSparks(record.entity.x, record.entity.y, 0x92f7ff, 12, 200);
         }
       }
+      for (const et of this.enemyTurrets) {
+        if (!et.alive) continue;
+        if (Math.hypot(et.x - x, et.y - y) <= spec.blastRadius) {
+          et.alive = false;
+          et.hp = 0;
+          this.spawnSparks(et.x, et.y, 0x62f2ff, 16, 230);
+        }
+      }
       for (const unit of this.units) {
         if (!unit.alive || unit.team !== 'enemy') continue;
         const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
@@ -1919,6 +2403,7 @@ export class BattleScene extends Phaser.Scene {
     fromPlayerOrAlly: boolean,
   ): void {
     this.options.sound.playExplosion(radius / 120);
+    this.emitNoise(x, y, 720, 0xff8a30);
     this.cameras.main.shake(180, Math.min(0.018, (radius / 120) * 0.011));
 
     this.decalGfx.fillStyle(0x161411, 0.55);
@@ -2045,8 +2530,31 @@ export class BattleScene extends Phaser.Scene {
     fromPlayerOrAlly: boolean,
   ): void {
     if (!unit.alive || damage <= 0) return;
-    unit.hp -= damage;
+
+    let finalDamage = damage;
+    let isAmbush = false;
+    if (unit.team === 'enemy' && fromPlayerOrAlly) {
+      const stealth = computeStealthDamage(damage, unit.awareness.state);
+      finalDamage = stealth.damage;
+      isAmbush = stealth.isAmbush;
+      if (unit.awareness.state !== 'alert') {
+        unit.awareness = {
+          ...unit.awareness,
+          state: 'alert',
+          suspicion: 1,
+          investigateX: this.playerUnit?.zone.x ?? unit.zone.x,
+          investigateY: this.playerUnit?.zone.y ?? unit.zone.y,
+          investigateTimerMs: 6500,
+        };
+      }
+    }
+
+    unit.hp -= finalDamage;
     unit.hitFlashMs = 95;
+    if (isAmbush) {
+      this.options.sound.playAmbush();
+      this.spawnSparks(unit.zone.x, unit.zone.y, 0xffe885, 8, 220);
+    }
 
     if (kbX !== 0 || kbY !== 0) {
       unit.zone.x = Phaser.Math.Clamp(
@@ -2081,7 +2589,13 @@ export class BattleScene extends Phaser.Scene {
 
       if (unit.team === 'enemy') {
         this.kills += 1;
-        this.score += unit.role === 'heavy' ? 300 : unit.role === 'sniper' ? 160 : 120;
+        this.score += unit.hvt
+          ? 500
+          : unit.role === 'heavy'
+            ? 300
+            : unit.role === 'sniper'
+              ? 160
+              : 120;
         if (this.startConfig.mode === 'defense') {
           this.economy = {
             ...this.economy,
@@ -2096,6 +2610,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private updateModeState(dtMs: number): void {
+    if (this.startConfig.mode === 'stealth') {
+      const hvtLeft = this.countAliveHvts();
+      if (hvtLeft === 0) {
+        if (this.alertCount === 0) this.score += 600; // Ghost bonus!
+        this.finishBattle(true);
+      }
+      return;
+    }
+
     if (this.dominationState) {
       const occupancy = this.dominationState.points.map((pt) => {
         let allies = 0;
@@ -2286,6 +2809,16 @@ export class BattleScene extends Phaser.Scene {
       s.y += s.vy * dtSec;
       s.angle += s.spin * dtSec;
     }
+    for (let i = this.noiseRings.length - 1; i >= 0; i -= 1) {
+      const r = this.noiseRings[i]!;
+      r.lifeMs -= dtMs;
+      if (r.lifeMs <= 0) this.noiseRings.splice(i, 1);
+    }
+    for (let i = this.meleeSlashes.length - 1; i >= 0; i -= 1) {
+      const m = this.meleeSlashes[i]!;
+      m.lifeMs -= dtMs;
+      if (m.lifeMs <= 0) this.meleeSlashes.splice(i, 1);
+    }
   }
 
   private spawnSparks(x: number, y: number, color: number, count: number, maxSpeed: number): void {
@@ -2464,6 +2997,24 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(p.color, alpha);
       g.fillCircle(p.x, p.y, p.size * (0.4 + 0.6 * alpha));
     }
+
+    // Gunfire / explosion sound rings
+    for (const r of this.noiseRings) {
+      const progress = 1 - r.lifeMs / r.maxLifeMs;
+      const curR = 14 + progress * r.maxRadius;
+      const alpha = Math.max(0, (1 - progress) * 0.55);
+      g.lineStyle(2, r.color, alpha);
+      g.strokeCircle(r.x, r.y, curR);
+    }
+
+    // Silent melee slash arc
+    for (const m of this.meleeSlashes) {
+      const alpha = Math.max(0, m.lifeMs / m.maxLifeMs);
+      g.lineStyle(4.5 * alpha, 0xf2fff4, 0.95 * alpha);
+      g.beginPath();
+      g.arc(m.x, m.y, 34, m.angle - 1.05, m.angle + 1.05);
+      g.strokePath();
+    }
   }
 
   private renderCrosshair(): void {
@@ -2574,12 +3125,27 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0x62f2ff, 1);
       g.fillCircle(mx + t.x * sx, my + t.y * sy, 3);
     }
+    for (const et of this.enemyTurrets) {
+      if (!et.alive) continue;
+      g.fillStyle(0xff4a3a, 1);
+      g.fillRect(mx + et.x * sx - 2.5, my + et.y * sy - 2.5, 5, 5);
+    }
 
     for (const u of this.units) {
       if (!u.alive) continue;
       if (u.isPlayer) {
         g.fillStyle(0xffdf91, 1);
         g.fillCircle(mx + u.zone.x * sx, my + u.zone.y * sy, 3.6);
+      } else if (u.hvt) {
+        g.fillStyle(0xffd24d, 1);
+        g.fillTriangle(
+          mx + u.zone.x * sx,
+          my + u.zone.y * sy - 4.5,
+          mx + u.zone.x * sx - 3.8,
+          my + u.zone.y * sy + 3.2,
+          mx + u.zone.x * sx + 3.8,
+          my + u.zone.y * sy + 3.2,
+        );
       } else {
         g.fillStyle(u.team === 'ally' ? 0x72df96 : 0xff5a4a, 0.95);
         g.fillCircle(mx + u.zone.x * sx, my + u.zone.y * sy, 2.5);
@@ -2594,6 +3160,24 @@ export class BattleScene extends Phaser.Scene {
       Math.min(MINIMAP_WIDTH, view.width * sx),
       Math.min(MINIMAP_HEIGHT, view.height * sy),
     );
+  }
+
+  private countAliveHvts(): number {
+    let total = 0;
+    for (const unit of this.units) {
+      if (unit.alive && unit.team === 'enemy' && unit.hvt) total += 1;
+    }
+    return total;
+  }
+
+  private getHighestAlertState(): AlertState {
+    let highest: AlertState = 'unaware';
+    for (const unit of this.units) {
+      if (!unit.alive || unit.team !== 'enemy') continue;
+      if (unit.awareness.state === 'alert') return 'alert';
+      if (unit.awareness.state === 'suspicious') highest = 'suspicious';
+    }
+    return highest;
   }
 
   private countAlive(team: 'ally' | 'enemy'): number {
@@ -2715,6 +3299,12 @@ export class BattleScene extends Phaser.Scene {
             })),
           }
         : null,
+      hvtRemaining: this.countAliveHvts(),
+      hvtTotal: this.hvtTotal,
+      stealthAlert: this.getHighestAlertState(),
+      meleeReady: this.meleeCooldownMs <= 0,
+      meleeInRange: Boolean(this.findClosestMeleeTarget()),
+      isFixedLoadout: this.startConfig.mode === 'stealth',
     };
   }
 }

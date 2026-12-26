@@ -540,5 +540,14 @@ function drawTopDownWeapon(
       );
       break;
     }
+    case 'silenced_pistol':
+      rect(6, -1.6, 13, 1.6, steel);
+      rect(13, -1.4, 23, 1.4, 0x222624); // suppressor can
+      break;
+    case 'silenced_smg':
+      rect(0, -1.9, 13, 1.9, steel);
+      rect(13, -1.6, 26, 1.6, 0x222624); // integral suppressor
+      rect(7, -3.8, 10.5, -1.8, gunmetal);
+      break;
   }
 }

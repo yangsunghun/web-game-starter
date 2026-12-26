@@ -1,4 +1,4 @@
-export type CoverKind = 'sandbag' | 'crate' | 'barrel' | 'wall' | 'energy_barrier';
+export type CoverKind = 'sandbag' | 'crate' | 'barrel' | 'wall' | 'energy_barrier' | 'wire' | 'car';
 
 export type CoverStats = {
   maxHp: number;
@@ -6,6 +6,7 @@ export type CoverStats = {
   blocksMovement: boolean;
   blocksBullets: boolean;
   blocksFlame: boolean;
+  slowsMovement?: boolean;
   explosive: boolean;
   blastRadius: number;
   blastDamage: number;
@@ -69,6 +70,27 @@ export const COVER_STATS: Record<CoverKind, CoverStats> = {
     regenDelayMs: 3500,
     regenPerSec: 26,
     empVulnerable: true,
+  },
+  wire: {
+    maxHp: 55,
+    destructible: true,
+    blocksMovement: false,
+    blocksBullets: false,
+    blocksFlame: false,
+    slowsMovement: true,
+    explosive: false,
+    blastRadius: 0,
+    blastDamage: 0,
+  },
+  car: {
+    maxHp: 110,
+    destructible: true,
+    blocksMovement: true,
+    blocksBullets: true,
+    blocksFlame: true,
+    explosive: true,
+    blastRadius: 165,
+    blastDamage: 140,
   },
 };
 

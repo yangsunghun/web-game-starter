@@ -116,6 +116,7 @@
           <div class="battle-tags">
             <span id="mode-badge" class="tag mode">ASSAULT</span>
             <span id="era-badge" class="tag era">WWII</span>
+            <span id="stealth-status" class="tag stealth" hidden>GHOST</span>
           </div>
           <p id="objective-status" class="objective-line"></p>
         </div>
@@ -192,12 +193,19 @@
             </div>
 
             <div class="tactical-bar">
-              <button type="button" id="grenade-btn" class="btn secondary grenade-btn">
-                <span id="throwable-icon" class="throwable-icon"></span>
-                <span id="throwable-label">세열 수류탄</span>
-                <kbd>G</kbd>
-                <strong id="grenade-count" class="count-pip">4</strong>
-              </button>
+              <div class="tactical-actions">
+                <button type="button" id="melee-btn" class="btn secondary melee-btn">
+                  <span data-hud-icon="melee"></span>
+                  <span>암살</span>
+                  <kbd>F</kbd>
+                </button>
+                <button type="button" id="grenade-btn" class="btn secondary grenade-btn">
+                  <span id="throwable-icon" class="throwable-icon"></span>
+                  <span id="throwable-label">세열 수류탄</span>
+                  <kbd>G</kbd>
+                  <strong id="grenade-count" class="count-pip">4</strong>
+                </button>
+              </div>
               <div class="order-group" role="group" aria-label="아군 분대 명령">
                 <button type="button" class="order-btn active" data-order="follow">
                   <span class="order-icon" data-order-icon="follow"></span>
@@ -291,6 +299,7 @@
             <span><kbd>R</kbd> 장전</span>
             <span><kbd>1-4</kbd> 교체</span>
             <span><kbd>G</kbd> 투척</span>
+            <span><kbd>F</kbd> 암살</span>
             <span><kbd>Z/X/C</kbd> 명령</span>
             <span><kbd>P</kbd> 정지</span>
           </div>
