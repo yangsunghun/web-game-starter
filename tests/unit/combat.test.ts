@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeExplosionFalloff,
+  findChainTargets,
   segmentCircleHit,
   segmentIntersectsRect,
+  steerHomingAngle,
   stepBurn,
 } from '../../src/core/combat/damage';
 
@@ -60,5 +62,28 @@ describe('segmentIntersectsRect', () => {
   it('사각형을 비켜가면 false를 반환한다', () => {
     expect(segmentIntersectsRect(0, 50, 200, 50, rect)).toBe(false);
     expect(segmentIntersectsRect(150, 0, 150, 200, rect)).toBe(false);
+  });
+});
+
+describe('findChainTargets', () => {
+  it('가장 가까운 미방문 적 순서대로 사거리 내 최대 횟수까지 연쇄한다', () => {
+    const candidates = [
+      { id: 1, x: 0, y: 0 },
+      { id: 2, x: 100, y: 0 },
+      { id: 3, x: 210, y: 0 },
+      { id: 4, x: 500, y: 0 }, // out of range
+    ];
+    const chained = findChainTargets(1, 0, 0, candidates, 3, 150);
+    expect(chained.map((t) => t.id)).toEqual([2, 3]);
+  });
+});
+
+describe('steerHomingAngle', () => {
+  it('최단 각도 방향으로 회전 폭 이내로 유도 조향한다', () => {
+    const turned = steerHomingAngle(0, 0, 0, 0, 100, 0.25);
+    expect(turned).toBeCloseTo(0.25);
+
+    const wrapped = steerHomingAngle(-Math.PI + 0.1, 0, 0, -100, 10, 0.5);
+    expect(wrapped).toBeLessThan(-Math.PI / 2);
   });
 });

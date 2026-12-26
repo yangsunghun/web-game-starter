@@ -1,4 +1,4 @@
-export type CoverKind = 'sandbag' | 'crate' | 'barrel' | 'wall';
+export type CoverKind = 'sandbag' | 'crate' | 'barrel' | 'wall' | 'energy_barrier';
 
 export type CoverStats = {
   maxHp: number;
@@ -9,6 +9,10 @@ export type CoverStats = {
   explosive: boolean;
   blastRadius: number;
   blastDamage: number;
+  regenerates?: boolean;
+  regenDelayMs?: number;
+  regenPerSec?: number;
+  empVulnerable?: boolean;
 };
 
 export const COVER_STATS: Record<CoverKind, CoverStats> = {
@@ -52,6 +56,20 @@ export const COVER_STATS: Record<CoverKind, CoverStats> = {
     blastRadius: 0,
     blastDamage: 0,
   },
+  energy_barrier: {
+    maxHp: 130,
+    destructible: true,
+    blocksMovement: true,
+    blocksBullets: true,
+    blocksFlame: true,
+    explosive: false,
+    blastRadius: 0,
+    blastDamage: 0,
+    regenerates: true,
+    regenDelayMs: 3500,
+    regenPerSec: 26,
+    empVulnerable: true,
+  },
 };
 
 export type CoverPlacementInput = {
@@ -71,6 +89,7 @@ export type CoverEntity = {
   height: number;
   hp: number;
   maxHp: number;
+  timeSinceDamagedMs: number;
   destroyed: boolean;
   exploded: boolean;
   stats: CoverStats;
@@ -87,6 +106,7 @@ export function createCoverEntity(id: number, placement: CoverPlacementInput): C
     height: placement.height,
     hp: stats.maxHp,
     maxHp: stats.maxHp,
+    timeSinceDamagedMs: 0,
     destroyed: false,
     exploded: false,
     stats,
@@ -116,6 +136,7 @@ export function damageCover(
 
   const appliedDamage = rawDamage * multiplier;
   cover.hp = Math.max(0, cover.hp - appliedDamage);
+  cover.timeSinceDamagedMs = 0;
   const damageRatio = Math.min(1, 1 - cover.hp / cover.maxHp);
 
   if (cover.hp <= 0) {
@@ -136,4 +157,24 @@ export function damageCover(
     damageRatio,
     appliedDamage,
   };
+}
+
+export function stepCoverRegen(cover: CoverEntity, dtMs: number): boolean {
+  if (cover.destroyed || !cover.stats.regenerates || cover.hp >= cover.maxHp || dtMs <= 0) {
+    return false;
+  }
+  cover.timeSinceDamagedMs += dtMs;
+  const delay = cover.stats.regenDelayMs ?? 3000;
+  if (cover.timeSinceDamagedMs < delay) return false;
+  const prevHp = cover.hp;
+  const rate = cover.stats.regenPerSec ?? 20;
+  cover.hp = Math.min(cover.maxHp, cover.hp + (rate * dtMs) / 1000);
+  return cover.hp > prevHp;
+}
+
+export function applyEmpToCover(cover: CoverEntity): boolean {
+  if (cover.destroyed || !cover.stats.empVulnerable) return false;
+  cover.hp = 0;
+  cover.destroyed = true;
+  return true;
 }

@@ -1,8 +1,23 @@
 export type EraId = 'ww2' | 'modern' | 'future';
 export type WeaponId =
-  'rifle' | 'smg' | 'mg42' | 'shotgun' | 'sniper' | 'flamethrower' | 'bazooka' | 'railgun';
+  | 'rifle'
+  | 'smg'
+  | 'mg42'
+  | 'shotgun'
+  | 'sniper'
+  | 'flamethrower'
+  | 'bazooka'
+  | 'assault_rifle'
+  | 'dmr'
+  | 'grenade_launcher'
+  | 'plasma_rifle'
+  | 'arc_cannon'
+  | 'smart_launcher'
+  | 'railgun';
+export type ThrowableId = 'frag' | 'flashbang' | 'emp';
 export type FireMode = 'semi' | 'auto' | 'stream' | 'charge';
-export type ProjectileKind = 'bullet' | 'pellet' | 'flame' | 'rocket' | 'rail';
+export type ProjectileKind =
+  'bullet' | 'pellet' | 'flame' | 'rocket' | 'rail' | 'arc_grenade' | 'arc' | 'homing';
 
 export type WeaponSpec = {
   id: WeaponId;
@@ -39,6 +54,11 @@ export type WeaponSpec = {
   maxHeat?: number;
   coolRatePerSec?: number;
   overheatLockMs?: number;
+  heatBonusThreshold?: number;
+  heatBonusMultiplier?: number;
+  chainCount?: number;
+  chainRange?: number;
+  homingTurnRate?: number;
   knockback: number;
   recoilKick: number;
   color: number;
@@ -282,7 +302,283 @@ export const WEAPONS: readonly WeaponSpec[] = [
     color: 0xfff0a8,
     barrelLength: 31,
   },
+  {
+    id: 'assault_rifle',
+    slot: 9,
+    name: '돌격소총 M4A1',
+    shortName: '돌격소총',
+    era: 'modern',
+    category: 'AR',
+    description: '연사력과 정확도의 균형이 뛰어난 현대전 주력 소총.',
+    fireMode: 'auto',
+    projectileKind: 'bullet',
+    damage: 24,
+    fireIntervalMs: 115,
+    magSize: 30,
+    reloadMs: 1300,
+    projectileSpeed: 860,
+    range: 720,
+    spreadDeg: 2.2,
+    bloomPerShotDeg: 0.65,
+    maxBloomDeg: 6.5,
+    bloomDecayPerSec: 10,
+    pellets: 1,
+    pierceCount: 0,
+    coverDamageMultiplier: 1.0,
+    knockback: 45,
+    recoilKick: 2.4,
+    color: 0xffd782,
+    barrelLength: 24,
+  },
+  {
+    id: 'dmr',
+    slot: 10,
+    name: '지정사수소총 Mk14',
+    shortName: 'DMR',
+    era: 'modern',
+    category: '저격',
+    description: '빠른 반자동 정밀 사격과 1명 관통 능력을 갖춘 전술 소총.',
+    fireMode: 'semi',
+    projectileKind: 'bullet',
+    damage: 64,
+    fireIntervalMs: 260,
+    magSize: 12,
+    reloadMs: 1500,
+    projectileSpeed: 1120,
+    range: 980,
+    spreadDeg: 0.9,
+    bloomPerShotDeg: 0.85,
+    maxBloomDeg: 3.5,
+    bloomDecayPerSec: 7.5,
+    pellets: 1,
+    pierceCount: 1,
+    coverDamageMultiplier: 1.2,
+    knockback: 92,
+    recoilKick: 4.0,
+    color: 0xfbe5a2,
+    barrelLength: 29,
+  },
+  {
+    id: 'grenade_launcher',
+    slot: 11,
+    name: '유탄발사기 MGL',
+    shortName: '유탄기',
+    era: 'modern',
+    category: '폭발',
+    description: '포물선 곡사 유탄으로 엄폐물 뒤의 적을 직접 타격합니다.',
+    fireMode: 'semi',
+    projectileKind: 'arc_grenade',
+    damage: 88,
+    fireIntervalMs: 640,
+    magSize: 6,
+    reloadMs: 2100,
+    projectileSpeed: 450,
+    range: 560,
+    spreadDeg: 2.2,
+    bloomPerShotDeg: 0.6,
+    maxBloomDeg: 4,
+    bloomDecayPerSec: 6,
+    pellets: 1,
+    pierceCount: 0,
+    coverDamageMultiplier: 2.6,
+    ignoresCover: true,
+    blastRadius: 108,
+    knockback: 220,
+    recoilKick: 7.2,
+    color: 0xffa452,
+    barrelLength: 25,
+  },
+  {
+    id: 'plasma_rifle',
+    slot: 12,
+    name: '플라즈마 라이플',
+    shortName: '플라즈마',
+    era: 'future',
+    category: 'AR/SF',
+    description: '탄창 대신 열기를 관리하며 고열(55%+)에서 1.35배 과열 피해를 줍니다.',
+    fireMode: 'auto',
+    projectileKind: 'bullet',
+    damage: 22,
+    fireIntervalMs: 105,
+    magSize: 999,
+    reloadMs: 0,
+    projectileSpeed: 780,
+    range: 680,
+    spreadDeg: 2.6,
+    bloomPerShotDeg: 0.4,
+    maxBloomDeg: 4.8,
+    bloomDecayPerSec: 9,
+    pellets: 1,
+    pierceCount: 0,
+    coverDamageMultiplier: 1.25,
+    useHeat: true,
+    heatPerShot: 10,
+    maxHeat: 100,
+    coolRatePerSec: 26,
+    overheatLockMs: 1800,
+    heatBonusThreshold: 0.55,
+    heatBonusMultiplier: 1.35,
+    knockback: 42,
+    recoilKick: 2.0,
+    color: 0x62f2ff,
+    barrelLength: 25,
+  },
+  {
+    id: 'arc_cannon',
+    slot: 13,
+    name: '체인 아크 건',
+    shortName: '아크건',
+    era: 'future',
+    category: '특수/SF',
+    description: '주변 적 최대 3명에게 연쇄 전격을 튀기는 근미래 에너지 무기.',
+    fireMode: 'semi',
+    projectileKind: 'arc',
+    damage: 42,
+    fireIntervalMs: 440,
+    magSize: 999,
+    reloadMs: 0,
+    projectileSpeed: 0,
+    range: 540,
+    spreadDeg: 0,
+    bloomPerShotDeg: 0,
+    maxBloomDeg: 0,
+    bloomDecayPerSec: 0,
+    pellets: 1,
+    pierceCount: 0,
+    coverDamageMultiplier: 1.0,
+    useHeat: true,
+    heatPerShot: 18,
+    maxHeat: 100,
+    coolRatePerSec: 26,
+    overheatLockMs: 1800,
+    chainCount: 3,
+    chainRange: 175,
+    knockback: 60,
+    recoilKick: 3.4,
+    color: 0x92f7ff,
+    barrelLength: 24,
+  },
+  {
+    id: 'smart_launcher',
+    slot: 14,
+    name: '스마트 유도 런처',
+    shortName: '유도탄',
+    era: 'future',
+    category: '폭발/SF',
+    description: '가장 가까운 적을 추적하는 소형 유도 미사일 3발을 일제 발사합니다.',
+    fireMode: 'semi',
+    projectileKind: 'homing',
+    damage: 38,
+    fireIntervalMs: 920,
+    magSize: 4,
+    reloadMs: 1950,
+    projectileSpeed: 380,
+    range: 780,
+    spreadDeg: 26,
+    bloomPerShotDeg: 0,
+    maxBloomDeg: 0,
+    bloomDecayPerSec: 0,
+    pellets: 3,
+    pierceCount: 0,
+    coverDamageMultiplier: 1.8,
+    blastRadius: 62,
+    homingTurnRate: 4.8,
+    knockback: 110,
+    recoilKick: 5.5,
+    color: 0xff7ef5,
+    barrelLength: 27,
+  },
 ];
+
+export type ThrowableSpec = {
+  id: ThrowableId;
+  name: string;
+  shortName: string;
+  era: EraId;
+  description: string;
+  startCount: number;
+  maxCount: number;
+  fuseMs: number;
+  throwSpeed: number;
+  drag: number;
+  blastRadius: number;
+  maxDamage: number;
+  coverDamageMultiplier: number;
+  knockback: number;
+  cooldownMs: number;
+  stunMs: number;
+  emp: boolean;
+  color: number;
+};
+
+export const THROWABLES: readonly ThrowableSpec[] = [
+  {
+    id: 'frag',
+    name: '세열 수류탄',
+    shortName: '수류탄',
+    era: 'ww2',
+    description: '엄폐물 뒤 적과 드럼통을 폭파하는 표준 세열 수류탄.',
+    startCount: 4,
+    maxCount: 6,
+    fuseMs: 1100,
+    throwSpeed: 430,
+    drag: 2.3,
+    blastRadius: 125,
+    maxDamage: 115,
+    coverDamageMultiplier: 2.8,
+    knockback: 280,
+    cooldownMs: 550,
+    stunMs: 0,
+    emp: false,
+    color: 0xff7b29,
+  },
+  {
+    id: 'flashbang',
+    name: '섬광탄',
+    shortName: '섬광탄',
+    era: 'modern',
+    description: '넓은 범위의 적을 3초간 기절시켜 안전하게 돌파합니다.',
+    startCount: 4,
+    maxCount: 6,
+    fuseMs: 850,
+    throwSpeed: 460,
+    drag: 2.2,
+    blastRadius: 195,
+    maxDamage: 18,
+    coverDamageMultiplier: 0.2,
+    knockback: 90,
+    cooldownMs: 520,
+    stunMs: 3000,
+    emp: false,
+    color: 0xfff8b8,
+  },
+  {
+    id: 'emp',
+    name: 'EMP 수류탄',
+    shortName: 'EMP',
+    era: 'future',
+    description: '에너지 배리어를 즉시 해제하고 적을 2.4초간 마비시킵니다.',
+    startCount: 4,
+    maxCount: 6,
+    fuseMs: 900,
+    throwSpeed: 450,
+    drag: 2.2,
+    blastRadius: 215,
+    maxDamage: 45,
+    coverDamageMultiplier: 1.0,
+    knockback: 110,
+    cooldownMs: 540,
+    stunMs: 2400,
+    emp: true,
+    color: 0x62f2ff,
+  },
+];
+
+export function getThrowableById(id: ThrowableId): ThrowableSpec {
+  const found = THROWABLES.find((t) => t.id === id);
+  if (!found) throw new Error(`알 수 없는 투척 무기 ID: ${id}`);
+  return found;
+}
 
 export const GRENADE_SPEC = {
   startCount: 4,

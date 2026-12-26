@@ -99,4 +99,18 @@ describe('WeaponController', () => {
     expect(sniperShot?.weapon.id).toBe('sniper');
     expect(sniperShot?.weapon.pierceCount).toBe(3);
   });
+
+  it('플라즈마 라이플은 고열 구간에서 오버클럭(1.35배) 보너스를 발동한다', () => {
+    const ctrl = new WeaponController([getWeaponById('plasma_rifle')], () => 0.5);
+    let overclockTriggered = false;
+    for (let i = 0; i < 12; i += 1) {
+      const shot = ctrl.step(110, 0, hold);
+      if (shot?.overclocked) {
+        overclockTriggered = true;
+        expect(shot.damageMultiplier).toBeCloseTo(1.35);
+        break;
+      }
+    }
+    expect(overclockTriggered).toBe(true);
+  });
 });

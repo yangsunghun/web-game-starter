@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createCoverEntity, damageCover } from '../../src/core/cover/cover-system';
+import {
+  applyEmpToCover,
+  createCoverEntity,
+  damageCover,
+  stepCoverRegen,
+} from '../../src/core/cover/cover-system';
 
 describe('cover-system', () => {
   it('파괴 가능한 엄폐물은 배율을 적용해 HP가 감소하고 0에서 파괴된다', () => {
@@ -33,5 +38,30 @@ describe('cover-system', () => {
     const afterRes = damageCover(barrel, 60, 1);
     expect(afterRes.triggeredExplosion).toBe(false);
     expect(afterRes.appliedDamage).toBe(0);
+  });
+
+  it('에너지 배리어는 대기 시간 후 재생되고 EMP에 즉시 파괴된다', () => {
+    const barrier = createCoverEntity(4, {
+      kind: 'energy_barrier',
+      x: 200,
+      y: 200,
+      width: 30,
+      height: 80,
+    });
+    damageCover(barrier, 60, 1);
+    expect(barrier.hp).toBe(70);
+
+    // Still inside regen delay
+    expect(stepCoverRegen(barrier, 2000)).toBe(false);
+    expect(barrier.hp).toBe(70);
+
+    // After delay passes, starts regenerating
+    expect(stepCoverRegen(barrier, 2000)).toBe(true);
+    expect(barrier.hp).toBeGreaterThan(70);
+
+    // EMP disables immediately
+    expect(applyEmpToCover(barrier)).toBe(true);
+    expect(barrier.destroyed).toBe(true);
+    expect(applyEmpToCover(barrier)).toBe(false);
   });
 });

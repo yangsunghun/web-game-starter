@@ -6,9 +6,18 @@
     <meta name="theme-color" content="#141812" />
     <meta
       name="description"
-      content="Endless War 스타일의 탑다운 분대 전투 — 전선 돌파 & 웨이브 디펜스 웹게임"
+      content="Endless War 스타일의 탑다운 분대 전투 — 2차대전·현대전·근미래 웹게임"
     />
-    <title>Endless War — 전선 돌파 & 디펜스</title>
+    <title>Endless War — 전선 돌파 · 디펜스 · 점령전</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #141812;
+        color: #e9e7d7;
+      }
+    </style>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <main class="shell" id="shell" data-state="briefing">
@@ -40,7 +49,7 @@
       <section id="briefing" class="briefing" aria-labelledby="briefing-title">
         <div class="briefing-hero">
           <h1 id="briefing-title">출격 브리핑</h1>
-          <p>작전 모드와 4개의 무기를 조합해 전선에 투입하세요.</p>
+          <p>작전 모드, 전장 시대, 투척 무기, 4슬롯 무기를 자유롭게 조합해 출격하세요.</p>
         </div>
 
         <div class="briefing-block">
@@ -48,9 +57,25 @@
           <div id="mode-grid" class="mode-grid" role="group" aria-label="작전 모드 선택"></div>
         </div>
 
+        <div class="briefing-split">
+          <div class="briefing-block">
+            <h2>2. 전장 시대 테마</h2>
+            <div id="era-grid" class="choice-grid" role="group" aria-label="전장 시대 선택"></div>
+          </div>
+          <div class="briefing-block">
+            <h2>3. 투척 무기 <kbd>G</kbd></h2>
+            <div
+              id="throwable-grid"
+              class="choice-grid"
+              role="group"
+              aria-label="투척 무기 선택"
+            ></div>
+          </div>
+        </div>
+
         <div class="briefing-block">
           <div class="briefing-row">
-            <h2>2. 무기 로드아웃 (4슬롯)</h2>
+            <h2>4. 무기 로드아웃 (4슬롯 · 총 14종)</h2>
             <div id="preset-bar" class="preset-bar" role="group" aria-label="로드아웃 프리셋"></div>
           </div>
 
@@ -59,6 +84,13 @@
             class="loadout-preview"
             aria-label="선택된 무기 슬롯"
           ></div>
+
+          <div class="filter-bar" role="tablist" aria-label="무기 시대 필터">
+            <button type="button" class="filter-tab active" data-armory-filter="all">전체</button>
+            <button type="button" class="filter-tab" data-armory-filter="ww2">WWII</button>
+            <button type="button" class="filter-tab" data-armory-filter="modern">현대전</button>
+            <button type="button" class="filter-tab" data-armory-filter="future">근미래 SF</button>
+          </div>
 
           <div id="armory-grid" class="armory-grid" role="group" aria-label="무기고"></div>
         </div>
@@ -76,8 +108,23 @@
           <div class="intro-row">
             <h1 id="battle-title">Endless War — 전선 돌파</h1>
             <span id="mode-badge" class="mode-badge">ASSAULT</span>
+            <span id="era-badge" class="era-badge">WWII</span>
           </div>
           <p id="objective-status">적 2웨이브를 격파하고 동쪽 지휘 거점을 점령하세요.</p>
+        </div>
+
+        <div id="domination-bar" class="domination-bar" aria-label="거점 점령 현황" hidden>
+          <div class="dom-side ally">
+            <span>아군</span>
+            <strong id="dom-ally-score">0</strong>
+            <div class="dom-track"><div id="dom-ally-fill" class="dom-fill"></div></div>
+          </div>
+          <div id="dom-points" class="dom-points"></div>
+          <div class="dom-side enemy">
+            <div class="dom-track"><div id="dom-enemy-fill" class="dom-fill"></div></div>
+            <strong id="dom-enemy-score">0</strong>
+            <span>적군</span>
+          </div>
         </div>
 
         <div class="board">
@@ -127,7 +174,8 @@
 
             <div class="tactical-bar">
               <button type="button" id="grenade-btn" class="button secondary">
-                수류탄 <kbd>G</kbd> <strong id="grenade-count">4</strong>
+                <span id="throwable-label">세열 수류탄</span> <kbd>G</kbd>
+                <strong id="grenade-count">4</strong>
               </button>
               <div class="order-group" role="group" aria-label="아군 분대 명령">
                 <button type="button" class="order-btn active" data-order="follow">
@@ -207,7 +255,7 @@
           <div class="instructions">
             <h2>조작</h2>
             <p><kbd>WASD</kbd> / 방향키 이동 · 마우스 조준</p>
-            <p>좌클릭 발사 · 우클릭 / <kbd>G</kbd> 수류탄</p>
+            <p>좌클릭 발사 · 우클릭 / <kbd>G</kbd> 투척 무기</p>
             <p><kbd>1</kbd>~<kbd>4</kbd> / 휠 무기 교체 · <kbd>R</kbd> 재장전</p>
             <p><kbd>Z</kbd> 따라와 · <kbd>X</kbd> 돌격 · <kbd>C</kbd> 위치 사수</p>
             <p><kbd>P</kbd> / <kbd>Esc</kbd> 일시정지</p>

@@ -35,6 +35,14 @@ export type TurretPad = {
   y: number;
 };
 
+export type DominationPointConfig = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  radius: number;
+};
+
 export type BattlefieldConfig = {
   mode: GameModeId;
   width: number;
@@ -46,6 +54,7 @@ export type BattlefieldConfig = {
   captureZone?: CaptureZoneConfig;
   hq?: HqConfig;
   turretPads?: readonly TurretPad[];
+  dominationPoints?: readonly DominationPointConfig[];
 };
 
 export const ASSAULT_MAP: BattlefieldConfig = {
@@ -213,6 +222,65 @@ export const DEFENSE_MAP: BattlefieldConfig = {
   ],
 };
 
+export const DOMINATION_MAP: BattlefieldConfig = {
+  mode: 'domination',
+  width: 1800,
+  height: 1040,
+  playerSpawn: { x: 180, y: 520, hp: 150, speed: 210 },
+  allies: [
+    { role: 'rifleman', x: 170, y: 390 },
+    { role: 'rifleman', x: 170, y: 650 },
+    { role: 'assault', x: 255, y: 520 },
+  ],
+  dominationPoints: [
+    { id: 'A', label: 'A', x: 900, y: 220, radius: 84 },
+    { id: 'B', label: 'B', x: 900, y: 520, radius: 92 },
+    { id: 'C', label: 'C', x: 900, y: 820, radius: 84 },
+  ],
+  covers: [
+    { kind: 'wall', x: 560, y: 350, width: 44, height: 120 },
+    { kind: 'wall', x: 560, y: 690, width: 44, height: 120 },
+    { kind: 'wall', x: 1240, y: 350, width: 44, height: 120 },
+    { kind: 'wall', x: 1240, y: 690, width: 44, height: 120 },
+
+    { kind: 'sandbag', x: 420, y: 220, width: 28, height: 96 },
+    { kind: 'sandbag', x: 420, y: 520, width: 28, height: 96 },
+    { kind: 'sandbag', x: 420, y: 820, width: 28, height: 96 },
+
+    { kind: 'sandbag', x: 750, y: 220, width: 28, height: 84 },
+    { kind: 'sandbag', x: 1050, y: 220, width: 28, height: 84 },
+    { kind: 'sandbag', x: 740, y: 520, width: 28, height: 96 },
+    { kind: 'sandbag', x: 1060, y: 520, width: 28, height: 96 },
+    { kind: 'sandbag', x: 750, y: 820, width: 28, height: 84 },
+    { kind: 'sandbag', x: 1050, y: 820, width: 28, height: 84 },
+
+    { kind: 'sandbag', x: 1380, y: 220, width: 28, height: 96 },
+    { kind: 'sandbag', x: 1380, y: 520, width: 28, height: 96 },
+    { kind: 'sandbag', x: 1380, y: 820, width: 28, height: 96 },
+
+    { kind: 'crate', x: 660, y: 390, width: 44, height: 44 },
+    { kind: 'crate', x: 1140, y: 390, width: 44, height: 44 },
+    { kind: 'crate', x: 660, y: 650, width: 44, height: 44 },
+    { kind: 'crate', x: 1140, y: 650, width: 44, height: 44 },
+
+    { kind: 'barrel', x: 825, y: 280, width: 32, height: 32 },
+    { kind: 'barrel', x: 975, y: 460, width: 32, height: 32 },
+    { kind: 'barrel', x: 825, y: 580, width: 32, height: 32 },
+    { kind: 'barrel', x: 975, y: 760, width: 32, height: 32 },
+  ],
+  waves: [
+    [
+      { role: 'assault', x: 1560, y: 220 },
+      { role: 'assault', x: 1560, y: 520 },
+      { role: 'assault', x: 1560, y: 820 },
+      { role: 'rifleman', x: 1460, y: 360 },
+      { role: 'sniper', x: 1620, y: 660 },
+    ],
+  ],
+};
+
 export function getMapForMode(mode: GameModeId): BattlefieldConfig {
-  return mode === 'defense' ? DEFENSE_MAP : ASSAULT_MAP;
+  if (mode === 'defense') return DEFENSE_MAP;
+  if (mode === 'domination') return DOMINATION_MAP;
+  return ASSAULT_MAP;
 }

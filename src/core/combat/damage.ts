@@ -123,3 +123,60 @@ export function segmentIntersectsRect(
 
   return tMax >= tMin;
 }
+
+/**
+ * Selects up to maxChains distinct targets hopping greedily to the nearest target within chainRange.
+ */
+export function findChainTargets(
+  originId: number,
+  originX: number,
+  originY: number,
+  candidates: readonly { id: number; x: number; y: number }[],
+  maxChains: number,
+  chainRange: number,
+): { id: number; x: number; y: number }[] {
+  if (maxChains <= 0 || chainRange <= 0) return [];
+  const visited = new Set<number>([originId]);
+  const result: { id: number; x: number; y: number }[] = [];
+  let cx = originX;
+  let cy = originY;
+
+  for (let hop = 0; hop < maxChains; hop += 1) {
+    let best: { id: number; x: number; y: number } | null = null;
+    let bestDist = chainRange;
+    for (const candidate of candidates) {
+      if (visited.has(candidate.id)) continue;
+      const dist = Math.hypot(candidate.x - cx, candidate.y - cy);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = candidate;
+      }
+    }
+    if (!best) break;
+    visited.add(best.id);
+    result.push(best);
+    cx = best.x;
+    cy = best.y;
+  }
+
+  return result;
+}
+
+/**
+ * Turns currentAngle toward (targetX, targetY) by at most maxTurnRad along the shortest arc.
+ */
+export function steerHomingAngle(
+  currentAngle: number,
+  x: number,
+  y: number,
+  targetX: number,
+  targetY: number,
+  maxTurnRad: number,
+): number {
+  const desired = Math.atan2(targetY - y, targetX - x);
+  let diff = desired - currentAngle;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  const clamped = Math.max(-maxTurnRad, Math.min(maxTurnRad, diff));
+  return currentAngle + clamped;
+}

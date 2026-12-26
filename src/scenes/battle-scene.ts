@@ -9,11 +9,19 @@ import {
 } from '../core/ai/squad-ai';
 import {
   computeExplosionFalloff,
+  findChainTargets,
   segmentCircleHit,
   segmentIntersectsRect,
+  steerHomingAngle,
   stepBurn,
 } from '../core/combat/damage';
-import { createCoverEntity, damageCover, type CoverEntity } from '../core/cover/cover-system';
+import {
+  applyEmpToCover,
+  createCoverEntity,
+  damageCover,
+  stepCoverRegen,
+  type CoverEntity,
+} from '../core/cover/cover-system';
 import type { DirectionInput } from '../core/direction-input';
 import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
 import {
@@ -26,14 +34,32 @@ import {
   type DefenseEconomyState,
   type UpgradeId,
 } from '../core/modes/defense-economy';
-import { stepCaptureZone, type GameModeId } from '../core/modes/mode-engine';
+import {
+  createDominationState,
+  stepCaptureZone,
+  stepDominationState,
+  type DominationState,
+  type GameModeId,
+  type PointOwner,
+} from '../core/modes/mode-engine';
 import { WeaponController } from '../core/weapons/weapon-controller';
+import { ERA_THEMES, type EraTheme } from '../data/eras';
 import { getMapForMode, type BattlefieldConfig, type UnitSpawn } from '../data/maps';
-import { getWeaponById, GRENADE_SPEC, type WeaponId, type WeaponSpec } from '../data/weapons';
+import {
+  getThrowableById,
+  getWeaponById,
+  type EraId,
+  type ThrowableId,
+  type ThrowableSpec,
+  type WeaponId,
+  type WeaponSpec,
+} from '../data/weapons';
 
 export type BattleStartConfig = {
   mode: GameModeId;
+  era: EraId;
   weaponIds: readonly WeaponId[];
+  throwableId: ThrowableId;
 };
 
 export type BattleSlotHud = {
@@ -60,8 +86,18 @@ export type UpgradeHud = {
   detail: string;
 };
 
+export type DominationHud = {
+  allyScore: number;
+  enemyScore: number;
+  targetScore: number;
+  points: { id: string; label: string; owner: PointOwner; contested: boolean }[];
+};
+
 export type BattleHudState = {
   mode: GameModeId;
+  era: EraId;
+  throwableId: ThrowableId;
+  throwableName: string;
   hp: number;
   maxHp: number;
   activeWeaponIndex: number;
@@ -88,6 +124,7 @@ export type BattleHudState = {
   turretsBuilt: number;
   maxTurrets: number;
   upgrades: UpgradeHud[];
+  domination: DominationHud | null;
 };
 
 export type BattleSceneOptions = {
@@ -119,6 +156,7 @@ type UnitActor = {
   burnRemainingMs: number;
   burnDps: number;
   burnEmberTimerMs: number;
+  stunRemainingMs: number;
   alive: boolean;
 };
 
@@ -140,7 +178,7 @@ type CoverRecord = {
 
 type Projectile = {
   team: 'ally' | 'enemy';
-  kind: 'bullet' | 'pellet' | 'flame' | 'rocket';
+  kind: 'bullet' | 'pellet' | 'flame' | 'rocket' | 'arc_grenade' | 'homing';
   x: number;
   y: number;
   vx: number;
@@ -159,6 +197,8 @@ type Projectile = {
   burnDurationMs: number;
   knockback: number;
   trailTimerMs: number;
+  homingTurnRate: number;
+  overclocked: boolean;
 };
 
 type Grenade = {
@@ -182,6 +222,13 @@ type BeamEffect = {
   width: number;
 };
 
+type LightningBolt = {
+  points: { x: number; y: number }[];
+  color: number;
+  lifeMs: number;
+  maxLifeMs: number;
+};
+
 type ExplosionEffect = {
   x: number;
   y: number;
@@ -189,6 +236,7 @@ type ExplosionEffect = {
   lifeMs: number;
   maxLifeMs: number;
   color: number;
+  ringOnly?: boolean;
 };
 
 type Particle = {
@@ -219,10 +267,13 @@ const MINIMAP_MARGIN = 12;
 
 export class BattleScene extends Phaser.Scene {
   private startConfig: BattleStartConfig;
+  private theme!: EraTheme;
+  private throwableSpec!: ThrowableSpec;
   private mapConfig!: BattlefieldConfig;
   private weaponController!: WeaponController;
   private activeWeapons: WeaponSpec[] = [];
   private economy: DefenseEconomyState = createDefenseEconomy();
+  private dominationState: DominationState | null = null;
 
   private coverGroup!: Phaser.Physics.Arcade.StaticGroup;
   private unitGroup!: Phaser.Physics.Arcade.Group;
@@ -234,6 +285,7 @@ export class BattleScene extends Phaser.Scene {
   private projectiles: Projectile[] = [];
   private grenades: Grenade[] = [];
   private beams: BeamEffect[] = [];
+  private lightningBolts: LightningBolt[] = [];
   private explosions: ExplosionEffect[] = [];
   private particles: Particle[] = [];
   private muzzleFlashes: MuzzleFlash[] = [];
@@ -251,7 +303,7 @@ export class BattleScene extends Phaser.Scene {
   private nextId = 1;
   private ended = false;
   private squadOrder: SquadOrder = 'follow';
-  private grenadesLeft: number = GRENADE_SPEC.startCount;
+  private grenadesLeft = 4;
   private grenadeCooldownMs = 0;
   private waveIndex = 0;
   private kills = 0;
@@ -259,6 +311,8 @@ export class BattleScene extends Phaser.Scene {
   private waveBanner = '';
   private waveBannerTimerMs = 0;
   private waveTransitionTimerMs = 0;
+  private allyReinforceTimerMs = 7000;
+  private enemyReinforceTimerMs = 6500;
   private hudEmitTimerMs = 0;
 
   private captureProgress = 0;
@@ -286,14 +340,18 @@ export class BattleScene extends Phaser.Scene {
     super('battle');
     this.startConfig = options.initialConfig ?? {
       mode: 'assault',
+      era: 'ww2',
       weaponIds: DEFAULT_LOADOUT,
+      throwableId: 'frag',
     };
   }
 
   startBattle(config: BattleStartConfig): void {
     this.startConfig = {
       mode: config.mode,
+      era: config.era,
       weaponIds: validateLoadout(config.weaponIds),
+      throwableId: config.throwableId,
     };
     if (this.scene.isPaused()) {
       this.scene.resume();
@@ -302,11 +360,16 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create() {
+    this.theme = ERA_THEMES[this.startConfig.era];
+    this.throwableSpec = getThrowableById(this.startConfig.throwableId);
     this.mapConfig = getMapForMode(this.startConfig.mode);
     const validatedIds = validateLoadout(this.startConfig.weaponIds);
     this.activeWeapons = validatedIds.map(getWeaponById);
     this.weaponController = new WeaponController(this.activeWeapons);
     this.economy = createDefenseEconomy(120);
+    this.dominationState = this.mapConfig.dominationPoints
+      ? createDominationState(this.mapConfig.dominationPoints, 300)
+      : null;
 
     this.coverRecords = [];
     this.units = [];
@@ -314,6 +377,7 @@ export class BattleScene extends Phaser.Scene {
     this.projectiles = [];
     this.grenades = [];
     this.beams = [];
+    this.lightningBolts = [];
     this.explosions = [];
     this.particles = [];
     this.muzzleFlashes = [];
@@ -322,7 +386,7 @@ export class BattleScene extends Phaser.Scene {
     this.nextId = 1;
     this.ended = false;
     this.squadOrder = 'follow';
-    this.grenadesLeft = GRENADE_SPEC.startCount;
+    this.grenadesLeft = this.throwableSpec.startCount;
     this.grenadeCooldownMs = 0;
     this.waveIndex = 0;
     this.kills = 0;
@@ -333,12 +397,16 @@ export class BattleScene extends Phaser.Scene {
     this.hqHp = this.mapConfig.hq?.maxHp ?? 0;
     this.hqMaxHp = this.mapConfig.hq?.maxHp ?? 0;
     this.hqHitFlashMs = 0;
+    this.allyReinforceTimerMs = 7000;
+    this.enemyReinforceTimerMs = 6500;
 
     this.waveBanner =
       this.startConfig.mode === 'defense'
         ? `WAVE 1 / ${this.mapConfig.waves.length} · 본부 방어 시작`
-        : 'WAVE 1 · 동쪽 방어선 돌파';
-    this.waveBannerTimerMs = 2600;
+        : this.startConfig.mode === 'domination'
+          ? 'A · B · C 거점을 점령해 300점을 선취하세요'
+          : 'WAVE 1 · 동쪽 방어선 돌파';
+    this.waveBannerTimerMs = 2800;
     this.waveTransitionTimerMs = 0;
     this.hudEmitTimerMs = 0;
     this.fireHeld = false;
@@ -401,10 +469,29 @@ export class BattleScene extends Phaser.Scene {
         })
         .setOrigin(0.5, 0.5)
         .setDepth(6);
+    } else if (this.mapConfig.dominationPoints) {
+      for (const pt of this.mapConfig.dominationPoints) {
+        this.add
+          .text(pt.x, pt.y - pt.radius - 14, pt.label, {
+            fontFamily: 'ui-monospace, monospace',
+            fontSize: '14px',
+            fontStyle: 'bold',
+            color: '#f5f2dc',
+            backgroundColor: '#101815cc',
+            padding: { x: 8, y: 2 },
+          })
+          .setOrigin(0.5, 0.5)
+          .setDepth(6);
+      }
     }
 
     for (const placement of this.mapConfig.covers) {
-      const entity = createCoverEntity(this.nextId++, placement);
+      // Upgrade sandbags to EMP-vulnerable regenerating energy barriers in Future era.
+      const kind =
+        this.startConfig.era === 'future' && placement.kind === 'sandbag'
+          ? 'energy_barrier'
+          : placement.kind;
+      const entity = createCoverEntity(this.nextId++, { ...placement, kind });
       const zone = this.add.zone(entity.x, entity.y, entity.width, entity.height);
       this.physics.add.existing(zone, true);
       this.coverGroup.add(zone);
@@ -425,7 +512,7 @@ export class BattleScene extends Phaser.Scene {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '16px',
         fontStyle: 'bold',
-        color: '#ffe09c',
+        color: this.startConfig.era === 'future' ? '#92f7ff' : '#ffe09c',
         backgroundColor: '#101815cc',
         padding: { x: 12, y: 5 },
       })
@@ -666,8 +753,8 @@ export class BattleScene extends Phaser.Scene {
         if (this.hqMaxHp > 0) {
           this.hqHp = Math.min(this.hqMaxHp, this.hqHp + 120);
         }
-        this.grenadesLeft = Math.min(GRENADE_SPEC.maxCount, this.grenadesLeft + 2);
-        this.options.onAnnounce('체력, 본부 내구도 및 수류탄이 보급되었습니다.');
+        this.grenadesLeft = Math.min(this.throwableSpec.maxCount, this.grenadesLeft + 2);
+        this.options.onAnnounce('체력, 본부 내구도 및 투척 무기가 보급되었습니다.');
         break;
       }
     }
@@ -711,6 +798,7 @@ export class BattleScene extends Phaser.Scene {
       burnRemainingMs: 0,
       burnDps: 0,
       burnEmberTimerMs: 0,
+      stunRemainingMs: 0,
       alive: true,
     };
     this.units.push(actor);
@@ -727,28 +815,27 @@ export class BattleScene extends Phaser.Scene {
 
   private drawGround(): void {
     const { width, height } = this.mapConfig;
+    const t = this.theme;
     const g = this.add.graphics().setDepth(0);
 
-    g.fillStyle(this.mapConfig.mode === 'defense' ? 0x353c2f : 0x3a4031, 1);
+    g.fillStyle(t.groundColor, 1);
     g.fillRect(0, 0, width, height);
 
-    g.fillStyle(0x303627, 0.6);
+    g.fillStyle(t.patchColor, 0.65);
     for (let x = 0; x < width; x += 220) {
       for (let y = 0; y < height; y += 190) {
         const offset = ((x / 220 + y / 190) % 2) * 55;
-        g.fillRoundedRect(x + offset, y + 20, 140, 100, 32);
+        g.fillRoundedRect(x + offset, y + 20, 140, 100, this.startConfig.era === 'future' ? 8 : 32);
       }
     }
 
-    // Trench bands
-    g.fillStyle(0x282d22, 0.55);
+    g.fillStyle(t.trenchColor, 0.55);
     g.fillRect(80, 0, 170, height);
-    if (this.mapConfig.mode === 'assault') {
-      g.fillRect(1200, 0, 170, height);
+    if (this.mapConfig.mode !== 'defense') {
+      g.fillRect(width - 260, 0, 170, height);
     }
 
-    // Subtle tactical grid
-    g.lineStyle(1, 0xffffff, 0.045);
+    g.lineStyle(1, t.id === 'future' ? 0x62f2ff : 0xffffff, t.id === 'future' ? 0.06 : 0.045);
     for (let x = 0; x <= width; x += 80) {
       g.lineBetween(x, 0, x, height);
     }
@@ -756,15 +843,22 @@ export class BattleScene extends Phaser.Scene {
       g.lineBetween(0, y, width, y);
     }
 
-    g.lineStyle(6, 0x242920, 1);
+    g.lineStyle(6, t.borderColor, 1);
     g.strokeRect(3, 3, width - 6, height - 6);
 
-    // Center road lane
-    g.fillStyle(0x4b4c3d, 0.48);
+    // Center lane
+    g.fillStyle(t.roadColor, 0.54);
     g.fillRect(0, height / 2 - 72, width, 144);
-    g.lineStyle(2, 0x9ca187, 0.16);
+    g.lineStyle(2, t.roadStripeColor, t.id === 'future' ? 0.28 : 0.2);
     g.lineBetween(0, height / 2 - 72, width, height / 2 - 72);
     g.lineBetween(0, height / 2 + 72, width, height / 2 + 72);
+
+    if (t.roadStripeDashed) {
+      g.lineStyle(2, t.roadStripeColor, 0.32);
+      for (let x = 20; x < width; x += 72) {
+        g.lineBetween(x, height / 2, x + 36, height / 2);
+      }
+    }
   }
 
   private renderObjectives(): void {
@@ -779,13 +873,11 @@ export class BattleScene extends Phaser.Scene {
       g.lineStyle(3, baseColor, this.captureActive ? 0.85 : 0.42);
       g.strokeCircle(cz.x, cz.y, cz.radius);
 
-      // Flag pole & pennant
       g.lineStyle(3, 0xeef3ee, 0.9);
       g.lineBetween(cz.x, cz.y + 18, cz.x, cz.y - 26);
       g.fillStyle(this.captureProgress >= 1 ? 0x72df96 : baseColor, 0.92);
       g.fillTriangle(cz.x, cz.y - 26, cz.x + 24, cz.y - 17, cz.x, cz.y - 8);
 
-      // Capture progress arc
       if (this.captureProgress > 0) {
         g.lineStyle(6, this.captureContested ? 0xffb347 : 0x72df96, 0.95);
         g.beginPath();
@@ -800,6 +892,31 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
+    if (this.dominationState) {
+      for (const pt of this.dominationState.points) {
+        const color = pt.contested
+          ? 0xffb347
+          : pt.owner === 'ally'
+            ? 0x72df96
+            : pt.owner === 'enemy'
+              ? 0xff6255
+              : 0xbac4c7;
+        g.fillStyle(color, pt.owner === 'neutral' ? 0.09 : 0.18);
+        g.fillCircle(pt.x, pt.y, pt.radius);
+        g.lineStyle(3, color, 0.82);
+        g.strokeCircle(pt.x, pt.y, pt.radius);
+
+        // Control arc (magnitude of control -1..1)
+        const absCtrl = Math.abs(pt.control);
+        if (absCtrl > 0.02) {
+          g.lineStyle(6, pt.control >= 0 ? 0x72df96 : 0xff6255, 0.95);
+          g.beginPath();
+          g.arc(pt.x, pt.y, pt.radius + 6, -Math.PI / 2, -Math.PI / 2 + absCtrl * Math.PI * 2);
+          g.strokePath();
+        }
+      }
+    }
+
     if (this.mapConfig.hq) {
       const hq = this.mapConfig.hq;
       const left = hq.x - hq.width / 2;
@@ -810,13 +927,12 @@ export class BattleScene extends Phaser.Scene {
       g.fillRoundedRect(left, top, hq.width, hq.height, 8);
       g.lineStyle(3, 0x263124, 1);
       g.strokeRoundedRect(left, top, hq.width, hq.height, 8);
-      g.fillStyle(0xf0c96e, 0.92);
+      g.fillStyle(this.theme.accentColor, 0.92);
       g.fillCircle(hq.x, hq.y, 18);
       g.fillStyle(0x232d21, 1);
       g.fillRect(hq.x - 10, hq.y - 3, 20, 6);
       g.fillRect(hq.x - 3, hq.y - 10, 6, 20);
 
-      // HQ HP bar
       const bw = hq.width;
       const bh = 8;
       const bx = left;
@@ -828,7 +944,6 @@ export class BattleScene extends Phaser.Scene {
       g.fillRect(bx, by, bw * ratio, bh);
     }
 
-    // Turret pads
     for (let i = 0; i < (this.mapConfig.turretPads?.length ?? 0); i += 1) {
       const pad = this.mapConfig.turretPads![i]!;
       g.fillStyle(0x232a24, 0.72);
@@ -837,7 +952,6 @@ export class BattleScene extends Phaser.Scene {
       g.strokeCircle(pad.x, pad.y, 20);
     }
 
-    // Built turrets
     for (const turret of this.turrets) {
       g.fillStyle(0x3a4d54, 1);
       g.fillCircle(turret.x, turret.y, 16);
@@ -867,6 +981,7 @@ export class BattleScene extends Phaser.Scene {
 
   private redrawCover(): void {
     const g = this.coverGfx;
+    const t = this.theme;
     g.clear();
 
     for (const record of this.coverRecords) {
@@ -876,24 +991,32 @@ export class BattleScene extends Phaser.Scene {
       const top = c.y - c.height / 2;
       const damageRatio = c.stats.destructible ? Math.max(0, 1 - c.hp / c.maxHp) : 0;
 
-      g.fillStyle(0x0b0e08, 0.42);
+      g.fillStyle(0x0b0e08, 0.4);
       g.fillRect(left + 4, top + 5, c.width, c.height);
 
       if (c.kind === 'wall') {
-        g.fillStyle(0x606669, 1);
+        g.fillStyle(t.wallColor, 1);
         g.fillRect(left, top, c.width, c.height);
-        g.lineStyle(2, 0x3b4042, 1);
+        g.lineStyle(2, t.wallBorderColor, 1);
         g.strokeRect(left, top, c.width, c.height);
-        g.fillStyle(0x7c8386, 0.45);
+        g.fillStyle(t.wallHighlightColor, 0.45);
         g.fillRect(left + 3, top + 3, c.width - 6, Math.min(10, c.height * 0.25));
-      } else if (c.kind === 'sandbag') {
-        g.fillStyle(0x9a8962, 1);
+      } else if (c.kind === 'energy_barrier') {
+        const hpRatio = Math.max(0.15, c.hp / c.maxHp);
+        g.fillStyle(0x1f8fb0, 0.48 * hpRatio + 0.15);
         g.fillRoundedRect(left, top, c.width, c.height, 6);
-        g.lineStyle(2, 0x5c5035, 1);
+        g.lineStyle(2.5, 0x62f2ff, 0.9);
+        g.strokeRoundedRect(left, top, c.width, c.height, 6);
+        g.fillStyle(0xd9ffff, 0.72 * hpRatio);
+        g.fillRect(left + c.width * 0.35, top + 5, Math.max(3, c.width * 0.3), c.height - 10);
+      } else if (c.kind === 'sandbag') {
+        g.fillStyle(t.sandbagColor, 1);
+        g.fillRoundedRect(left, top, c.width, c.height, 6);
+        g.lineStyle(2, t.sandbagBorderColor, 1);
         g.strokeRoundedRect(left, top, c.width, c.height, 6);
         const horizontal = c.width > c.height;
         const count = Math.max(2, Math.floor((horizontal ? c.width : c.height) / 24));
-        g.lineStyle(1.5, 0x6f6041, 0.9);
+        g.lineStyle(1.5, t.sandbagBorderColor, 0.85);
         for (let i = 1; i < count; i += 1) {
           if (horizontal) {
             const sx = left + (c.width * i) / count;
@@ -904,32 +1027,29 @@ export class BattleScene extends Phaser.Scene {
           }
         }
       } else if (c.kind === 'crate') {
-        g.fillStyle(0x825e39, 1);
+        g.fillStyle(t.crateColor, 1);
         g.fillRect(left, top, c.width, c.height);
-        g.lineStyle(2, 0x4b331b, 1);
+        g.lineStyle(2, t.crateBorderColor, 1);
         g.strokeRect(left, top, c.width, c.height);
         g.lineBetween(left + 3, top + 3, left + c.width - 3, top + c.height - 3);
         g.lineBetween(left + c.width - 3, top + 3, left + 3, top + c.height - 3);
       } else if (c.kind === 'barrel') {
         const r = Math.min(c.width, c.height) * 0.48;
-        g.fillStyle(0xb53328, 1);
+        g.fillStyle(this.startConfig.era === 'future' ? 0x2f53a6 : 0xb53328, 1);
         g.fillCircle(c.x, c.y, r);
-        g.lineStyle(2, 0x5a1610, 1);
+        g.lineStyle(2, this.startConfig.era === 'future' ? 0x62f2ff : 0x5a1610, 1);
         g.strokeCircle(c.x, c.y, r);
-        g.fillStyle(0xffd262, 0.95);
+        g.fillStyle(this.startConfig.era === 'future' ? 0x8ef9ff : 0xffd262, 0.95);
         g.fillRect(c.x - r * 0.65, c.y - 3, r * 1.3, 6);
-        g.fillStyle(0x2a1412, 0.75);
-        g.fillCircle(c.x + r * 0.35, c.y - r * 0.32, 2.5);
       }
 
-      if (damageRatio > 0.15) {
+      if (damageRatio > 0.15 && c.kind !== 'energy_barrier') {
         g.fillStyle(0x1b1710, damageRatio * 0.35);
         g.fillRect(left, top, c.width, c.height);
         g.lineStyle(1.5, 0x1e1912, 0.85);
         g.lineBetween(c.x - c.width * 0.3, c.y - c.height * 0.25, c.x + 2, c.y + 4);
         if (damageRatio > 0.5) {
           g.lineBetween(c.x + 2, c.y + 4, c.x + c.width * 0.32, c.y + c.height * 0.22);
-          g.lineBetween(c.x - 4, c.y + c.height * 0.28, c.x + c.width * 0.25, c.y - 6);
         }
       }
     }
@@ -953,6 +1073,13 @@ export class BattleScene extends Phaser.Scene {
     if (this.hqHitFlashMs > 0) this.hqHitFlashMs = Math.max(0, this.hqHitFlashMs - dtMs);
     this.syncAimWorldPoint();
 
+    // Regenerate energy barriers
+    for (const record of this.coverRecords) {
+      if (stepCoverRegen(record.entity, dtMs)) {
+        this.coverDirty = true;
+      }
+    }
+
     // Movement
     const move = this.options.input.read();
     const moveLen = Math.hypot(move.x, move.y);
@@ -974,7 +1101,13 @@ export class BattleScene extends Phaser.Scene {
     this.fireJustReleased = false;
 
     if (shot) {
-      this.handlePlayerShot(player, shot.weapon, shot.anglesRad, shot.damageMultiplier);
+      this.handlePlayerShot(
+        player,
+        shot.weapon,
+        shot.anglesRad,
+        shot.damageMultiplier,
+        shot.overclocked,
+      );
     }
 
     if (this.grenadeCooldownMs > 0) {
@@ -992,7 +1125,6 @@ export class BattleScene extends Phaser.Scene {
     this.updateVisualEffects(dtMs, dtSec);
     this.updateModeState(dtMs);
 
-    // Smooth camera follow with mouse look-ahead
     const lookX = Phaser.Math.Clamp((this.aimWorldX - player.zone.x) * 0.16, -78, 78);
     const lookY = Phaser.Math.Clamp((this.aimWorldY - player.zone.y) * 0.16, -54, 54);
     const lerp = Math.min(1, dtSec * 8);
@@ -1030,6 +1162,7 @@ export class BattleScene extends Phaser.Scene {
     weapon: WeaponSpec,
     anglesRad: number[],
     damageMultiplier: number,
+    overclocked: boolean,
   ): void {
     const muzzleDist = player.radius + weapon.barrelLength * 0.72;
     const mx = player.zone.x + Math.cos(player.facing) * muzzleDist;
@@ -1047,7 +1180,7 @@ export class BattleScene extends Phaser.Scene {
       angle: player.facing,
       lifeMs: 65,
       maxLifeMs: 65,
-      color: weapon.color,
+      color: overclocked ? 0xffffff : weapon.color,
       size:
         weapon.id === 'shotgun' || weapon.id === 'bazooka' || weapon.id === 'railgun'
           ? 16
@@ -1057,22 +1190,38 @@ export class BattleScene extends Phaser.Scene {
     });
 
     if (weapon.projectileKind === 'rail') {
-      const angle = anglesRad[0] ?? player.facing;
-      this.fireRailgunBeam(mx, my, angle, weapon, damageMultiplier);
+      this.fireRailgunBeam(mx, my, anglesRad[0] ?? player.facing, weapon, damageMultiplier);
       this.emitHud();
       return;
     }
+
+    if (weapon.projectileKind === 'arc') {
+      this.fireArcCannon(mx, my, anglesRad[0] ?? player.facing, weapon, damageMultiplier);
+      this.emitHud();
+      return;
+    }
+
+    const aimDist = Math.hypot(this.aimWorldX - mx, this.aimWorldY - my);
 
     for (const angle of anglesRad) {
       const speed = weapon.projectileSpeed;
       const radius =
         weapon.projectileKind === 'flame'
           ? 10
-          : weapon.projectileKind === 'rocket'
+          : weapon.projectileKind === 'rocket' || weapon.projectileKind === 'arc_grenade'
             ? 7
-            : weapon.projectileKind === 'pellet'
-              ? 3
-              : 3.5;
+            : weapon.projectileKind === 'homing'
+              ? 5.5
+              : weapon.projectileKind === 'pellet'
+                ? 3
+                : overclocked
+                  ? 5
+                  : 3.5;
+
+      const maxRange =
+        weapon.projectileKind === 'arc_grenade'
+          ? Phaser.Math.Clamp(aimDist, 140, weapon.range)
+          : weapon.range;
 
       this.projectiles.push({
         team: 'ally',
@@ -1083,9 +1232,9 @@ export class BattleScene extends Phaser.Scene {
         vy: Math.sin(angle) * speed,
         damage: Math.round(weapon.damage * damageMultiplier),
         radius,
-        color: weapon.color,
+        color: overclocked ? 0xffffff : weapon.color,
         distanceTraveled: 0,
-        maxRange: weapon.range,
+        maxRange,
         pierceLeft: weapon.pierceCount,
         hitIds: new Set<number>(),
         coverDamageMultiplier: weapon.coverDamageMultiplier,
@@ -1095,6 +1244,8 @@ export class BattleScene extends Phaser.Scene {
         burnDurationMs: weapon.burnDurationMs ?? 0,
         knockback: weapon.knockback,
         trailTimerMs: 0,
+        homingTurnRate: weapon.homingTurnRate ?? 0,
+        overclocked,
       });
     }
 
@@ -1158,25 +1309,114 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private fireArcCannon(
+    startX: number,
+    startY: number,
+    angle: number,
+    weapon: WeaponSpec,
+    damageMultiplier: number,
+  ): void {
+    const endX = startX + Math.cos(angle) * weapon.range;
+    const endY = startY + Math.sin(angle) * weapon.range;
+    const scaledDamage = Math.round(weapon.damage * damageMultiplier);
+
+    let firstHit: { unit: UnitActor; t: number } | null = null;
+    for (const unit of this.units) {
+      if (!unit.alive || unit.team !== 'enemy') continue;
+      const res = segmentCircleHit(
+        startX,
+        startY,
+        endX,
+        endY,
+        unit.zone.x,
+        unit.zone.y,
+        unit.radius + 14,
+      );
+      if (res.hit && (!firstHit || res.t < firstHit.t)) {
+        firstHit = { unit, t: res.t };
+      }
+    }
+
+    if (!firstHit) {
+      this.pushLightningBolt(startX, startY, endX, endY, weapon.color);
+      return;
+    }
+
+    const origin = firstHit.unit;
+    this.pushLightningBolt(startX, startY, origin.zone.x, origin.zone.y, weapon.color);
+    this.applyUnitDamage(
+      origin,
+      scaledDamage,
+      Math.cos(angle) * weapon.knockback,
+      Math.sin(angle) * weapon.knockback,
+      true,
+    );
+    this.spawnSparks(origin.zone.x, origin.zone.y, weapon.color, 7, 190);
+
+    const candidates = this.units
+      .filter((u) => u.alive && u.team === 'enemy')
+      .map((u) => ({ id: u.id, x: u.zone.x, y: u.zone.y }));
+    const chains = findChainTargets(
+      origin.id,
+      origin.zone.x,
+      origin.zone.y,
+      candidates,
+      weapon.chainCount ?? 3,
+      weapon.chainRange ?? 175,
+    );
+
+    let prevX = origin.zone.x;
+    let prevY = origin.zone.y;
+    for (const target of chains) {
+      const unit = this.units.find((u) => u.id === target.id && u.alive);
+      if (!unit) continue;
+      this.pushLightningBolt(prevX, prevY, unit.zone.x, unit.zone.y, weapon.color);
+      this.applyUnitDamage(unit, Math.round(scaledDamage * 0.78), 0, 0, true);
+      this.spawnSparks(unit.zone.x, unit.zone.y, weapon.color, 6, 175);
+      prevX = unit.zone.x;
+      prevY = unit.zone.y;
+    }
+  }
+
+  private pushLightningBolt(x1: number, y1: number, x2: number, y2: number, color: number): void {
+    const segments = 5;
+    const points: { x: number; y: number }[] = [{ x: x1, y: y1 }];
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    for (let i = 1; i < segments; i += 1) {
+      const t = i / segments;
+      const jitter = (Math.random() - 0.5) * 20;
+      points.push({
+        x: x1 + dx * t + nx * jitter,
+        y: y1 + dy * t + ny * jitter,
+      });
+    }
+    points.push({ x: x2, y: y2 });
+    this.lightningBolts.push({ points, color, lifeMs: 190, maxLifeMs: 190 });
+  }
+
   private tryThrowGrenade(player: UnitActor): void {
     if (this.grenadesLeft <= 0 || this.grenadeCooldownMs > 0) return;
     this.grenadesLeft -= 1;
-    this.grenadeCooldownMs = GRENADE_SPEC.cooldownMs;
+    this.grenadeCooldownMs = this.throwableSpec.cooldownMs;
 
     const dx = this.aimWorldX - player.zone.x;
     const dy = this.aimWorldY - player.zone.y;
     const dist = Math.hypot(dx, dy);
     const angle = dist > 4 ? Math.atan2(dy, dx) : player.facing;
     const speedFactor = Phaser.Math.Clamp(dist / 260, 0.45, 1.05);
-    const speed = GRENADE_SPEC.throwSpeed * speedFactor;
+    const speed = this.throwableSpec.throwSpeed * speedFactor;
 
     this.grenades.push({
       x: player.zone.x + Math.cos(angle) * 20,
       y: player.zone.y + Math.sin(angle) * 20,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      fuseMs: GRENADE_SPEC.fuseMs,
-      maxFuseMs: GRENADE_SPEC.fuseMs,
+      fuseMs: this.throwableSpec.fuseMs,
+      maxFuseMs: this.throwableSpec.fuseMs,
       radius: 6,
     });
 
@@ -1238,6 +1478,8 @@ export class BattleScene extends Phaser.Scene {
           burnDurationMs: 0,
           knockback: 28,
           trailTimerMs: 0,
+          homingTurnRate: 0,
+          overclocked: false,
         });
       }
     }
@@ -1268,6 +1510,12 @@ export class BattleScene extends Phaser.Scene {
 
       if (unit.hitFlashMs > 0) unit.hitFlashMs = Math.max(0, unit.hitFlashMs - dtMs);
 
+      if (unit.stunRemainingMs > 0) {
+        unit.stunRemainingMs = Math.max(0, unit.stunRemainingMs - dtMs);
+        if (!unit.isPlayer) unit.body.setVelocity(0, 0);
+        continue;
+      }
+
       if (unit.burnRemainingMs > 0) {
         const tick = stepBurn(unit.burnRemainingMs, unit.burnDps, dtMs);
         unit.burnRemainingMs = tick.remainingMs;
@@ -1295,7 +1543,7 @@ export class BattleScene extends Phaser.Scene {
       if (unit.isPlayer || !player) continue;
 
       const stats = ROLE_STATS[unit.role];
-      const decision = computeUnitDecision(
+      let decision = computeUnitDecision(
         {
           id: unit.id,
           team: unit.team,
@@ -1315,6 +1563,26 @@ export class BattleScene extends Phaser.Scene {
           hasLineOfSight: losFn,
         },
       );
+
+      // In Domination mode, steer idle/non-holding units toward uncaptured points.
+      if (this.dominationState && (unit.team === 'enemy' || this.squadOrder === 'charge')) {
+        const targetOwner: PointOwner = unit.team === 'ally' ? 'ally' : 'enemy';
+        const pt = this.dominationState.points
+          .filter((p) => p.owner !== targetOwner)
+          .sort(
+            (a, b) =>
+              Math.hypot(a.x - unit.zone.x, a.y - unit.zone.y) -
+              Math.hypot(b.x - unit.zone.x, b.y - unit.zone.y),
+          )[0];
+        if (pt && !decision.shouldFire) {
+          const dx = pt.x - unit.zone.x;
+          const dy = pt.y - unit.zone.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 38) {
+            decision = { ...decision, moveX: dx / d, moveY: dy / d };
+          }
+        }
+      }
 
       unit.facing = decision.aimAngle;
       unit.body.setVelocity(decision.moveX * stats.speed, decision.moveY * stats.speed);
@@ -1348,6 +1616,8 @@ export class BattleScene extends Phaser.Scene {
           burnDurationMs: 0,
           knockback: unit.role === 'heavy' ? 180 : 30,
           trailTimerMs: 0,
+          homingTurnRate: 0,
+          overclocked: false,
         });
 
         this.muzzleFlashes.push({
@@ -1368,32 +1638,61 @@ export class BattleScene extends Phaser.Scene {
 
     for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
       const p = this.projectiles[i]!;
+
+      // Homing missile steering
+      if (p.kind === 'homing' && p.homingTurnRate > 0) {
+        let bestEnemy: UnitActor | null = null;
+        let bestDist = 620;
+        for (const u of this.units) {
+          if (!u.alive || u.team === p.team) continue;
+          const d = Math.hypot(u.zone.x - p.x, u.zone.y - p.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestEnemy = u;
+          }
+        }
+        if (bestEnemy) {
+          const speed = Math.hypot(p.vx, p.vy);
+          const curAngle = Math.atan2(p.vy, p.vx);
+          const nextAngle = steerHomingAngle(
+            curAngle,
+            p.x,
+            p.y,
+            bestEnemy.zone.x,
+            bestEnemy.zone.y,
+            p.homingTurnRate * dtSec,
+          );
+          p.vx = Math.cos(nextAngle) * speed;
+          p.vy = Math.sin(nextAngle) * speed;
+        }
+      }
+
       const prevX = p.x;
       const prevY = p.y;
       p.x += p.vx * dtSec;
       p.y += p.vy * dtSec;
       p.distanceTraveled += Math.hypot(p.vx * dtSec, p.vy * dtSec);
 
-      if (p.kind === 'rocket') {
+      if (p.kind === 'rocket' || p.kind === 'homing') {
         p.trailTimerMs -= dtMs;
         if (p.trailTimerMs <= 0) {
           p.trailTimerMs = 28;
           this.particles.push({
             x: p.x,
             y: p.y,
-            vx: (Math.random() - 0.5) * 28,
-            vy: (Math.random() - 0.5) * 28,
-            size: 4 + Math.random() * 4,
-            color: Math.random() > 0.4 ? 0xb5b8a8 : 0xff9a44,
-            lifeMs: 260,
-            maxLifeMs: 260,
+            vx: (Math.random() - 0.5) * 24,
+            vy: (Math.random() - 0.5) * 24,
+            size: p.kind === 'homing' ? 3.5 : 4 + Math.random() * 4,
+            color: p.kind === 'homing' ? 0xff92f8 : Math.random() > 0.4 ? 0xb5b8a8 : 0xff9a44,
+            lifeMs: 240,
+            maxLifeMs: 240,
             drag: 2.2,
           });
         }
       }
 
       if (p.x < 0 || p.x > width || p.y < 0 || p.y > height || p.distanceTraveled >= p.maxRange) {
-        if (p.blastRadius > 0 && p.distanceTraveled < p.maxRange) {
+        if (p.blastRadius > 0) {
           this.triggerExplosion(
             p.x,
             p.y,
@@ -1408,7 +1707,6 @@ export class BattleScene extends Phaser.Scene {
         continue;
       }
 
-      // Check HQ hit (defense mode)
       if (p.team === 'enemy' && this.mapConfig.hq && this.hqHp > 0) {
         if (segmentIntersectsRect(prevX, prevY, p.x, p.y, this.mapConfig.hq)) {
           this.applyHqDamage(p.damage);
@@ -1434,6 +1732,8 @@ export class BattleScene extends Phaser.Scene {
       for (const record of this.coverRecords) {
         const c = record.entity;
         if (c.destroyed) continue;
+        // Arc grenades fly over low cover (sandbags/crates) and only stop on solid walls.
+        if (p.kind === 'arc_grenade' && c.kind !== 'wall') continue;
         const blocks = p.kind === 'flame' ? c.stats.blocksFlame : c.stats.blocksBullets;
         if (!blocks) continue;
 
@@ -1454,7 +1754,13 @@ export class BattleScene extends Phaser.Scene {
           if (!p.ignoresCover) {
             this.applyCoverDamage(record, p.damage, p.coverDamageMultiplier);
             this.options.sound.playHit(true);
-            this.spawnSparks(p.x, p.y, c.kind === 'crate' ? 0xb08452 : 0xd4c69c, 3, 120);
+            this.spawnSparks(
+              p.x,
+              p.y,
+              c.kind === 'energy_barrier' ? 0x62f2ff : c.kind === 'crate' ? 0xb08452 : 0xd4c69c,
+              3,
+              120,
+            );
             consumed = true;
             break;
           }
@@ -1506,7 +1812,7 @@ export class BattleScene extends Phaser.Scene {
         this.spawnSparks(
           unit.zone.x,
           unit.zone.y,
-          unit.team === 'enemy' ? 0xff9b7a : 0xffd67a,
+          p.overclocked ? 0x62f2ff : unit.team === 'enemy' ? 0xff9b7a : 0xffd67a,
           4,
           150,
         );
@@ -1532,7 +1838,7 @@ export class BattleScene extends Phaser.Scene {
       const g = this.grenades[i]!;
       const prevX = g.x;
       const prevY = g.y;
-      const dragFactor = Math.max(0, 1 - GRENADE_SPEC.drag * dtSec);
+      const dragFactor = Math.max(0, 1 - this.throwableSpec.drag * dtSec);
       g.vx *= dragFactor;
       g.vy *= dragFactor;
       g.x += g.vx * dtSec;
@@ -1574,18 +1880,79 @@ export class BattleScene extends Phaser.Scene {
       }
 
       if (g.fuseMs <= 0) {
-        this.triggerExplosion(
-          g.x,
-          g.y,
-          GRENADE_SPEC.blastRadius,
-          GRENADE_SPEC.maxDamage,
-          GRENADE_SPEC.coverDamageMultiplier,
-          GRENADE_SPEC.knockback,
-          true,
-        );
+        this.detonateThrowable(g.x, g.y);
         this.grenades.splice(i, 1);
       }
     }
+  }
+
+  private detonateThrowable(x: number, y: number): void {
+    const spec = this.throwableSpec;
+    if (spec.emp) {
+      this.options.sound.playEmp();
+      this.cameras.main.shake(150, 0.009);
+      this.explosions.push({
+        x,
+        y,
+        radius: spec.blastRadius,
+        lifeMs: 420,
+        maxLifeMs: 420,
+        color: 0x62f2ff,
+        ringOnly: true,
+      });
+      this.spawnSparks(x, y, 0x62f2ff, 22, 270);
+
+      for (const record of this.coverRecords) {
+        const dist = Math.hypot(record.entity.x - x, record.entity.y - y);
+        if (dist <= spec.blastRadius && applyEmpToCover(record.entity)) {
+          this.removeCoverBody(record);
+          this.spawnSparks(record.entity.x, record.entity.y, 0x92f7ff, 12, 200);
+        }
+      }
+      for (const unit of this.units) {
+        if (!unit.alive || unit.team !== 'enemy') continue;
+        const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
+        if (dist <= spec.blastRadius) {
+          unit.stunRemainingMs = Math.max(unit.stunRemainingMs, spec.stunMs);
+          this.applyUnitDamage(unit, spec.maxDamage, 0, 0, true);
+        }
+      }
+      return;
+    }
+
+    if (spec.stunMs > 0) {
+      this.options.sound.playFlashbang();
+      this.cameras.main.shake(110, 0.007);
+      this.explosions.push({
+        x,
+        y,
+        radius: spec.blastRadius,
+        lifeMs: 380,
+        maxLifeMs: 380,
+        color: 0xfff8c8,
+        ringOnly: true,
+      });
+      this.spawnSparks(x, y, 0xffffff, 18, 250);
+      for (const unit of this.units) {
+        if (!unit.alive || unit.team !== 'enemy') continue;
+        const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
+        if (dist <= spec.blastRadius) {
+          unit.stunRemainingMs = Math.max(unit.stunRemainingMs, spec.stunMs);
+          this.applyUnitDamage(unit, spec.maxDamage, 0, 0, true);
+        }
+      }
+      return;
+    }
+
+    this.triggerExplosion(
+      x,
+      y,
+      spec.blastRadius,
+      spec.maxDamage,
+      spec.coverDamageMultiplier,
+      spec.knockback,
+      true,
+    );
   }
 
   private triggerExplosion(
@@ -1611,7 +1978,7 @@ export class BattleScene extends Phaser.Scene {
       radius,
       lifeMs: 360,
       maxLifeMs: 360,
-      color: 0xff8a30,
+      color: this.startConfig.era === 'future' ? 0x62f2ff : 0xff8a30,
     });
     this.spawnSparks(x, y, 0xffc14d, 18, 280);
     this.spawnSparks(x, y, 0x3b352e, 10, 190);
@@ -1687,7 +2054,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.hqZone) {
         this.spawnSparks(this.hqZone.x, this.hqZone.y, 0xff9a33, 24, 280);
       }
-      this.finishBattle(false, '본부가 파괴되었습니다.');
+      this.finishBattle(false);
     }
   }
 
@@ -1769,12 +2136,57 @@ export class BattleScene extends Phaser.Scene {
         }
         this.emitHud();
       } else if (unit.isPlayer) {
-        this.finishBattle(false, '플레이어가 쓰러졌습니다.');
+        this.finishBattle(false);
       }
     }
   }
 
   private updateModeState(dtMs: number): void {
+    if (this.dominationState) {
+      const occupancy = this.dominationState.points.map((pt) => {
+        let allies = 0;
+        let enemies = 0;
+        for (const u of this.units) {
+          if (!u.alive) continue;
+          if (Math.hypot(u.zone.x - pt.x, u.zone.y - pt.y) <= pt.radius) {
+            if (u.team === 'ally') allies += 1;
+            else enemies += 1;
+          }
+        }
+        return { allies, enemies };
+      });
+      const step = stepDominationState(this.dominationState, occupancy, dtMs);
+      this.dominationState = step.next;
+
+      // Reinforce both sides continuously
+      this.allyReinforceTimerMs -= dtMs;
+      if (this.allyReinforceTimerMs <= 0) {
+        this.allyReinforceTimerMs = 7000;
+        if (this.countAlive('ally') < 5) {
+          const y = 260 + Math.random() * 520;
+          this.spawnUnit('ally', Math.random() > 0.5 ? 'assault' : 'rifleman', 150, y, false);
+        }
+      }
+      this.enemyReinforceTimerMs -= dtMs;
+      if (this.enemyReinforceTimerMs <= 0) {
+        this.enemyReinforceTimerMs = 6500;
+        if (this.countAlive('enemy') < 6) {
+          const y = 220 + Math.random() * 600;
+          const r = Math.random();
+          const role: UnitRole = r > 0.85 ? 'heavy' : r > 0.65 ? 'sniper' : 'assault';
+          this.spawnUnit('enemy', role, this.mapConfig.width - 140, y, false);
+        }
+      }
+
+      if (step.winner === 'ally') {
+        this.score += 400;
+        this.finishBattle(true);
+      } else if (step.winner === 'enemy') {
+        this.finishBattle(false);
+      }
+      return;
+    }
+
     const enemiesLeft = this.countAlive('enemy');
     const totalWaves = this.mapConfig.waves.length;
 
@@ -1800,7 +2212,7 @@ export class BattleScene extends Phaser.Scene {
         if (this.waveTransitionTimerMs <= 0) {
           this.waveIndex += 1;
           this.spawnWave(this.waveIndex);
-          this.grenadesLeft = Math.min(GRENADE_SPEC.maxCount, this.grenadesLeft + 1);
+          this.grenadesLeft = Math.min(this.throwableSpec.maxCount, this.grenadesLeft + 1);
           if (this.playerUnit && this.playerUnit.alive) {
             this.playerUnit.hp = Math.min(this.playerUnit.maxHp, this.playerUnit.hp + 25);
           }
@@ -1813,13 +2225,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    // All waves cleared
     if (this.startConfig.mode === 'defense') {
       this.finishBattle(true);
       return;
     }
 
-    // Assault mode: require capturing East Command Post
     const cz = this.mapConfig.captureZone;
     if (!cz) {
       this.finishBattle(true);
@@ -1853,7 +2263,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private finishBattle(victory: boolean, _reason?: string): void {
+  private finishBattle(victory: boolean): void {
     if (this.ended) return;
     this.ended = true;
     this.fireHeld = false;
@@ -1878,6 +2288,11 @@ export class BattleScene extends Phaser.Scene {
       const b = this.beams[i]!;
       b.lifeMs -= dtMs;
       if (b.lifeMs <= 0) this.beams.splice(i, 1);
+    }
+    for (let i = this.lightningBolts.length - 1; i >= 0; i -= 1) {
+      const l = this.lightningBolts[i]!;
+      l.lifeMs -= dtMs;
+      if (l.lifeMs <= 0) this.lightningBolts.splice(i, 1);
     }
     for (let i = this.explosions.length - 1; i >= 0; i -= 1) {
       const e = this.explosions[i]!;
@@ -1940,7 +2355,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillEllipse(x + 2, y + 5, unit.radius * 2.1, unit.radius * 1.45);
 
       if (unit.isPlayer) {
-        g.lineStyle(2, 0xffdf91, 0.75);
+        g.lineStyle(2, this.theme.accentColor, 0.78);
         g.strokeCircle(x, y, unit.radius + 5);
       }
 
@@ -1948,7 +2363,9 @@ export class BattleScene extends Phaser.Scene {
         unit.hitFlashMs > 0
           ? 0xffffff
           : unit.isPlayer
-            ? 0x456e57
+            ? this.startConfig.era === 'future'
+              ? 0x2c5c6e
+              : 0x456e57
             : unit.team === 'ally'
               ? 0x4d734b
               : unit.role === 'heavy'
@@ -1971,22 +2388,25 @@ export class BattleScene extends Phaser.Scene {
         : unit.role === 'heavy'
           ? 0xd9614a
           : 0x262926;
-      const startX = x + cos * (unit.radius * 0.35);
-      const startY = y + sin * (unit.radius * 0.35);
-      const endX = x + cos * (unit.radius + barrelLen * 0.65);
-      const endY = y + sin * (unit.radius + barrelLen * 0.65);
       g.lineStyle(
         unit.isPlayer && activeWeapon.id === 'bazooka' ? 6 : unit.role === 'heavy' ? 5.5 : 4,
         barrelColor,
         1,
       );
-      g.lineBetween(startX, startY, endX, endY);
+      g.lineBetween(
+        x + cos * (unit.radius * 0.35),
+        y + sin * (unit.radius * 0.35),
+        x + cos * (unit.radius + barrelLen * 0.65),
+        y + sin * (unit.radius + barrelLen * 0.65),
+      );
 
       const helmetColor =
         unit.hitFlashMs > 0
           ? 0xffffff
           : unit.isPlayer
-            ? 0x77b08e
+            ? this.startConfig.era === 'future'
+              ? 0x66c9e0
+              : 0x77b08e
             : unit.team === 'ally'
               ? 0x6c9c6b
               : ROLE_STATS[unit.role].color;
@@ -1997,6 +2417,11 @@ export class BattleScene extends Phaser.Scene {
 
       g.fillStyle(unit.team === 'ally' ? 0xffe49c : 0xff7060, 0.85);
       g.fillCircle(x + cos * (unit.radius * 0.42), y + sin * (unit.radius * 0.42), 2.6);
+
+      if (unit.stunRemainingMs > 0) {
+        g.lineStyle(2.5, 0xfff3a1, 0.9);
+        g.strokeCircle(x, y, unit.radius + 7);
+      }
 
       if (unit.hp < unit.maxHp || unit.role === 'heavy') {
         const bw = unit.isPlayer ? 34 : 28;
@@ -2025,14 +2450,21 @@ export class BattleScene extends Phaser.Scene {
         const lifeRatio = Math.max(0.25, 1 - p.distanceTraveled / p.maxRange);
         g.fillStyle(Math.random() > 0.45 ? 0xff7a22 : 0xffd24d, 0.72 * lifeRatio);
         g.fillCircle(p.x, p.y, p.radius * (1.25 - 0.3 * lifeRatio));
-      } else if (p.kind === 'rocket') {
-        g.lineStyle(5, 0xffd480, 0.9);
+      } else if (p.kind === 'arc_grenade') {
+        const t = Math.min(1, p.distanceTraveled / Math.max(1, p.maxRange));
+        const lift = Math.sin(t * Math.PI) * 28;
+        g.fillStyle(0x090b08, 0.35);
+        g.fillCircle(p.x, p.y, 4.5);
+        g.fillStyle(p.color, 1);
+        g.fillCircle(p.x, p.y - lift, p.radius);
+      } else if (p.kind === 'rocket' || p.kind === 'homing') {
+        g.lineStyle(p.kind === 'homing' ? 4 : 5, p.kind === 'homing' ? 0xff9ef8 : 0xffd480, 0.9);
         g.lineBetween(p.x - nx * 16, p.y - ny * 16, p.x, p.y);
         g.fillStyle(p.color, 1);
         g.fillCircle(p.x, p.y, p.radius);
       } else {
-        const tailLen = p.kind === 'pellet' ? 9 : 16;
-        g.lineStyle(p.kind === 'pellet' ? 2.2 : 2.8, p.color, 0.92);
+        const tailLen = p.kind === 'pellet' ? 9 : p.overclocked ? 22 : 16;
+        g.lineStyle(p.kind === 'pellet' ? 2.2 : p.overclocked ? 3.8 : 2.8, p.color, 0.94);
         g.lineBetween(p.x - nx * tailLen, p.y - ny * tailLen, p.x, p.y);
         g.fillStyle(0xffffff, 0.95);
         g.fillCircle(p.x, p.y, p.radius * 0.65);
@@ -2047,17 +2479,29 @@ export class BattleScene extends Phaser.Scene {
       g.lineBetween(b.x1, b.y1, b.x2, b.y2);
     }
 
+    for (const bolt of this.lightningBolts) {
+      const alpha = Math.max(0, bolt.lifeMs / bolt.maxLifeMs);
+      g.lineStyle(6 * alpha, bolt.color, 0.42 * alpha);
+      g.beginPath();
+      bolt.points.forEach((pt, idx) => (idx === 0 ? g.moveTo(pt.x, pt.y) : g.lineTo(pt.x, pt.y)));
+      g.strokePath();
+      g.lineStyle(2.2 * alpha, 0xffffff, 0.98 * alpha);
+      g.beginPath();
+      bolt.points.forEach((pt, idx) => (idx === 0 ? g.moveTo(pt.x, pt.y) : g.lineTo(pt.x, pt.y)));
+      g.strokePath();
+    }
+
     for (const gr of this.grenades) {
       const urgency = 1 - Math.max(0, gr.fuseMs / gr.maxFuseMs);
       g.fillStyle(0x0b0e08, 0.4);
       g.fillCircle(gr.x + 2, gr.y + 3, gr.radius);
-      g.fillStyle(0x3a4a38, 1);
+      g.fillStyle(this.throwableSpec.emp ? 0x21596e : 0x3a4a38, 1);
       g.fillCircle(gr.x, gr.y, gr.radius);
       g.lineStyle(1.5, 0x161a14, 1);
       g.strokeCircle(gr.x, gr.y, gr.radius);
       const blink = Math.floor(gr.fuseMs / (urgency > 0.6 ? 65 : 140)) % 2 === 0;
       if (blink) {
-        g.fillStyle(0xff4a3a, 1);
+        g.fillStyle(this.throwableSpec.color, 1);
         g.fillCircle(gr.x, gr.y, 2.8);
       }
     }
@@ -2074,12 +2518,19 @@ export class BattleScene extends Phaser.Scene {
       const progress = 1 - e.lifeMs / e.maxLifeMs;
       const curRadius = e.radius * (0.3 + progress * 0.85);
       const alpha = Math.max(0, 1 - progress);
-      g.fillStyle(0xff7722, 0.36 * alpha);
-      g.fillCircle(e.x, e.y, curRadius);
-      g.fillStyle(0xffe17d, 0.65 * alpha);
-      g.fillCircle(e.x, e.y, curRadius * 0.52);
-      g.lineStyle(4 * alpha, 0xffd088, 0.8 * alpha);
-      g.strokeCircle(e.x, e.y, curRadius * 1.04);
+      if (e.ringOnly) {
+        g.fillStyle(e.color, 0.14 * alpha);
+        g.fillCircle(e.x, e.y, curRadius);
+        g.lineStyle(6 * alpha, e.color, 0.92 * alpha);
+        g.strokeCircle(e.x, e.y, curRadius);
+      } else {
+        g.fillStyle(e.color, 0.36 * alpha);
+        g.fillCircle(e.x, e.y, curRadius);
+        g.fillStyle(0xffe17d, 0.65 * alpha);
+        g.fillCircle(e.x, e.y, curRadius * 0.52);
+        g.lineStyle(4 * alpha, 0xffd088, 0.8 * alpha);
+        g.strokeCircle(e.x, e.y, curRadius * 1.04);
+      }
     }
 
     for (const p of this.particles) {
@@ -2099,7 +2550,12 @@ export class BattleScene extends Phaser.Scene {
     const x = this.aimWorldX;
     const y = this.aimWorldY;
 
-    const color = slot.overheatedMs > 0 ? 0xff5a4a : slot.isCharging ? 0x62f2ff : 0xffdf91;
+    const color =
+      slot.overheatedMs > 0
+        ? 0xff5a4a
+        : slot.isCharging || slot.weapon.useHeat
+          ? 0x62f2ff
+          : 0xffdf91;
     g.lineStyle(2, color, 0.92);
     g.lineBetween(x - spreadGap - 6, y, x - spreadGap, y);
     g.lineBetween(x + spreadGap, y, x + spreadGap + 6, y);
@@ -2145,7 +2601,6 @@ export class BattleScene extends Phaser.Scene {
     g.lineStyle(1.5, 0x4b5741, 0.95);
     g.strokeRoundedRect(mx, my, MINIMAP_WIDTH, MINIMAP_HEIGHT, 6);
 
-    // Covers
     for (const record of this.coverRecords) {
       const c = record.entity;
       if (c.destroyed) continue;
@@ -2153,7 +2608,10 @@ export class BattleScene extends Phaser.Scene {
         g.fillStyle(0xff6b4a, 0.9);
         g.fillCircle(mx + c.x * sx, my + c.y * sy, 2.2);
       } else {
-        g.fillStyle(c.kind === 'wall' ? 0x868c8f : 0x9b8a62, 0.65);
+        g.fillStyle(
+          c.kind === 'energy_barrier' ? 0x62f2ff : c.kind === 'wall' ? 0x868c8f : 0x9b8a62,
+          0.7,
+        );
         g.fillRect(
           mx + (c.x - c.width / 2) * sx,
           my + (c.y - c.height / 2) * sy,
@@ -2163,11 +2621,17 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Objective marker
     if (this.mapConfig.captureZone) {
       const cz = this.mapConfig.captureZone;
       g.lineStyle(1.5, this.captureActive ? 0x62f2ff : 0x7ea3ac, 0.9);
       g.strokeCircle(mx + cz.x * sx, my + cz.y * sy, cz.radius * sx);
+    }
+    if (this.dominationState) {
+      for (const pt of this.dominationState.points) {
+        const col = pt.owner === 'ally' ? 0x72df96 : pt.owner === 'enemy' ? 0xff6255 : 0xd9e0de;
+        g.lineStyle(1.8, col, 0.95);
+        g.strokeCircle(mx + pt.x * sx, my + pt.y * sy, Math.max(4, pt.radius * sx));
+      }
     }
     if (this.mapConfig.hq) {
       const hq = this.mapConfig.hq;
@@ -2180,13 +2644,11 @@ export class BattleScene extends Phaser.Scene {
       );
     }
 
-    // Turrets
     for (const t of this.turrets) {
       g.fillStyle(0x62f2ff, 1);
       g.fillCircle(mx + t.x * sx, my + t.y * sy, 3);
     }
 
-    // Units
     for (const u of this.units) {
       if (!u.alive) continue;
       if (u.isPlayer) {
@@ -2198,7 +2660,6 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Camera viewport rect
     const view = this.cameras.main.worldView;
     g.lineStyle(1, 0xffffff, 0.45);
     g.strokeRect(
@@ -2286,6 +2747,9 @@ export class BattleScene extends Phaser.Scene {
 
     return {
       mode: this.startConfig.mode,
+      era: this.startConfig.era,
+      throwableId: this.startConfig.throwableId,
+      throwableName: this.throwableSpec.name,
       hp: Math.round(player?.hp ?? 0),
       maxHp: player?.maxHp ?? this.mapConfig.playerSpawn.hp,
       activeWeaponIndex: activeIndex,
@@ -2293,7 +2757,7 @@ export class BattleScene extends Phaser.Scene {
       weaponDescription: activeWeapon.description,
       slots,
       grenades: this.grenadesLeft,
-      maxGrenades: GRENADE_SPEC.maxCount,
+      maxGrenades: this.throwableSpec.maxCount,
       squadOrder: this.squadOrder,
       wave: this.waveIndex + 1,
       totalWaves: this.mapConfig.waves.length,
@@ -2312,6 +2776,19 @@ export class BattleScene extends Phaser.Scene {
       turretsBuilt: this.economy.turretsBuilt,
       maxTurrets: this.economy.maxTurrets,
       upgrades: this.buildUpgradesHud(alliesAlive),
+      domination: this.dominationState
+        ? {
+            allyScore: Math.round(this.dominationState.allyScore),
+            enemyScore: Math.round(this.dominationState.enemyScore),
+            targetScore: this.dominationState.targetScore,
+            points: this.dominationState.points.map((pt) => ({
+              id: pt.id,
+              label: pt.label,
+              owner: pt.owner,
+              contested: pt.contested,
+            })),
+          }
+        : null,
     };
   }
 }

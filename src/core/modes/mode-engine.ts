@@ -1,4 +1,4 @@
-export type GameModeId = 'assault' | 'defense';
+export type GameModeId = 'assault' | 'defense' | 'domination';
 
 export type ModeMeta = {
   id: GameModeId;
@@ -22,6 +22,13 @@ export const GAME_MODES: readonly ModeMeta[] = [
     subtitle: 'DEFENSE',
     summary: '서쪽 본부(HQ)를 지키며 5개 웨이브를 막고, 골드로 아군·포탑·화력을 강화하세요.',
     objectiveHint: '본부 방어 및 5웨이브 생존',
+  },
+  {
+    id: 'domination',
+    name: '거점 점령전',
+    subtitle: 'DOMINATION',
+    summary: 'A·B·C 3개 거점을 확보해 300점을 먼저 달성하세요. 양측 병력이 계속 증원됩니다.',
+    objectiveHint: 'A·B·C 거점 점령 및 300점 선취',
   },
 ];
 
@@ -61,4 +68,103 @@ export function stepCaptureZone(
   }
 
   return { progress: 0, contested: false, captured: false };
+}
+
+export type PointOwner = 'neutral' | 'ally' | 'enemy';
+
+export type DominationPointState = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  radius: number;
+  control: number; // -1 (enemy) .. 0 (neutral) .. +1 (ally)
+  owner: PointOwner;
+  contested: boolean;
+};
+
+export type DominationState = {
+  points: DominationPointState[];
+  allyScore: number;
+  enemyScore: number;
+  targetScore: number;
+};
+
+export function createDominationState(
+  points: readonly { id: string; label: string; x: number; y: number; radius: number }[],
+  targetScore = 300,
+): DominationState {
+  return {
+    points: points.map((p) => ({
+      ...p,
+      control: 0,
+      owner: 'neutral',
+      contested: false,
+    })),
+    allyScore: 0,
+    enemyScore: 0,
+    targetScore,
+  };
+}
+
+export function stepDominationState(
+  state: DominationState,
+  occupancy: readonly { allies: number; enemies: number }[],
+  dtMs: number,
+  captureDurationMs = 3200,
+  scorePerPointPerSec = 4.5,
+): { next: DominationState; winner: 'ally' | 'enemy' | null } {
+  const dt = Math.max(0, dtMs);
+  const dtSec = dt / 1000;
+  const controlRate = captureDurationMs > 0 ? dt / captureDurationMs : 1;
+
+  let allyOwned = 0;
+  let enemyOwned = 0;
+
+  const nextPoints: DominationPointState[] = state.points.map((pt, idx) => {
+    const occ = occupancy[idx] ?? { allies: 0, enemies: 0 };
+    let control = pt.control;
+    let owner: PointOwner = pt.owner;
+    const contested = occ.allies > 0 && occ.enemies > 0;
+
+    if (!contested) {
+      if (occ.allies > 0) {
+        control = Math.min(1, control + controlRate);
+        if (owner === 'enemy' && control >= 0) owner = 'neutral';
+        if (control >= 0.75) owner = 'ally';
+      } else if (occ.enemies > 0) {
+        control = Math.max(-1, control - controlRate);
+        if (owner === 'ally' && control <= 0) owner = 'neutral';
+        if (control <= -0.75) owner = 'enemy';
+      }
+    }
+
+    if (owner === 'ally') allyOwned += 1;
+    else if (owner === 'enemy') enemyOwned += 1;
+
+    return { ...pt, control, owner, contested };
+  });
+
+  const allyScore = Math.min(
+    state.targetScore,
+    state.allyScore + allyOwned * scorePerPointPerSec * dtSec,
+  );
+  const enemyScore = Math.min(
+    state.targetScore,
+    state.enemyScore + enemyOwned * scorePerPointPerSec * dtSec,
+  );
+
+  let winner: 'ally' | 'enemy' | null = null;
+  if (allyScore >= state.targetScore) winner = 'ally';
+  else if (enemyScore >= state.targetScore) winner = 'enemy';
+
+  return {
+    next: {
+      points: nextPoints,
+      allyScore,
+      enemyScore,
+      targetScore: state.targetScore,
+    },
+    winner,
+  };
 }

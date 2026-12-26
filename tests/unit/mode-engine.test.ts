@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { stepCaptureZone } from '../../src/core/modes/mode-engine';
+import {
+  createDominationState,
+  stepCaptureZone,
+  stepDominationState,
+} from '../../src/core/modes/mode-engine';
 
 describe('stepCaptureZone', () => {
   it('아군만 구역 안에 있으면 점령률이 상승하고 1에서 완료된다', () => {
@@ -24,5 +28,49 @@ describe('stepCaptureZone', () => {
     expect(res.progress).toBeLessThan(0.5);
     expect(res.progress).toBeGreaterThan(0);
     expect(res.contested).toBe(false);
+  });
+});
+
+describe('domination mode', () => {
+  const pts = [
+    { id: 'A', label: 'A', x: 0, y: 0, radius: 80 },
+    { id: 'B', label: 'B', x: 100, y: 0, radius: 80 },
+  ];
+
+  it('아군이 단독 점령하면 소유권이 변경되고 점수가 누적되어 승리한다', () => {
+    let state = createDominationState(pts, 20);
+    const cap = stepDominationState(
+      state,
+      [
+        { allies: 1, enemies: 0 },
+        { allies: 0, enemies: 0 },
+      ],
+      3000,
+    );
+    state = cap.next;
+    expect(state.points[0]!.owner).toBe('ally');
+    expect(state.allyScore).toBeGreaterThan(0);
+
+    // Contested pauses shift
+    const contested = stepDominationState(
+      state,
+      [
+        { allies: 1, enemies: 1 },
+        { allies: 0, enemies: 0 },
+      ],
+      1000,
+    );
+    expect(contested.next.points[0]!.contested).toBe(true);
+    expect(contested.next.points[0]!.control).toBeCloseTo(state.points[0]!.control);
+
+    const win = stepDominationState(
+      state,
+      [
+        { allies: 1, enemies: 0 },
+        { allies: 0, enemies: 0 },
+      ],
+      5000,
+    );
+    expect(win.winner).toBe('ally');
   });
 });

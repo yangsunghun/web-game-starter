@@ -24,6 +24,7 @@ export type FireShotEvent = {
   anglesRad: number[];
   recoilKick: number;
   muzzleHeatRatio: number;
+  overclocked: boolean;
 };
 
 function degToRad(deg: number): number {
@@ -239,10 +240,22 @@ export class WeaponController {
     const { weapon } = slot;
     slot.cooldownMs = weapon.fireIntervalMs;
 
+    let overclocked = false;
+    let finalDamageMultiplier = damageMultiplier * this.modifiers.damageMultiplier;
+
     if (!weapon.useHeat) {
       slot.ammo = Math.max(0, slot.ammo - 1);
     } else {
       const maxHeat = weapon.maxHeat ?? 100;
+      const heatRatioBefore = slot.heat / maxHeat;
+      if (
+        weapon.heatBonusThreshold !== undefined &&
+        weapon.heatBonusMultiplier !== undefined &&
+        heatRatioBefore >= weapon.heatBonusThreshold
+      ) {
+        overclocked = true;
+        finalDamageMultiplier *= weapon.heatBonusMultiplier;
+      }
       const heatGain = (weapon.heatPerShot ?? 25) * (0.65 + 0.35 * damageMultiplier);
       slot.heat = Math.min(maxHeat, slot.heat + heatGain);
       if (slot.heat >= maxHeat) {
@@ -268,10 +281,11 @@ export class WeaponController {
     const muzzleHeatRatio = weapon.useHeat ? slot.heat / (weapon.maxHeat ?? 100) : 0;
     return {
       weapon,
-      damageMultiplier: damageMultiplier * this.modifiers.damageMultiplier,
+      damageMultiplier: finalDamageMultiplier,
       anglesRad,
       recoilKick: weapon.recoilKick * damageMultiplier,
       muzzleHeatRatio,
+      overclocked,
     };
   }
 }

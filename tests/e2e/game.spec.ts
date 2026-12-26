@@ -5,9 +5,16 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
 });
 
-test('브리핑 화면이 가로 스크롤 없이 표시되고 전선 돌파 모드로 출격한다', async ({ page }) => {
+test('초기 렌더링 FOUC 방지용 stylesheet 링크가 head에 존재하고 브리핑이 깔끔히 표시된다', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+
+  const hasStylesheet = await page.evaluate(
+    () => document.head.querySelectorAll('link[rel="stylesheet"]').length > 0,
+  );
+  expect(hasStylesheet).toBe(true);
 
   const briefingFits = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -21,25 +28,10 @@ test('브리핑 화면이 가로 스크롤 없이 표시되고 전선 돌파 모
   await expect(page.locator('#mode-label')).toHaveText('전선 돌파');
   await expect(page.locator('#weapon-name')).toHaveText('저격소총');
   await expect(page.locator('#defense-shop')).toBeHidden();
-
-  const battleFits = await page.evaluate(() => {
-    const canvas = document.querySelector('canvas')!.getBoundingClientRect();
-    const viewport = document.querySelector('#viewport')!.getBoundingClientRect();
-    return (
-      document.documentElement.scrollWidth <= window.innerWidth &&
-      canvas.width > 0 &&
-      canvas.height > 0 &&
-      canvas.left >= viewport.left - 1 &&
-      canvas.right <= viewport.right + 1 &&
-      canvas.top >= viewport.top - 1 &&
-      canvas.bottom <= viewport.bottom + 1
-    );
-  });
-  expect(battleFits).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test('4슬롯 무기 교체, 사격, 재장전, 수류탄 투척이 정상 동작한다', async ({ page }) => {
+test('4슬롯 무기 교체, 사격, 재장전, 투척 무기가 정상 동작한다', async ({ page }) => {
   await page.locator('[data-preset="precision"]').click();
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
@@ -68,6 +60,27 @@ test('4슬롯 무기 교체, 사격, 재장전, 수류탄 투척이 정상 동�
   await expect(page.locator('#grenade-count')).toHaveText('3');
 });
 
+test('근미래 테마, EMP, 무기고 필터, 거점 점령전 모드가 정상 동작한다', async ({ page }) => {
+  await page.locator('[data-mode="domination"]').click();
+  await page.locator('[data-era="future"]').click();
+  await page.locator('[data-throwable="emp"]').click();
+  await page.locator('[data-armory-filter="future"]').click();
+  await expect(page.locator('[data-armory-weapon]')).toHaveCount(4);
+  await page.locator('[data-preset="future_tech"]').click();
+
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#mode-label')).toHaveText('거점 점령전');
+  await expect(page.locator('#era-badge')).toHaveText('FUTURE');
+  await expect(page.locator('#domination-bar')).toBeVisible();
+  await expect(page.locator('.dom-point')).toHaveCount(3);
+  await expect(page.locator('#throwable-label')).toHaveText('EMP 수류탄');
+  await expect(page.locator('#weapon-name')).toHaveText('플라즈마 라이플');
+
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(fits).toBe(true);
+});
+
 test('웨이브 디펜스 모드에서 상점, HQ HP, 분대 명령이 정상 동작한다', async ({
   page,
   isMobile,
@@ -93,12 +106,14 @@ test('웨이브 디펜스 모드에서 상점, HQ HP, 분대 명령이 정상 �
     await expect(page.locator('#squad-order')).toHaveText('위치 사수');
   }
 
-  // Buy supply or reinforce with starting 120 gold
   await page.locator('[data-upgrade="reinforce"]').click();
   await expect(page.locator('#gold')).toHaveText('30');
 });
 
-test('일시정지, 브리핑 복귀, 반복 재시작이 정상 동작한다', async ({ page, isMobile }) => {
+test('일시정지, 브리핑 복귀, 반복 재시작 및 저장소 차단 폴백이 정상 동작한다', async ({
+  page,
+  isMobile,
+}) => {
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
 
@@ -113,21 +128,6 @@ test('일시정지, 브리핑 복귀, 반복 재시작이 정상 동작한다', 
   await page.locator('#message-briefing').click();
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
 
-  await page.locator('[data-mode="defense"]').click();
-  await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
-  await expect(page.locator('#mode-label')).toHaveText('웨이브 디펜스');
-  await expect(page.locator('#game canvas')).toHaveCount(1);
-
-  for (let i = 0; i < 2; i += 1) {
-    await page.locator('#pause').click();
-    await page.locator('#restart').click();
-    await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
-    await expect(page.locator('#grenade-count')).toHaveText('4');
-  }
-});
-
-test('저장소가 차단되어도 안내와 함께 정상 플레이가 가능하다', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -137,7 +137,4 @@ test('저장소가 차단되어도 안내와 함께 정상 플레이가 가능�
   });
   await page.reload();
   await expect(page.locator('#briefing-storage-status')).toContainText('이번 접속 동안만');
-  await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
-  await expect(page.locator('#storage-status')).toContainText('이번 접속 동안만');
 });

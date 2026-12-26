@@ -28,6 +28,18 @@ export const LOADOUT_PRESETS: readonly LoadoutPreset[] = [
     description: '저격총과 미래형 레일건을 활용한 관통 특화 조합',
     weapons: ['sniper', 'smg', 'flamethrower', 'railgun'],
   },
+  {
+    id: 'modern_ops',
+    name: '현대전 전술',
+    description: 'M4A1, DMR, 샷건, 곡사 유탄발사기 전술 조합',
+    weapons: ['assault_rifle', 'dmr', 'shotgun', 'grenade_launcher'],
+  },
+  {
+    id: 'future_tech',
+    name: '근미래 특수',
+    description: '플라즈마 과열, 체인 아크건, 유도 미사일, 레일건 조합',
+    weapons: ['plasma_rifle', 'arc_cannon', 'smart_launcher', 'railgun'],
+  },
 ];
 
 export const DEFAULT_LOADOUT: readonly WeaponId[] = LOADOUT_PRESETS[0]!.weapons;
