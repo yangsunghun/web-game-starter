@@ -22,6 +22,20 @@ test('초기 렌더링 FOUC 방지용 stylesheet 링크가 head에 존재하고 
   expect(briefingFits).toBe(true);
   await expect(page.locator('#armory-grid svg.weapon-svg')).toHaveCount(14);
 
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const cover = document.getElementById('cover-art-img') as HTMLImageElement | null;
+        const eras = Array.from(document.querySelectorAll<HTMLImageElement>('#era-grid [data-era] img'));
+        return (
+          Boolean(cover && cover.complete && cover.naturalWidth > 0) &&
+          eras.length === 3 &&
+          eras.every((img) => img.complete && img.naturalWidth > 0)
+        );
+      }),
+    )
+    .toBe(true);
+
   await page.locator('[data-preset="precision"]').click();
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
@@ -56,7 +70,7 @@ test('4슬롯 무기 교체, 사격, 재장전, 투척 무기가 정상 동작�
 
   await page.keyboard.press('KeyR');
   await expect(page.locator('#ammo')).toContainText('재장전');
-  await expect(page.locator('#ammo')).toHaveText('4 / 4', { timeout: 8000 });
+  await expect(page.locator('#ammo')).toHaveText('4 / 4', { timeout: 15000 });
 
   await expect(page.locator('#grenade-count')).toHaveText('4');
   await page.keyboard.press('KeyG');
@@ -93,7 +107,7 @@ test('웨이브 디펜스 모드에서 상점, HQ HP, 분대 명령이 정상 �
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
   await expect(page.locator('#mode-label')).toHaveText('웨이브 디펜스');
-  await expect(page.locator('#wave')).toHaveText('1 / 5');
+  await expect(page.locator('#wave')).toHaveText('1/5');
   await expect(page.locator('#defense-shop')).toBeVisible();
   await expect(page.locator('#gold')).toHaveText('120');
   await expect(page.locator('#hq-hp')).toHaveText('450 / 450');

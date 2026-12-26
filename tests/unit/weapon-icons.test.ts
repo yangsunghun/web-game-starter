@@ -1,15 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { THROWABLES, WEAPONS } from '../../src/data/weapons';
-import { getThrowableIconSvg, getWeaponIconSvg } from '../../src/ui/weapon-icons';
+import {
+  getHudIconSvg,
+  getModeIconSvg,
+  getOrderIconSvg,
+  getThrowableIconSvg,
+  getWeaponIconSvg,
+  getWeaponStatBars,
+  type HudIconKind,
+} from '../../src/ui/weapon-icons';
 
 describe('weapon-icons', () => {
-  it('모든 14종 무기가 유효한 인라인 SVG 마크업을 반환한다', () => {
+  it('모든 14종 무기가 유효한 인라인 SVG 마크업과 0..100 스탯 바를 반환한다', () => {
     expect(WEAPONS).toHaveLength(14);
     for (const weapon of WEAPONS) {
       const svg = getWeaponIconSvg(weapon.id);
       expect(svg).toContain('<svg');
       expect(svg).toContain('</svg>');
       expect(svg).toContain('viewBox="0 0 64 24"');
+
+      const bars = getWeaponStatBars(weapon);
+      expect(bars.power).toBeGreaterThanOrEqual(0);
+      expect(bars.power).toBeLessThanOrEqual(100);
+      expect(bars.rate).toBeGreaterThanOrEqual(0);
+      expect(bars.rate).toBeLessThanOrEqual(100);
+      expect(bars.range).toBeGreaterThanOrEqual(0);
+      expect(bars.range).toBeLessThanOrEqual(100);
     }
   });
 
@@ -20,6 +36,31 @@ describe('weapon-icons', () => {
       expect(svg).toContain('<svg');
       expect(svg).toContain('</svg>');
       expect(svg).toContain('viewBox="0 0 24 24"');
+    }
+  });
+
+  it('모드, 분대 명령, HUD 아이콘이 모두 유효한 SVG를 반환한다', () => {
+    for (const mode of ['assault', 'defense', 'domination'] as const) {
+      expect(getModeIconSvg(mode)).toContain('<svg');
+    }
+    for (const order of ['follow', 'charge', 'hold'] as const) {
+      expect(getOrderIconSvg(order)).toContain('<svg');
+    }
+    const hudKinds: HudIconKind[] = [
+      'hp',
+      'wave',
+      'enemy',
+      'ally',
+      'kill',
+      'score',
+      'best',
+      'gold',
+      'hq',
+      'sound_on',
+      'sound_off',
+    ];
+    for (const kind of hudKinds) {
+      expect(getHudIconSvg(kind)).toContain('<svg');
     }
   });
 });
