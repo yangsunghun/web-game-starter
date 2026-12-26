@@ -20,6 +20,23 @@ function hasClearLos(
   return true;
 }
 
+function overlapsBlockingCover(
+  map: BattlefieldConfig,
+  x: number,
+  y: number,
+  margin: number,
+): string | null {
+  for (const c of map.covers) {
+    if (!COVER_STATS[c.kind].blocksMovement) continue;
+    const hw = c.width / 2 + margin;
+    const hh = c.height / 2 + margin;
+    if (x > c.x - hw && x < c.x + hw && y > c.y - hh && y < c.y + hh) {
+      return `${c.kind}@(${c.x},${c.y},${c.width}x${c.height})`;
+    }
+  }
+  return null;
+}
+
 describe('11 unique stage maps (9 campaign + 2 event)', () => {
   it('모든 11개 스테이지는 고유한 전용 맵, theater, TerrainZone을 가진다', () => {
     const instances = new Set<BattlefieldConfig>();
@@ -71,7 +88,44 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
     }
   });
 
-  it('잠입 암살(SPEC-OPS) 맵 7종은 HVT 2명 이상과 시작 프레임 0 LOS 차단을 보장한다', () => {
+  it('모든 맵의 스폰·순찰 웨이포인트·터렛은 이동 차단 구조물과 겹치지 않는다', () => {
+    for (const stage of ALL_STAGES) {
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      expect(
+        overlapsBlockingCover(map, map.playerSpawn.x, map.playerSpawn.y, 16),
+        `${stage.id} playerSpawn (${map.playerSpawn.x},${map.playerSpawn.y})`,
+      ).toBeNull();
+
+      for (const a of map.allies) {
+        expect(
+          overlapsBlockingCover(map, a.x, a.y, 16),
+          `${stage.id} ally (${a.x},${a.y})`,
+        ).toBeNull();
+      }
+      for (const w of map.waves) {
+        for (const e of w) {
+          expect(
+            overlapsBlockingCover(map, e.x, e.y, 16),
+            `${stage.id} enemy (${e.x},${e.y})`,
+          ).toBeNull();
+          for (const pt of e.patrol ?? []) {
+            expect(
+              overlapsBlockingCover(map, pt.x, pt.y, 14),
+              `${stage.id} patrol (${pt.x},${pt.y})`,
+            ).toBeNull();
+          }
+        }
+      }
+      for (const t of map.enemyTurrets ?? []) {
+        expect(
+          overlapsBlockingCover(map, t.x, t.y, 16),
+          `${stage.id} turret (${t.x},${t.y})`,
+        ).toBeNull();
+      }
+    }
+  });
+
+  it('잠입 암살(SPEC-OPS) 맵 7종은 HVT 2명 이상과 스케일된 탐지 거리 기준 시작 프레임 0 LOS 차단을 보장한다', () => {
     const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
     for (const id of stealthIds) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
@@ -80,12 +134,15 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
       const py = map.playerSpawn.y;
       const enemies = map.waves[0] ?? [];
       const hvtCount = enemies.filter((e) => e.hvt).length;
+      const detectMult = map.difficulty?.enemyDetectMult ?? 1;
       expect(hvtCount, `${id} HVT count`).toBeGreaterThanOrEqual(2);
       expect(map.allies, `${id} solo allies`).toHaveLength(0);
 
       for (const enemy of enemies) {
         const dist = Math.hypot(enemy.x - px, enemy.y - py);
-        const detectRange = getRoleDetectRange(ROLE_STATS[enemy.role].preferredRange);
+        const detectRange = Math.round(
+          getRoleDetectRange(ROLE_STATS[enemy.role].preferredRange) * detectMult,
+        );
         const spotted = dist <= detectRange && hasClearLos(map, enemy.x, enemy.y, px, py);
         expect(spotted, `${id} enemy (${enemy.x},${enemy.y}) sees player at spawn`).toBe(false);
       }
@@ -96,5 +153,37 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
         expect(spotted, `${id} turret (${et.x},${et.y}) sees player at spawn`).toBe(false);
       }
     }
+  });
+
+  it('잠입 암살 맵 7종은 스폰 구역 다양성(최소 5곳 이상)을 가진다', () => {
+    const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
+    const regions = new Set<string>();
+    for (const id of stealthIds) {
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      const rx = map.playerSpawn.x / map.width;
+      const ry = map.playerSpawn.y / map.height;
+      const col = rx < 0.33 ? 'W' : rx > 0.67 ? 'E' : 'C';
+      const row = ry < 0.33 ? 'N' : ry > 0.67 ? 'S' : 'M';
+      regions.add(`${row}${col}`);
+    }
+    expect(regions.size).toBeGreaterThanOrEqual(5);
+  });
+
+  it('잠입 암살 스테이지 7종은 진행 순서대로 난이도(위협 지수·티어)가 상승한다', () => {
+    const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
+    let prevThreat = 0;
+    let prevTier = 0;
+    for (const id of stealthIds) {
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const diff = getMapForStage(stage.id, stage.mode, stage.era).difficulty;
+      expect(diff, `${id} difficulty defined`).toBeDefined();
+      const threat = diff!.enemyHpMult * diff!.enemyDamageMult * diff!.enemyFireRateMult;
+      expect(threat, `${id} threat > prev`).toBeGreaterThan(prevThreat);
+      expect(diff!.tier, `${id} tier >= prev`).toBeGreaterThanOrEqual(prevTier);
+      prevThreat = threat;
+      prevTier = diff!.tier;
+    }
+    expect(prevTier).toBe(5);
   });
 });

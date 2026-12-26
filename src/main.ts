@@ -30,6 +30,7 @@ import type { UpgradeId } from './core/modes/defense-economy';
 import { GAME_MODES } from './core/modes/mode-engine';
 import { COVER_ART_URL, ERA_ART_URLS, WEAPON_ART_URLS } from './data/art-assets';
 import { ERA_THEMES } from './data/eras';
+import { DEFAULT_STAGE_DIFFICULTY, getMapForStage } from './data/maps';
 import {
   getThrowableById,
   getWeaponById,
@@ -434,6 +435,9 @@ function renderBriefing() {
     const cleared = progress.clearedStages.includes(stage.id);
     const modeMeta = GAME_MODES.find((m) => m.id === stage.mode) ?? GAME_MODES[0]!;
     const bestScore = progress.stageBestScores[stage.id] ?? 0;
+    const diff =
+      getMapForStage(stage.id, stage.mode, stage.era).difficulty ?? DEFAULT_STAGE_DIFFICULTY;
+    const stars = `${'★'.repeat(diff.tier)}${'☆'.repeat(5 - diff.tier)}`;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `stage-card${stage.isEvent ? ' event-card' : ''}${cleared ? ' cleared' : ''}${unlocked ? '' : ' locked'}`;
@@ -459,8 +463,8 @@ function renderBriefing() {
       </div>
       <div class="stage-rewards"></div>
       <div class="stage-best">
-        <span>BEST</span>
-        <strong>${formatScore.format(bestScore)}</strong>
+        <span class="diff-badge tier-${diff.tier}">${stars} ${diff.label}</span>
+        <span>BEST <strong>${formatScore.format(bestScore)}</strong></span>
       </div>
     `;
     const rewardBox = btn.querySelector<HTMLElement>('.stage-rewards');

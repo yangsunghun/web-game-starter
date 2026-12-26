@@ -55,7 +55,13 @@ import {
 import { WeaponController } from '../core/weapons/weapon-controller';
 import type { StageId } from '../core/campaign/progression';
 import { ERA_THEMES, type EraTheme } from '../data/eras';
-import { getMapForStage, type BattlefieldConfig, type UnitSpawn } from '../data/maps';
+import {
+  DEFAULT_STAGE_DIFFICULTY,
+  getMapForStage,
+  type BattlefieldConfig,
+  type StageDifficulty,
+  type UnitSpawn,
+} from '../data/maps';
 import {
   getThrowableById,
   getWeaponById,
@@ -345,6 +351,7 @@ export class BattleScene extends Phaser.Scene {
   private theme!: EraTheme;
   private throwableSpec!: ThrowableSpec;
   private mapConfig!: BattlefieldConfig;
+  private difficulty: StageDifficulty = DEFAULT_STAGE_DIFFICULTY;
   private weaponController!: WeaponController;
   private activeWeapons: WeaponSpec[] = [];
   private economy: DefenseEconomyState = createDefenseEconomy();
@@ -456,6 +463,7 @@ export class BattleScene extends Phaser.Scene {
       this.startConfig.mode,
       this.startConfig.era,
     );
+    this.difficulty = this.mapConfig.difficulty ?? DEFAULT_STAGE_DIFFICULTY;
     const validatedIds = validateLoadout(this.startConfig.weaponIds);
     this.activeWeapons = validatedIds.map(getWeaponById);
     this.weaponController = new WeaponController(this.activeWeapons);
@@ -610,6 +618,7 @@ export class BattleScene extends Phaser.Scene {
     this.coverDirty = true;
 
     for (const et of this.mapConfig.enemyTurrets ?? []) {
+      const turretHp = this.difficulty.turretHp ?? 95;
       this.enemyTurrets.push({
         id: this.nextId++,
         x: et.x,
@@ -619,8 +628,8 @@ export class BattleScene extends Phaser.Scene {
         sweepRad: et.sweepRad,
         sweepDir: 1,
         range: et.range,
-        hp: 95,
-        maxHp: 95,
+        hp: turretHp,
+        maxHp: turretHp,
         cooldownMs: 300,
         flashMs: 0,
         locked: false,
@@ -904,7 +913,8 @@ export class BattleScene extends Phaser.Scene {
         this.alertCount += 1;
         this.options.sound.playAlert();
         unit.facing = Math.atan2(y - unit.zone.y, x - unit.zone.x);
-        unit.fireCooldownMs = Math.max(unit.fireCooldownMs, 240);
+        const reactionMs = Math.max(120, Math.round(250 / this.difficulty.enemyFireRateMult));
+        unit.fireCooldownMs = Math.max(unit.fireCooldownMs, reactionMs);
       }
     }
   }
@@ -1042,11 +1052,13 @@ export class BattleScene extends Phaser.Scene {
   ): UnitActor {
     const stats = ROLE_STATS[role];
     const radius = isPlayer ? 15 : role === 'heavy' ? 19 : 14;
-    const maxHp = isPlayer
+    const baseMaxHp = isPlayer
       ? this.mapConfig.playerSpawn.hp
       : opts?.hvt
         ? Math.round(stats.maxHp * 0.85)
         : stats.maxHp;
+    const maxHp =
+      team === 'enemy' ? Math.round(baseMaxHp * this.difficulty.enemyHpMult) : baseMaxHp;
     const zone = this.add.zone(x, y, radius * 2, radius * 2);
     this.unitGroup.add(zone);
     const body = zone.body as Phaser.Physics.Arcade.Body;
@@ -1812,7 +1824,7 @@ export class BattleScene extends Phaser.Scene {
       if (target) {
         et.angle = Math.atan2(target.zone.y - et.y, target.zone.x - et.x);
         if (et.cooldownMs <= 0) {
-          et.cooldownMs = 360;
+          et.cooldownMs = this.difficulty.turretFireIntervalMs ?? 360;
           et.flashMs = 60;
           const mx = et.x + Math.cos(et.angle) * 20;
           const my = et.y + Math.sin(et.angle) * 20;
@@ -1824,7 +1836,7 @@ export class BattleScene extends Phaser.Scene {
             y: my,
             vx: Math.cos(et.angle) * 460,
             vy: Math.sin(et.angle) * 460,
-            damage: 11,
+            damage: this.difficulty.turretDamage ?? 11,
             radius: 3.5,
             color: 0xff5a4a,
             distanceTraveled: 0,
@@ -1928,13 +1940,22 @@ export class BattleScene extends Phaser.Scene {
 
       const stats = ROLE_STATS[unit.role];
       const wireSlow = this.isInBarbedWire(unit.zone.x, unit.zone.y) ? 0.52 : 1;
+      const speedMult = unit.team === 'enemy' ? this.difficulty.enemySpeedMult : 1;
 
       // Enemy awareness & patrol/investigate loop (stealth & assault modes)
       if (
         unit.team === 'enemy' &&
         (this.startConfig.mode === 'stealth' || this.startConfig.mode === 'assault')
       ) {
-        const detectRange = getRoleDetectRange(stats.preferredRange);
+        const detectRange = Math.round(
+          getRoleDetectRange(stats.preferredRange) * this.difficulty.enemyDetectMult,
+        );
+        const memoryDurationMs = Math.round(
+          DEFAULT_AWARENESS_CONFIG.memoryDurationMs * this.difficulty.enemyDetectMult,
+        );
+        const investigateDurationMs = Math.round(
+          DEFAULT_AWARENESS_CONFIG.investigateDurationMs * this.difficulty.enemyDetectMult,
+        );
         let visibleTarget: AITargetView | null = null;
         let visibleDist = Number.POSITIVE_INFINITY;
         for (const t of enemyTargets) {
@@ -1953,7 +1974,7 @@ export class BattleScene extends Phaser.Scene {
           visibleTarget,
           Boolean(visibleTarget),
           dtMs,
-          { ...DEFAULT_AWARENESS_CONFIG, detectRange },
+          { detectRange, memoryDurationMs, investigateDurationMs },
         );
         unit.awareness = nextAwareness;
         if (prevState !== 'alert' && nextAwareness.state === 'alert') {
@@ -1962,7 +1983,8 @@ export class BattleScene extends Phaser.Scene {
           if (visibleTarget) {
             unit.facing = Math.atan2(visibleTarget.y - unit.zone.y, visibleTarget.x - unit.zone.x);
           }
-          unit.fireCooldownMs = Math.max(unit.fireCooldownMs, 240);
+          const reactionMs = Math.max(120, Math.round(250 / this.difficulty.enemyFireRateMult));
+          unit.fireCooldownMs = Math.max(unit.fireCooldownMs, reactionMs);
         }
 
         if (unit.awareness.state === 'suspicious') {
@@ -1972,8 +1994,8 @@ export class BattleScene extends Phaser.Scene {
           if (dist > 28) {
             unit.facing = Math.atan2(dy, dx);
             unit.body.setVelocity(
-              (dx / dist) * stats.speed * 0.6 * wireSlow,
-              (dy / dist) * stats.speed * 0.6 * wireSlow,
+              (dx / dist) * stats.speed * speedMult * 0.6 * wireSlow,
+              (dy / dist) * stats.speed * speedMult * 0.6 * wireSlow,
             );
           } else {
             unit.body.setVelocity(0, 0);
@@ -1999,8 +2021,8 @@ export class BattleScene extends Phaser.Scene {
             } else {
               unit.facing = Math.atan2(dy, dx);
               unit.body.setVelocity(
-                (dx / dist) * stats.speed * 0.45 * wireSlow,
-                (dy / dist) * stats.speed * 0.45 * wireSlow,
+                (dx / dist) * stats.speed * speedMult * 0.45 * wireSlow,
+                (dy / dist) * stats.speed * speedMult * 0.45 * wireSlow,
               );
             }
           } else {
@@ -2017,8 +2039,8 @@ export class BattleScene extends Phaser.Scene {
           if (dist > 28) {
             unit.facing = Math.atan2(dy, dx);
             unit.body.setVelocity(
-              (dx / dist) * stats.speed * 0.85 * wireSlow,
-              (dy / dist) * stats.speed * 0.85 * wireSlow,
+              (dx / dist) * stats.speed * speedMult * 0.85 * wireSlow,
+              (dy / dist) * stats.speed * speedMult * 0.85 * wireSlow,
             );
           } else {
             unit.body.setVelocity(0, 0);
@@ -2071,14 +2093,16 @@ export class BattleScene extends Phaser.Scene {
 
       unit.facing = decision.aimAngle;
       unit.body.setVelocity(
-        decision.moveX * stats.speed * wireSlow,
-        decision.moveY * stats.speed * wireSlow,
+        decision.moveX * stats.speed * speedMult * wireSlow,
+        decision.moveY * stats.speed * speedMult * wireSlow,
       );
 
       unit.fireCooldownMs -= dtMs;
       if (decision.shouldFire && unit.fireCooldownMs <= 0) {
         unit.recoilOffset = 0.85;
-        unit.fireCooldownMs = stats.fireIntervalMs * (0.88 + Math.random() * 0.24);
+        const fireRateMult = unit.team === 'enemy' ? this.difficulty.enemyFireRateMult : 1;
+        const dmgMult = unit.team === 'enemy' ? this.difficulty.enemyDamageMult : 1;
+        unit.fireCooldownMs = (stats.fireIntervalMs / fireRateMult) * (0.88 + Math.random() * 0.24);
         const jitter = ((Math.random() - 0.5) * stats.spreadDeg * Math.PI) / 180;
         const angle = unit.facing + jitter;
         const mx = unit.zone.x + Math.cos(angle) * (unit.radius + 14);
@@ -2091,7 +2115,7 @@ export class BattleScene extends Phaser.Scene {
           y: my,
           vx: Math.cos(angle) * stats.bulletSpeed,
           vy: Math.sin(angle) * stats.bulletSpeed,
-          damage: stats.damage,
+          damage: Math.round(stats.damage * dmgMult),
           radius: unit.role === 'heavy' ? 6 : 3,
           color: unit.team === 'ally' ? 0xffe08a : unit.role === 'heavy' ? 0xff5a45 : 0xff9a8a,
           distanceTraveled: 0,

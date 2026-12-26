@@ -905,6 +905,7 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   font-family: ui-monospace, monospace;
   font-size: 0.7rem;
   color: var(--muted);
@@ -912,6 +913,42 @@ kbd {
 
 .stage-best strong {
   color: var(--ok);
+}
+
+.diff-badge {
+  font-family: ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+  white-space: nowrap;
+}
+
+.diff-badge.tier-1,
+.diff-badge.tier-2 {
+  color: var(--ok);
+  border-color: #427a52;
+  background: #102416;
+}
+
+.diff-badge.tier-3 {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+  background: #221f11;
+}
+
+.diff-badge.tier-4 {
+  color: #ffb266;
+  border-color: #8f5829;
+  background: #29190d;
+}
+
+.diff-badge.tier-5 {
+  color: #ff8e82;
+  border-color: #a63a30;
+  background: #30120f;
 }
 
 /* ---- VIEW 3 & 4: FULL-SCREEN GUN LOCKER / ARMORY ---- */

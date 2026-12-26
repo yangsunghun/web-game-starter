@@ -76,6 +76,29 @@ export type DominationPointConfig = {
   radius: number;
 };
 
+export type StageDifficulty = {
+  tier: 1 | 2 | 3 | 4 | 5;
+  label: string;
+  enemyHpMult: number;
+  enemyDamageMult: number;
+  enemyFireRateMult: number;
+  enemySpeedMult: number;
+  enemyDetectMult: number;
+  turretHp?: number;
+  turretDamage?: number;
+  turretFireIntervalMs?: number;
+};
+
+export const DEFAULT_STAGE_DIFFICULTY: StageDifficulty = {
+  tier: 2,
+  label: 'TACTICAL',
+  enemyHpMult: 1.0,
+  enemyDamageMult: 1.0,
+  enemyFireRateMult: 1.0,
+  enemySpeedMult: 1.0,
+  enemyDetectMult: 1.0,
+};
+
 export type BattleTheater =
   | 'beach'
   | 'bunker'
@@ -95,6 +118,7 @@ export type BattlefieldConfig = {
   width: number;
   height: number;
   fixedCamera?: boolean;
+  difficulty?: StageDifficulty;
   objectiveHint?: string;
   playerSpawn: { x: number; y: number; hp: number; speed: number };
   allies: readonly UnitSpawn[];
@@ -111,13 +135,22 @@ export type BattlefieldConfig = {
   stealthMode?: boolean;
 };
 
-// ==================== 1-1: WWII NORMANDY BEACH LANDING (Vertical S -> N) ====================
+// ==================== EV-1: WWII NORMANDY BEACH LANDING (Vertical S -> N) ====================
 
 export const MAP_WW2_1_BEACH: BattlefieldConfig = {
   mode: 'assault',
   theater: 'beach',
   width: 1080,
   height: 1460,
+  difficulty: {
+    tier: 2,
+    label: 'TACTICAL',
+    enemyHpMult: 1.0,
+    enemyDamageMult: 1.0,
+    enemyFireRateMult: 1.0,
+    enemySpeedMult: 1.0,
+    enemyDetectMult: 1.0,
+  },
   objectiveHint: 'WAVE 1 · 남쪽 해변 상륙 — 북쪽 벙커 거점을 돌파하세요',
   playerSpawn: { x: 540, y: 1290, hp: 140, speed: 138 },
   allies: [
@@ -192,7 +225,7 @@ export const MAP_WW2_1_BEACH: BattlefieldConfig = {
   ],
 };
 
-// ==================== 1-2: WWII OFFICER BUNKER SPEC-OPS (Fixed 960x580) ====================
+// ==================== 1-1: WWII SW TRENCH ZIG-ZAG SPEC-OPS (Fixed 960x580) ====================
 
 export const MAP_WW2_2_BUNKER_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
@@ -201,238 +234,294 @@ export const MAP_WW2_2_BUNKER_STEALTH: BattlefieldConfig = {
   fixedCamera: true,
   width: 960,
   height: 580,
-  objectiveHint: 'SPEC-OPS · 고정 화면 요새 — 엄폐물로 사선을 끊고 HVT 2명을 제거하세요',
-  playerSpawn: { x: 76, y: 290, hp: 120, speed: 138 },
+  difficulty: {
+    tier: 1,
+    label: 'ROOKIE',
+    enemyHpMult: 0.9,
+    enemyDamageMult: 0.85,
+    enemyFireRateMult: 0.85,
+    enemySpeedMult: 0.92,
+    enemyDetectMult: 0.9,
+  },
+  objectiveHint: 'SPEC-OPS · 남서 참호 돌파 — 지그재그 진지를 우회해 HVT 2명을 제거하세요',
+  playerSpawn: { x: 78, y: 506, hp: 125, speed: 138 },
   allies: [],
   zones: [
-    // Left staging trench
-    { kind: 'trench', x: 80, y: 290, width: 110, height: 340 },
-    // Flanking mud trenches
-    { kind: 'trench', x: 440, y: 110, width: 320, height: 76 },
-    { kind: 'trench', x: 440, y: 470, width: 320, height: 76 },
+    // SW staging dugout
+    { kind: 'trench', x: 105, y: 495, width: 175, height: 155 },
+    // Diagonal zig-zag trenches heading NE
+    { kind: 'trench', x: 325, y: 295, width: 110, height: 220 },
+    { kind: 'trench', x: 525, y: 120, width: 250, height: 84 },
     // Shell craters
-    { kind: 'crater', x: 420, y: 290, width: 88, height: 72 },
-    { kind: 'crater', x: 615, y: 290, width: 76, height: 64 },
-    // NE & SE officer bunkers
-    { kind: 'indoor', x: 830, y: 110, width: 200, height: 150 },
-    { kind: 'indoor', x: 830, y: 470, width: 200, height: 150 },
+    { kind: 'crater', x: 520, y: 390, width: 96, height: 80 },
+    { kind: 'crater', x: 220, y: 245, width: 84, height: 70 },
+    // NW concrete pillbox, SE supply depot, NE officer bunker
+    { kind: 'indoor', x: 135, y: 110, width: 190, height: 145 },
+    { kind: 'indoor', x: 790, y: 475, width: 245, height: 155 },
+    { kind: 'indoor', x: 835, y: 115, width: 205, height: 160 },
   ],
   covers: [
-    // Full LOS baffle sealing (76,290) on frame 0 while leaving North/South trench flanks
-    { kind: 'wall', x: 210, y: 290, width: 36, height: 190 },
-    { kind: 'wall', x: 300, y: 120, width: 34, height: 220 },
-    { kind: 'wall', x: 300, y: 460, width: 34, height: 220 },
-    // Mid-yard bunker divider & wreck
-    { kind: 'wreck', x: 520, y: 290, width: 76, height: 46 },
-    { kind: 'wire', x: 390, y: 110, width: 34, height: 92 },
-    { kind: 'wire', x: 390, y: 470, width: 34, height: 92 },
-    // Officer bunker walls
-    { kind: 'wall', x: 725, y: 120, width: 26, height: 120 },
-    { kind: 'wall', x: 825, y: 190, width: 170, height: 24 },
-    { kind: 'wall', x: 725, y: 460, width: 26, height: 120 },
-    { kind: 'wall', x: 825, y: 390, width: 170, height: 24 },
-    // Tactical crates & barrels
-    { kind: 'sandbag', x: 470, y: 195, width: 76, height: 22 },
-    { kind: 'sandbag', x: 470, y: 385, width: 76, height: 22 },
-    { kind: 'crate', x: 645, y: 110, width: 38, height: 38 },
-    { kind: 'crate', x: 645, y: 470, width: 38, height: 38 },
-    { kind: 'barrel', x: 770, y: 100, width: 28, height: 28 },
-    { kind: 'barrel', x: 770, y: 480, width: 28, height: 28 },
+    // L-shaped SW dugout walls sealing (78, 506) on frame 0
+    { kind: 'wall', x: 100, y: 395, width: 200, height: 28 },
+    { kind: 'wall', x: 198, y: 446, width: 28, height: 100 },
+    // Lower baffle sealing straight-east rays through the south gap (y:496..580)
+    { kind: 'wall', x: 338, y: 505, width: 28, height: 150 },
+    // Diagonal mid-field trench walls & armor wreck
+    { kind: 'wall', x: 425, y: 290, width: 28, height: 165 },
+    { kind: 'wreck', x: 545, y: 290, width: 78, height: 46 },
+    { kind: 'wire', x: 265, y: 335, width: 72, height: 34 },
+    { kind: 'sandbag', x: 485, y: 195, width: 82, height: 22 },
+    // NW pillbox wall
+    { kind: 'wall', x: 230, y: 115, width: 24, height: 110 },
+    { kind: 'crate', x: 120, y: 195, width: 38, height: 38 },
+    // SE supply depot walls & barrels
+    { kind: 'wall', x: 665, y: 470, width: 26, height: 135 },
+    { kind: 'wall', x: 780, y: 392, width: 165, height: 24 },
+    { kind: 'barrel', x: 720, y: 455, width: 28, height: 28 },
+    { kind: 'crate', x: 855, y: 515, width: 40, height: 40 },
+    // NE officer bunker walls & barrels
+    { kind: 'wall', x: 730, y: 115, width: 26, height: 120 },
+    { kind: 'wall', x: 840, y: 196, width: 180, height: 24 },
+    { kind: 'barrel', x: 775, y: 115, width: 28, height: 28 },
+    { kind: 'sandbag', x: 635, y: 365, width: 74, height: 22 },
   ],
   waves: [
     [
       {
         role: 'rifleman',
-        x: 495,
-        y: 95,
-        facing: Math.PI,
+        x: 315,
+        y: 120,
+        facing: Math.PI / 2,
         patrol: [
-          { x: 455, y: 95 },
-          { x: 590, y: 95 },
+          { x: 285, y: 120 },
+          { x: 395, y: 120 },
         ],
       },
       {
         role: 'rifleman',
-        x: 495,
-        y: 485,
+        x: 545,
+        y: 115,
         facing: Math.PI,
         patrol: [
-          { x: 455, y: 485 },
-          { x: 590, y: 485 },
+          { x: 485, y: 115 },
+          { x: 630, y: 115 },
         ],
       },
-      { role: 'assault', x: 675, y: 245, facing: Math.PI },
-      { role: 'assault', x: 675, y: 335, facing: Math.PI },
-      { role: 'sniper', x: 845, y: 290, facing: Math.PI },
-      // 2 HVTs inside NE & SE officer bunkers
-      { role: 'heavy', x: 865, y: 105, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 865, y: 475, hvt: true, facing: Math.PI },
+      { role: 'assault', x: 560, y: 465, facing: Math.PI },
+      { role: 'sniper', x: 775, y: 295, facing: Math.PI },
+      // 2 HVTs: NE officer bunker & SE supply depot
+      { role: 'heavy', x: 860, y: 115, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 790, y: 485, hvt: true, facing: Math.PI },
     ],
   ],
 };
 
-// ==================== 1-2: WWII ARTILLERY BATTERY SPEC-OPS (1440x960) ====================
+// ==================== 1-2: WWII UPHILL STAGGERED ARTILLERY (Vertical 1120x1420, SE -> NW) ====================
 
 export const MAP_WW2_2_ARTILLERY_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
   theater: 'artillery',
   stealthMode: true,
-  width: 1440,
-  height: 960,
-  objectiveHint: 'SPEC-OPS · 포병 진지 참호를 우회해 장교 HVT 2명을 암살하세요',
-  playerSpawn: { x: 110, y: 480, hp: 125, speed: 138 },
+  width: 1120,
+  height: 1420,
+  difficulty: {
+    tier: 2,
+    label: 'TACTICAL',
+    enemyHpMult: 1.0,
+    enemyDamageMult: 1.0,
+    enemyFireRateMult: 1.0,
+    enemySpeedMult: 1.0,
+    enemyDetectMult: 1.0,
+  },
+  objectiveHint: 'SPEC-OPS · 남동→북서 계단식 포병 진지 — 장교 HVT 2명을 제거하세요',
+  playerSpawn: { x: 960, y: 1310, hp: 125, speed: 138 },
   allies: [],
   zones: [
-    // Entry staging trench & connecting artillery mud trenches
-    { kind: 'trench', x: 115, y: 480, width: 130, height: 520 },
-    { kind: 'trench', x: 640, y: 210, width: 520, height: 110 },
-    { kind: 'trench', x: 640, y: 750, width: 520, height: 110 },
-    // Shell craters across no-man's-land
-    { kind: 'crater', x: 660, y: 480, width: 140, height: 120 },
-    { kind: 'crater', x: 960, y: 480, width: 125, height: 105 },
-    { kind: 'crater', x: 520, y: 400, width: 100, height: 85 },
-    // NE & SE ammunition bunker interiors
-    { kind: 'indoor', x: 1240, y: 220, width: 280, height: 220 },
-    { kind: 'indoor', x: 1240, y: 740, width: 280, height: 220 },
+    // SE entry trench
+    { kind: 'trench', x: 960, y: 1300, width: 250, height: 190 },
+    // Supply road running diagonally uphill
+    { kind: 'road_v', x: 545, y: 740, width: 135, height: 960 },
+    // 3 staggered artillery gun pits
+    { kind: 'trench', x: 265, y: 1085, width: 270, height: 170 },
+    { kind: 'indoor', x: 875, y: 650, width: 280, height: 220 },
+    { kind: 'indoor', x: 235, y: 215, width: 320, height: 250 },
+    // Shell craters
+    { kind: 'crater', x: 460, y: 1210, width: 120, height: 100 },
+    { kind: 'crater', x: 355, y: 740, width: 135, height: 115 },
+    { kind: 'crater', x: 760, y: 360, width: 125, height: 110 },
   ],
   covers: [
-    // Trench baffle walls sealing spawn (110, 480) on frame 0
-    { kind: 'wall', x: 290, y: 480, width: 38, height: 360 },
-    { kind: 'wall', x: 430, y: 185, width: 36, height: 320 },
-    { kind: 'wall', x: 430, y: 775, width: 36, height: 320 },
-    // Mid-field wrecked armor & gun pits
-    { kind: 'wreck', x: 780, y: 480, width: 86, height: 52 },
-    { kind: 'hedgehog', x: 580, y: 480, width: 42, height: 42 },
-    { kind: 'wire', x: 640, y: 310, width: 140, height: 40 },
-    { kind: 'wire', x: 640, y: 650, width: 140, height: 40 },
-    { kind: 'sandbag', x: 830, y: 210, width: 28, height: 96 },
-    { kind: 'sandbag', x: 830, y: 750, width: 28, height: 96 },
-    { kind: 'sandbag', x: 960, y: 360, width: 92, height: 26 },
-    { kind: 'sandbag', x: 960, y: 600, width: 92, height: 26 },
-    // Ammo bunker walls & explosive shells
-    { kind: 'wall', x: 1100, y: 245, width: 30, height: 170 },
-    { kind: 'wall', x: 1240, y: 330, width: 240, height: 28 },
-    { kind: 'wall', x: 1100, y: 715, width: 30, height: 170 },
-    { kind: 'wall', x: 1240, y: 630, width: 240, height: 28 },
-    { kind: 'crate', x: 730, y: 195, width: 44, height: 44 },
-    { kind: 'crate', x: 730, y: 765, width: 44, height: 44 },
-    { kind: 'barrel', x: 1185, y: 195, width: 30, height: 30 },
-    { kind: 'barrel', x: 1185, y: 765, width: 30, height: 30 },
-    { kind: 'barrel', x: 880, y: 480, width: 30, height: 30 },
+    // SE staging trench walls sealing (960, 1310) on frame 0
+    { kind: 'wall', x: 800, y: 1295, width: 32, height: 250 },
+    { kind: 'wall', x: 915, y: 1185, width: 210, height: 32 },
+    // Northern ridge baffle blocking rays through east exit (x:1020..1120)
+    { kind: 'wall', x: 990, y: 1025, width: 260, height: 32 },
+    // SW lower gun pit
+    { kind: 'sandbag', x: 280, y: 1170, width: 120, height: 26 },
+    { kind: 'wall', x: 410, y: 1055, width: 30, height: 165 },
+    { kind: 'crate', x: 145, y: 1025, width: 42, height: 42 },
+    { kind: 'barrel', x: 245, y: 1025, width: 30, height: 30 },
+    // Mid-slope obstacles & barbed wire
+    { kind: 'wreck', x: 545, y: 950, width: 88, height: 52 },
+    { kind: 'hedgehog', x: 695, y: 890, width: 42, height: 42 },
+    { kind: 'wire', x: 260, y: 865, width: 185, height: 40 },
+    { kind: 'wire', x: 660, y: 475, width: 175, height: 40 },
+    // Center-East middle battery (HVT #1)
+    { kind: 'wall', x: 735, y: 650, width: 30, height: 175 },
+    { kind: 'wall', x: 875, y: 760, width: 240, height: 28 },
+    { kind: 'wall', x: 915, y: 540, width: 200, height: 28 },
+    { kind: 'sandbag', x: 660, y: 640, width: 26, height: 96 },
+    { kind: 'barrel', x: 810, y: 695, width: 30, height: 30 },
+    { kind: 'crate', x: 965, y: 685, width: 44, height: 44 },
+    // West flank sniper cover
+    { kind: 'sandbag', x: 245, y: 585, width: 100, height: 26 },
+    // NW elevated command dugout (HVT #2)
+    { kind: 'wall', x: 400, y: 215, width: 32, height: 200 },
+    { kind: 'wall', x: 210, y: 342, width: 220, height: 30 },
+    { kind: 'barrel', x: 315, y: 155, width: 30, height: 30 },
+    { kind: 'crate', x: 135, y: 270, width: 44, height: 44 },
+    { kind: 'sandbag', x: 545, y: 320, width: 102, height: 26 },
   ],
   waves: [
     [
       {
         role: 'rifleman',
-        x: 680,
-        y: 210,
-        facing: Math.PI,
+        x: 245,
+        y: 1100,
+        facing: Math.PI / 2,
         patrol: [
-          { x: 600, y: 210 },
-          { x: 780, y: 210 },
+          { x: 185, y: 1100 },
+          { x: 335, y: 1100 },
         ],
       },
+      { role: 'assault', x: 375, y: 925, facing: Math.PI / 2 },
       {
         role: 'rifleman',
-        x: 680,
-        y: 750,
-        facing: Math.PI,
+        x: 545,
+        y: 805,
+        facing: Math.PI / 2,
         patrol: [
-          { x: 600, y: 750 },
-          { x: 780, y: 750 },
+          { x: 495, y: 805 },
+          { x: 605, y: 805 },
         ],
       },
-      { role: 'assault', x: 960, y: 230, facing: Math.PI },
-      { role: 'assault', x: 960, y: 730, facing: Math.PI },
-      { role: 'sniper', x: 1120, y: 480, facing: Math.PI },
-      { role: 'rifleman', x: 1320, y: 480, facing: Math.PI },
+      { role: 'sniper', x: 185, y: 645, facing: Math.PI / 2 },
+      { role: 'assault', x: 585, y: 545, facing: Math.PI / 2 },
+      { role: 'rifleman', x: 895, y: 455, facing: Math.PI / 2 },
+      { role: 'assault', x: 315, y: 435, facing: Math.PI / 2 },
       // 2 artillery officer HVTs
-      { role: 'heavy', x: 1280, y: 210, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1280, y: 750, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 880, y: 620, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 205, y: 195, hvt: true, facing: Math.PI / 2 },
     ],
   ],
 };
 
-// ==================== 1-3: WWII COMMAND FORTRESS SPEC-OPS (1560x980) ====================
+// ==================== 1-3: WWII NORTH BREACH STAR-KEEP (Square 1360x1180, Top -> Inner Keep) ====================
 
 export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
   theater: 'fortress',
   stealthMode: true,
-  width: 1560,
-  height: 980,
-  objectiveHint: 'SPEC-OPS · 철조망 요새를 뚫고 사령관 HVT 3명을 모두 암살하세요',
-  playerSpawn: { x: 110, y: 490, hp: 130, speed: 138 },
+  width: 1360,
+  height: 1180,
+  difficulty: {
+    tier: 3,
+    label: 'VETERAN',
+    enemyHpMult: 1.1,
+    enemyDamageMult: 1.1,
+    enemyFireRateMult: 1.08,
+    enemySpeedMult: 1.04,
+    enemyDetectMult: 1.05,
+  },
+  objectiveHint: 'SPEC-OPS · 북문 돌파 성채 — 외곽과 내성을 우회해 사령관 HVT 3명을 제거하세요',
+  playerSpawn: { x: 680, y: 86, hp: 125, speed: 138 },
   allies: [],
   zones: [
-    // Approach road to central fortress courtyard
-    { kind: 'road_h', x: 480, y: 490, width: 680, height: 140 },
-    // Fortified central courtyard plaza
-    { kind: 'plaza', x: 920, y: 490, width: 420, height: 360 },
-    // 3 officer quarter interiors (North, East, South)
-    { kind: 'indoor', x: 1260, y: 185, width: 320, height: 220 },
-    { kind: 'indoor', x: 1370, y: 490, width: 240, height: 230 },
-    { kind: 'indoor', x: 1260, y: 795, width: 320, height: 220 },
-    // Outer siege craters
-    { kind: 'crater', x: 600, y: 220, width: 120, height: 100 },
-    { kind: 'crater', x: 600, y: 760, width: 120, height: 100 },
+    // North siege breach courtyard
+    { kind: 'crater', x: 680, y: 265, width: 145, height: 105 },
+    { kind: 'road_v', x: 680, y: 485, width: 130, height: 420 },
+    // West Barracks / Armory (HVT #1)
+    { kind: 'indoor', x: 200, y: 540, width: 250, height: 340 },
+    // East Motor Pool
+    { kind: 'plaza', x: 1140, y: 600, width: 260, height: 300 },
+    // SE Officer Annex (HVT #2)
+    { kind: 'indoor', x: 1150, y: 985, width: 260, height: 210 },
+    // South-Central Inner Keep (HVT #3)
+    { kind: 'indoor', x: 680, y: 880, width: 390, height: 270 },
+    { kind: 'plaza', x: 680, y: 540, width: 360, height: 220 },
   ],
   covers: [
-    // Outer bastion walls sealing spawn (110, 490) on frame 0
-    { kind: 'wall', x: 310, y: 490, width: 40, height: 360 },
-    { kind: 'wall', x: 450, y: 180, width: 36, height: 310 },
-    { kind: 'wall', x: 450, y: 800, width: 36, height: 310 },
-    // Barbed wire perimeter belts
-    { kind: 'wire', x: 630, y: 340, width: 42, height: 150 },
-    { kind: 'wire', x: 630, y: 640, width: 42, height: 150 },
-    // Fortress courtyard cover
-    { kind: 'wreck', x: 890, y: 490, width: 88, height: 52 },
-    { kind: 'hedgehog', x: 740, y: 490, width: 42, height: 42 },
-    { kind: 'sandbag', x: 760, y: 260, width: 100, height: 26 },
-    { kind: 'sandbag', x: 760, y: 720, width: 100, height: 26 },
-    // 3 fortified officer quarter walls
-    { kind: 'wall', x: 1100, y: 185, width: 30, height: 165 },
-    { kind: 'wall', x: 1270, y: 295, width: 250, height: 28 },
-    { kind: 'wall', x: 1100, y: 795, width: 30, height: 165 },
-    { kind: 'wall', x: 1270, y: 685, width: 250, height: 28 },
-    { kind: 'wall', x: 1250, y: 420, width: 28, height: 90 },
-    { kind: 'wall', x: 1250, y: 560, width: 28, height: 90 },
-    // Crates & explosive barrels
-    { kind: 'crate', x: 960, y: 350, width: 46, height: 46 },
-    { kind: 'crate', x: 960, y: 630, width: 46, height: 46 },
-    { kind: 'barrel', x: 1185, y: 180, width: 30, height: 30 },
-    { kind: 'barrel', x: 1185, y: 800, width: 30, height: 30 },
-    { kind: 'barrel', x: 1320, y: 490, width: 30, height: 30 },
+    // North siege staging walls sealing (680, 86) on frame 0
+    { kind: 'wall', x: 680, y: 185, width: 420, height: 30 },
+    { kind: 'wall', x: 390, y: 95, width: 30, height: 190 },
+    { kind: 'wall', x: 970, y: 95, width: 30, height: 190 },
+    // Bastion flank shields blocking angled sightlines from side courtyards
+    { kind: 'wall', x: 425, y: 310, width: 150, height: 28 },
+    { kind: 'wall', x: 935, y: 310, width: 150, height: 28 },
+    // West Barracks walls (HVT #1)
+    { kind: 'wall', x: 330, y: 455, width: 28, height: 130 },
+    { kind: 'wall', x: 330, y: 660, width: 28, height: 105 },
+    { kind: 'wall', x: 195, y: 375, width: 245, height: 26 },
+    { kind: 'wall', x: 195, y: 710, width: 245, height: 26 },
+    { kind: 'crate', x: 140, y: 445, width: 44, height: 44 },
+    { kind: 'barrel', x: 265, y: 605, width: 30, height: 30 },
+    // Central courtyard cover
+    { kind: 'wreck', x: 680, y: 525, width: 90, height: 52 },
+    { kind: 'hedgehog', x: 525, y: 460, width: 42, height: 42 },
+    { kind: 'hedgehog', x: 835, y: 460, width: 42, height: 42 },
+    { kind: 'wire', x: 515, y: 625, width: 120, height: 36 },
+    { kind: 'wire', x: 845, y: 625, width: 120, height: 36 },
+    // East Motor Pool & watchtower
+    { kind: 'wreck', x: 1140, y: 515, width: 88, height: 50 },
+    { kind: 'sandbag', x: 1015, y: 575, width: 26, height: 96 },
+    { kind: 'barrel', x: 1220, y: 665, width: 30, height: 30 },
+    { kind: 'crate', x: 1065, y: 715, width: 44, height: 44 },
+    // Inner Keep concentric walls with 3 breaches (W, N, E)
+    { kind: 'wall', x: 550, y: 745, width: 120, height: 30 },
+    { kind: 'wall', x: 810, y: 745, width: 120, height: 30 },
+    { kind: 'wall', x: 485, y: 920, width: 30, height: 195 },
+    { kind: 'wall', x: 875, y: 920, width: 30, height: 195 },
+    { kind: 'wall', x: 680, y: 1015, width: 360, height: 30 },
+    { kind: 'barrel', x: 590, y: 865, width: 30, height: 30 },
+    // SE Officer Annex walls (HVT #2)
+    { kind: 'wall', x: 1020, y: 970, width: 28, height: 165 },
+    { kind: 'wall', x: 1165, y: 880, width: 220, height: 28 },
+    { kind: 'barrel', x: 1085, y: 935, width: 30, height: 30 },
+    // SW flank sandbags
+    { kind: 'sandbag', x: 245, y: 905, width: 105, height: 26 },
   ],
   waves: [
     [
       {
-        role: 'assault',
-        x: 780,
-        y: 350,
-        facing: Math.PI,
+        role: 'rifleman',
+        x: 205,
+        y: 445,
+        facing: 0,
         patrol: [
-          { x: 750, y: 340 },
-          { x: 920, y: 340 },
+          { x: 185, y: 445 },
+          { x: 270, y: 445 },
         ],
       },
+      { role: 'assault', x: 265, y: 650, facing: 0 },
+      { role: 'rifleman', x: 465, y: 390, facing: -Math.PI / 2 },
+      { role: 'rifleman', x: 895, y: 390, facing: -Math.PI / 2 },
+      { role: 'sniper', x: 1190, y: 375, facing: Math.PI },
       {
         role: 'assault',
-        x: 780,
-        y: 630,
+        x: 1140,
+        y: 625,
         facing: Math.PI,
         patrol: [
-          { x: 750, y: 640 },
-          { x: 920, y: 640 },
+          { x: 1075, y: 625 },
+          { x: 1215, y: 625 },
         ],
       },
-      { role: 'rifleman', x: 1050, y: 380, facing: Math.PI },
-      { role: 'rifleman', x: 1050, y: 600, facing: Math.PI },
-      { role: 'sniper', x: 1170, y: 490, facing: Math.PI },
+      { role: 'rifleman', x: 1200, y: 810, facing: Math.PI },
+      { role: 'assault', x: 680, y: 785, facing: -Math.PI / 2 },
       // 3 fortress commander HVTs
-      { role: 'heavy', x: 1310, y: 175, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1390, y: 490, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1310, y: 805, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 165, y: 545, hvt: true, facing: 0 },
+      { role: 'heavy', x: 1175, y: 990, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 680, y: 925, hvt: true, facing: -Math.PI / 2 },
     ],
   ],
 };
@@ -445,6 +534,15 @@ export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
   fixedCamera: true,
   width: 960,
   height: 580,
+  difficulty: {
+    tier: 3,
+    label: 'VETERAN',
+    enemyHpMult: 1.0,
+    enemyDamageMult: 1.0,
+    enemyFireRateMult: 1.0,
+    enemySpeedMult: 1.0,
+    enemyDetectMult: 1.0,
+  },
   objectiveHint: 'WAVE 1 / 5 · 사방에서 몰려오는 공세로부터 중앙 HQ를 사수하세요',
   hq: { x: 480, y: 290, width: 76, height: 76, maxHp: 450 },
   turretPads: [
@@ -546,192 +644,214 @@ export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
   ],
 };
 
-// ==================== 2-1: MODERN RIVER BRIDGE ASSASSINATION (Horizontal 1760x940) ====================
+// ==================== 2-1: MODERN ASYMMETRIC CANAL & DOCKYARD (1760x980, NW -> East) ====================
 
 export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
   mode: 'stealth',
   theater: 'bridge',
   stealthMode: true,
   width: 1760,
-  height: 940,
-  objectiveHint: 'SPEC-OPS · 강 교량을 건너 동쪽 교두보 지휘관 HVT 2명을 암살하세요',
-  playerSpawn: { x: 145, y: 470, hp: 145, speed: 142 },
+  height: 980,
+  difficulty: {
+    tier: 3,
+    label: 'VETERAN',
+    enemyHpMult: 1.18,
+    enemyDamageMult: 1.18,
+    enemyFireRateMult: 1.14,
+    enemySpeedMult: 1.08,
+    enemyDetectMult: 1.1,
+  },
+  objectiveHint: 'SPEC-OPS · 비대칭 운하 교량과 컨테이너 부두를 돌파해 HVT 2명을 제거하세요',
+  playerSpawn: { x: 120, y: 155, hp: 125, speed: 142 },
   allies: [],
   zones: [
-    // River splitting map vertically
-    { kind: 'water', x: 880, y: 470, width: 180, height: 940 },
-    // Horizontal avenue approaches & East plaza
-    { kind: 'road_h', x: 420, y: 260, width: 760, height: 112 },
-    { kind: 'road_h', x: 420, y: 680, width: 760, height: 112 },
-    { kind: 'road_h', x: 1280, y: 260, width: 620, height: 112 },
-    { kind: 'road_h', x: 1280, y: 680, width: 620, height: 112 },
-    { kind: 'plaza', x: 1490, y: 470, width: 360, height: 340 },
-    // Twin asphalt bridges crossing river
-    { kind: 'bridge', x: 880, y: 260, width: 224, height: 128 },
-    { kind: 'bridge', x: 880, y: 680, width: 224, height: 128 },
-    // West flank urban checkpoints
-    { kind: 'indoor', x: 520, y: 470, width: 240, height: 180 },
+    // Asymmetric vertical canal
+    { kind: 'water', x: 760, y: 490, width: 170, height: 980 },
+    // Wide North highway overpass vs narrow South dock footbridge
+    { kind: 'road_h', x: 480, y: 220, width: 820, height: 124 },
+    { kind: 'road_h', x: 1240, y: 220, width: 780, height: 124 },
+    { kind: 'bridge', x: 760, y: 220, width: 220, height: 146 },
+    { kind: 'bridge', x: 760, y: 795, width: 220, height: 96 },
+    // SW customs warehouse
+    { kind: 'indoor', x: 350, y: 690, width: 320, height: 220 },
+    // East shipping-container dockyard plaza
+    { kind: 'plaza', x: 1250, y: 550, width: 520, height: 480 },
+    // NE Toll Office (HVT #1) & SE Pier Warehouse (HVT #2)
+    { kind: 'indoor', x: 1550, y: 195, width: 300, height: 210 },
+    { kind: 'indoor', x: 1545, y: 810, width: 310, height: 220 },
   ],
   covers: [
-    // River water blockers (bullets pass across!)
-    { kind: 'water_block', x: 880, y: 97, width: 180, height: 194 },
-    { kind: 'water_block', x: 880, y: 470, width: 180, height: 290 },
-    { kind: 'water_block', x: 880, y: 843, width: 180, height: 194 },
-    // West bank checkpoint walls sealing frame-0 LOS from (145, 470)
-    { kind: 'wall', x: 400, y: 470, width: 34, height: 340 },
-    { kind: 'wall', x: 540, y: 195, width: 32, height: 280 },
-    { kind: 'wall', x: 540, y: 745, width: 32, height: 280 },
-    { kind: 'wall', x: 640, y: 470, width: 32, height: 110 },
-    // Explosive parked cars on bridges & approaches
-    { kind: 'car', x: 860, y: 245, width: 88, height: 44 },
-    { kind: 'car', x: 900, y: 695, width: 88, height: 44 },
-    { kind: 'car', x: 380, y: 265, width: 88, height: 44 },
-    { kind: 'car', x: 1190, y: 470, width: 88, height: 44 },
-    { kind: 'wreck', x: 1220, y: 260, width: 86, height: 50 },
-    // Jersey barriers
-    { kind: 'sandbag', x: 295, y: 380, width: 26, height: 84 },
-    { kind: 'sandbag', x: 295, y: 560, width: 26, height: 84 },
-    { kind: 'sandbag', x: 705, y: 260, width: 26, height: 78 },
-    { kind: 'sandbag', x: 705, y: 680, width: 26, height: 78 },
-    { kind: 'sandbag', x: 1065, y: 260, width: 26, height: 84 },
-    { kind: 'sandbag', x: 1065, y: 680, width: 26, height: 84 },
-    { kind: 'sandbag', x: 1360, y: 470, width: 28, height: 108 },
-    // Urban crates & drums
-    { kind: 'crate', x: 520, y: 470, width: 46, height: 46 },
-    { kind: 'crate', x: 1410, y: 280, width: 44, height: 44 },
-    { kind: 'crate', x: 1410, y: 660, width: 44, height: 44 },
-    { kind: 'barrel', x: 990, y: 225, width: 32, height: 32 },
-    { kind: 'barrel', x: 990, y: 715, width: 32, height: 32 },
-    { kind: 'barrel', x: 1310, y: 470, width: 32, height: 32 },
+    // Canal water blockers strictly outside bridges
+    { kind: 'water_block', x: 760, y: 73, width: 170, height: 146 },
+    { kind: 'water_block', x: 760, y: 520, width: 170, height: 454 },
+    { kind: 'water_block', x: 760, y: 912, width: 170, height: 136 },
+    // NW overpass retaining walls sealing (120, 155) on frame 0
+    { kind: 'wall', x: 275, y: 120, width: 32, height: 240 },
+    { kind: 'wall', x: 95, y: 310, width: 190, height: 28 },
+    { kind: 'wall', x: 410, y: 260, width: 30, height: 240 },
+    // SW customs house
+    { kind: 'wall', x: 190, y: 685, width: 28, height: 175 },
+    { kind: 'wall', x: 350, y: 580, width: 260, height: 28 },
+    { kind: 'car', x: 495, y: 455, width: 90, height: 46 },
+    // North highway bridge vehicles & Jersey barriers
+    { kind: 'car', x: 755, y: 195, width: 88, height: 44 },
+    { kind: 'wreck', x: 960, y: 270, width: 84, height: 48 },
+    { kind: 'sandbag', x: 615, y: 220, width: 26, height: 84 },
+    { kind: 'sandbag', x: 615, y: 795, width: 26, height: 74 },
+    { kind: 'barrel', x: 880, y: 745, width: 30, height: 30 },
+    // East dockyard shipping container maze
+    { kind: 'wall', x: 1095, y: 430, width: 36, height: 155 },
+    { kind: 'wall', x: 1215, y: 560, width: 165, height: 34 },
+    { kind: 'crate', x: 1350, y: 390, width: 52, height: 52 },
+    { kind: 'crate', x: 1125, y: 685, width: 52, height: 52 },
+    { kind: 'car', x: 1330, y: 690, width: 90, height: 44 },
+    { kind: 'barrel', x: 1245, y: 465, width: 30, height: 30 },
+    // NE Toll Office (HVT #1)
+    { kind: 'wall', x: 1400, y: 195, width: 28, height: 160 },
+    { kind: 'wall', x: 1550, y: 300, width: 245, height: 28 },
+    { kind: 'barrel', x: 1465, y: 235, width: 30, height: 30 },
+    // SE Pier Warehouse (HVT #2)
+    { kind: 'wall', x: 1390, y: 810, width: 28, height: 165 },
+    { kind: 'wall', x: 1545, y: 700, width: 255, height: 28 },
+    { kind: 'crate', x: 1455, y: 865, width: 46, height: 46 },
   ],
   waves: [
     [
       {
         role: 'assault',
-        x: 685,
-        y: 230,
+        x: 540,
+        y: 220,
         facing: Math.PI,
         patrol: [
-          { x: 650, y: 230 },
-          { x: 755, y: 230 },
+          { x: 485, y: 220 },
+          { x: 585, y: 220 },
         ],
       },
+      { role: 'rifleman', x: 465, y: 625, facing: -Math.PI / 2 },
       {
         role: 'assault',
-        x: 685,
-        y: 710,
+        x: 345,
+        y: 845,
         facing: Math.PI,
         patrol: [
-          { x: 650, y: 710 },
-          { x: 755, y: 710 },
+          { x: 285, y: 845 },
+          { x: 445, y: 845 },
         ],
       },
-      { role: 'rifleman', x: 1110, y: 230, facing: Math.PI },
-      { role: 'rifleman', x: 1110, y: 710, facing: Math.PI },
-      { role: 'assault', x: 1295, y: 380, facing: Math.PI },
-      { role: 'assault', x: 1295, y: 560, facing: Math.PI },
-      { role: 'sniper', x: 1460, y: 470, facing: Math.PI },
-      // 2 East bridgehead commander HVTs
-      { role: 'heavy', x: 1560, y: 360, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1560, y: 580, hvt: true, facing: Math.PI },
+      { role: 'rifleman', x: 565, y: 795, facing: Math.PI },
+      { role: 'assault', x: 965, y: 185, facing: Math.PI },
+      { role: 'rifleman', x: 965, y: 810, facing: Math.PI },
+      { role: 'sniper', x: 1185, y: 465, facing: Math.PI },
+      { role: 'assault', x: 1195, y: 275, facing: Math.PI },
+      { role: 'assault', x: 1265, y: 650, facing: Math.PI },
+      { role: 'rifleman', x: 1435, y: 495, facing: Math.PI },
+      // 2 dockyard HVTs
+      { role: 'heavy', x: 1580, y: 185, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1570, y: 810, hvt: true, facing: Math.PI },
     ],
   ],
 };
 
-// ==================== 2-2: MODERN SAFEHOUSE CQB SPEC-OPS (1480x980) ====================
+// ==================== 2-2: MODERN URBAN 4-BUILDING SAFEHOUSE (1440x1120, SW -> NE/SE) ====================
 
 export const MAP_MOD_2_SAFEHOUSE_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
   theater: 'urban_specops',
   stealthMode: true,
-  width: 1480,
-  height: 980,
-  objectiveHint: 'SPEC-OPS · 시가전 건물 실내를 침투해 은신처 HVT 2명을 제거하세요',
-  playerSpawn: { x: 120, y: 490, hp: 125, speed: 142 },
+  width: 1440,
+  height: 1120,
+  difficulty: {
+    tier: 4,
+    label: 'ELITE',
+    enemyHpMult: 1.24,
+    enemyDamageMult: 1.24,
+    enemyFireRateMult: 1.18,
+    enemySpeedMult: 1.1,
+    enemyDetectMult: 1.14,
+  },
+  objectiveHint: 'SPEC-OPS · 시가 4개 건물 침투 — 고정 키트로 HVT 3명을 제거하세요',
+  playerSpawn: { x: 110, y: 1005, hp: 125, speed: 142 },
   allies: [],
   zones: [
-    // Urban crossroad streets
-    { kind: 'road_h', x: 740, y: 490, width: 1480, height: 150 },
-    { kind: 'road_v', x: 960, y: 490, width: 130, height: 980 },
-    // Enterable Building 1: NW Office Wing
-    { kind: 'indoor', x: 560, y: 215, width: 380, height: 240 },
-    // Enterable Building 2: SW Warehouse
-    { kind: 'indoor', x: 560, y: 765, width: 380, height: 240 },
-    // Enterable Building 3: East Command Safehouse
-    { kind: 'indoor', x: 1250, y: 490, width: 350, height: 680 },
+    // L-shaped city avenues
+    { kind: 'road_h', x: 720, y: 515, width: 1440, height: 145 },
+    { kind: 'road_v', x: 790, y: 560, width: 140, height: 1120 },
+    // Building 1: NW Police Precinct (HVT #1)
+    { kind: 'indoor', x: 350, y: 240, width: 390, height: 270 },
+    // Building 2: Center-South Market Courtyard
+    { kind: 'plaza', x: 640, y: 825, width: 320, height: 240 },
+    // Building 3: NE Comms Hub (HVT #2)
+    { kind: 'indoor', x: 1130, y: 225, width: 360, height: 270 },
+    // Building 4: SE Safehouse Villa (HVT #3)
+    { kind: 'indoor', x: 1155, y: 855, width: 370, height: 300 },
   ],
   covers: [
-    // Street LOS shield wall blocking straight center-street spawn view
-    { kind: 'car', x: 320, y: 490, width: 92, height: 48 },
-    { kind: 'wall', x: 455, y: 490, width: 34, height: 150 },
-    // Building 1: NW Office Wing (doorways left/bottom/right)
-    { kind: 'wall', x: 375, y: 120, width: 28, height: 90 },
-    { kind: 'wall', x: 375, y: 285, width: 28, height: 100 },
-    { kind: 'wall', x: 560, y: 330, width: 170, height: 26 },
-    { kind: 'wall', x: 745, y: 120, width: 28, height: 90 },
-    { kind: 'wall', x: 745, y: 285, width: 28, height: 100 },
-    { kind: 'wall', x: 560, y: 175, width: 24, height: 105 },
-    // Building 2: SW Warehouse
-    { kind: 'wall', x: 375, y: 695, width: 28, height: 100 },
-    { kind: 'wall', x: 375, y: 860, width: 28, height: 90 },
-    { kind: 'wall', x: 560, y: 650, width: 170, height: 26 },
-    { kind: 'wall', x: 745, y: 695, width: 28, height: 100 },
-    { kind: 'wall', x: 745, y: 860, width: 28, height: 90 },
-    { kind: 'crate', x: 525, y: 810, width: 46, height: 46 },
-    { kind: 'crate', x: 575, y: 810, width: 46, height: 46 },
-    // Building 3: East Command Safehouse
-    { kind: 'wall', x: 1080, y: 250, width: 32, height: 185 },
-    { kind: 'wall', x: 1080, y: 730, width: 32, height: 185 },
-    { kind: 'wall', x: 1255, y: 155, width: 340, height: 30 },
-    { kind: 'wall', x: 1255, y: 825, width: 340, height: 30 },
-    { kind: 'wall', x: 1265, y: 490, width: 26, height: 190 },
-    // Street parked cars & cover
-    { kind: 'car', x: 860, y: 485, width: 92, height: 46 },
-    { kind: 'car', x: 960, y: 230, width: 46, height: 92 },
-    { kind: 'sandbag', x: 250, y: 390, width: 26, height: 74 },
-    { kind: 'sandbag', x: 250, y: 590, width: 26, height: 74 },
-    { kind: 'barrel', x: 1170, y: 290, width: 30, height: 30 },
-    { kind: 'barrel', x: 1170, y: 690, width: 30, height: 30 },
+    // SW alley nook sealing (110, 1005) on frame 0
+    { kind: 'wall', x: 110, y: 880, width: 220, height: 28 },
+    { kind: 'wall', x: 245, y: 935, width: 28, height: 120 },
+    { kind: 'wall', x: 385, y: 1015, width: 28, height: 210 },
+    // Building 1: NW Police Precinct
+    { kind: 'wall', x: 155, y: 235, width: 28, height: 195 },
+    { kind: 'wall', x: 350, y: 375, width: 230, height: 26 },
+    { kind: 'wall', x: 545, y: 185, width: 28, height: 145 },
+    { kind: 'wall', x: 355, y: 215, width: 24, height: 115 },
+    { kind: 'barrel', x: 465, y: 295, width: 30, height: 30 },
+    // Street parked cars & Jersey barriers
+    { kind: 'car', x: 420, y: 515, width: 92, height: 46 },
+    { kind: 'car', x: 790, y: 355, width: 46, height: 92 },
+    { kind: 'car', x: 965, y: 515, width: 92, height: 46 },
+    { kind: 'sandbag', x: 225, y: 610, width: 82, height: 24 },
+    // Market Courtyard stalls
+    { kind: 'crate', x: 550, y: 785, width: 46, height: 46 },
+    { kind: 'crate', x: 650, y: 870, width: 46, height: 46 },
+    { kind: 'sandbag', x: 745, y: 730, width: 92, height: 24 },
+    { kind: 'barrel', x: 585, y: 915, width: 30, height: 30 },
+    // Building 3: NE Comms Hub
+    { kind: 'wall', x: 950, y: 215, width: 28, height: 190 },
+    { kind: 'wall', x: 1140, y: 360, width: 245, height: 26 },
+    { kind: 'wall', x: 1110, y: 185, width: 24, height: 120 },
+    { kind: 'crate', x: 1020, y: 295, width: 44, height: 44 },
+    // Building 4: SE Safehouse Villa with garage car
+    { kind: 'wall', x: 970, y: 840, width: 30, height: 205 },
+    { kind: 'wall', x: 1165, y: 705, width: 250, height: 28 },
+    { kind: 'wall', x: 1150, y: 1005, width: 280, height: 28 },
+    { kind: 'car', x: 1065, y: 920, width: 86, height: 42 },
+    { kind: 'barrel', x: 1275, y: 775, width: 30, height: 30 },
   ],
   waves: [
     [
       {
         role: 'assault',
-        x: 470,
-        y: 215,
-        facing: Math.PI,
+        x: 420,
+        y: 195,
+        facing: Math.PI / 2,
         patrol: [
-          { x: 440, y: 215 },
-          { x: 510, y: 260 },
+          { x: 405, y: 155 },
+          { x: 485, y: 225 },
         ],
       },
-      { role: 'rifleman', x: 660, y: 205, facing: Math.PI * 0.6 },
+      { role: 'rifleman', x: 255, y: 465, facing: Math.PI / 2 },
       {
         role: 'assault',
-        x: 500,
-        y: 740,
+        x: 565,
+        y: 675,
         facing: Math.PI,
         patrol: [
-          { x: 455, y: 740 },
-          { x: 675, y: 740 },
+          { x: 495, y: 675 },
+          { x: 695, y: 675 },
         ],
       },
-      { role: 'rifleman', x: 730, y: 490, facing: Math.PI },
-      {
-        role: 'sniper',
-        x: 960,
-        y: 350,
-        facing: Math.PI,
-        patrol: [
-          { x: 960, y: 330 },
-          { x: 960, y: 440 },
-        ],
-      },
-      { role: 'assault', x: 1175, y: 490, facing: Math.PI },
-      { role: 'rifleman', x: 1350, y: 490, facing: Math.PI },
-      // 2 HVTs inside East Safehouse rooms
-      { role: 'heavy', x: 1365, y: 270, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1365, y: 710, hvt: true, facing: Math.PI },
+      { role: 'rifleman', x: 655, y: 805, facing: Math.PI },
+      { role: 'rifleman', x: 785, y: 615, facing: Math.PI },
+      { role: 'sniper', x: 790, y: 175, facing: Math.PI / 2 },
+      { role: 'assault', x: 1045, y: 175, facing: Math.PI },
+      { role: 'rifleman', x: 1095, y: 445, facing: Math.PI },
+      { role: 'assault', x: 1085, y: 625, facing: Math.PI },
+      { role: 'rifleman', x: 1055, y: 775, facing: Math.PI },
+      // 3 urban safehouse HVTs
+      { role: 'heavy', x: 265, y: 215, hvt: true, facing: 0 },
+      { role: 'heavy', x: 1215, y: 195, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1245, y: 895, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -744,6 +864,15 @@ export const MAP_MOD_3_CROSSROAD_DOM: BattlefieldConfig = {
   fixedCamera: true,
   width: 960,
   height: 580,
+  difficulty: {
+    tier: 4,
+    label: 'ELITE',
+    enemyHpMult: 1.15,
+    enemyDamageMult: 1.12,
+    enemyFireRateMult: 1.08,
+    enemySpeedMult: 1.05,
+    enemyDetectMult: 1.05,
+  },
   objectiveHint: '고정 화면 4거리 · A · B · C 거점을 점령해 300점을 선취하세요',
   playerSpawn: { x: 96, y: 290, hp: 150, speed: 142 },
   allies: [
@@ -804,7 +933,7 @@ export const MAP_MOD_3_CROSSROAD_DOM: BattlefieldConfig = {
   ],
 };
 
-// ==================== 3-1: FUTURE BULKHEAD LAB SPEC-OPS (Fixed 960x580) ====================
+// ==================== 3-1: FUTURE SE AIRLOCK CONTAINMENT RING (Fixed 960x580, R -> L) ====================
 
 export const MAP_FUT_1_LAB_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
@@ -813,154 +942,205 @@ export const MAP_FUT_1_LAB_STEALTH: BattlefieldConfig = {
   fixedCamera: true,
   width: 960,
   height: 580,
-  objectiveHint: 'SPEC-OPS · EMP로 에너지 격벽을 해제하고 터렛을 우회해 HVT를 제거하세요',
-  playerSpawn: { x: 74, y: 290, hp: 130, speed: 146 },
+  difficulty: {
+    tier: 4,
+    label: 'ELITE',
+    enemyHpMult: 1.32,
+    enemyDamageMult: 1.3,
+    enemyFireRateMult: 1.22,
+    enemySpeedMult: 1.12,
+    enemyDetectMult: 1.18,
+    turretHp: 125,
+    turretDamage: 14,
+    turretFireIntervalMs: 320,
+  },
+  objectiveHint: 'SPEC-OPS · 남동 에어록(우→좌) — EMP로 격벽을 해제하고 터렛을 우회하세요',
+  playerSpawn: { x: 882, y: 508, hp: 125, speed: 146 },
   allies: [],
   enemyTurrets: [
-    { x: 470, y: 110, baseAngle: Math.PI, sweepRad: 0.75, range: 270 },
-    { x: 470, y: 470, baseAngle: Math.PI, sweepRad: 0.75, range: 270 },
+    { x: 540, y: 95, baseAngle: Math.PI / 2, sweepRad: 0.78, range: 265 },
+    { x: 245, y: 470, baseAngle: 0, sweepRad: 0.72, range: 265 },
   ],
   zones: [
     // Entire interior lab deck
     { kind: 'indoor', x: 480, y: 290, width: 936, height: 556 },
-    // Central glowing coolant trench
-    { kind: 'coolant', x: 520, y: 290, width: 120, height: 190 },
-    // East vault bay floor
-    { kind: 'plaza', x: 840, y: 290, width: 190, height: 480 },
+    // Off-center glowing coolant core
+    { kind: 'coolant', x: 445, y: 295, width: 112, height: 150 },
+    // NW Bio-vault & NE Server Bay
+    { kind: 'plaza', x: 135, y: 145, width: 215, height: 225 },
+    { kind: 'plaza', x: 830, y: 130, width: 210, height: 195 },
   ],
   covers: [
-    // Full-height bulkhead + EMP energy barrier seal at x=215 (0 frame-0 LOS!)
-    { kind: 'wall', x: 215, y: 78, width: 32, height: 156 },
-    { kind: 'energy_barrier', x: 215, y: 210, width: 22, height: 108 },
-    { kind: 'wall', x: 215, y: 290, width: 32, height: 56 },
-    { kind: 'energy_barrier', x: 215, y: 370, width: 22, height: 108 },
-    { kind: 'wall', x: 215, y: 502, width: 32, height: 156 },
-    // Central coolant blocker & reactor core
-    { kind: 'water_block', x: 520, y: 290, width: 120, height: 190 },
-    { kind: 'reactor', x: 520, y: 290, width: 68, height: 68 },
-    // East vault partitions
-    { kind: 'wall', x: 720, y: 145, width: 28, height: 145 },
-    { kind: 'energy_barrier', x: 720, y: 290, width: 22, height: 140 },
-    { kind: 'wall', x: 720, y: 435, width: 28, height: 145 },
-    // Lab pylons & plasma canisters
-    { kind: 'crate', x: 355, y: 205, width: 42, height: 42 },
-    { kind: 'crate', x: 355, y: 375, width: 42, height: 42 },
-    { kind: 'barrel', x: 645, y: 120, width: 28, height: 28 },
-    { kind: 'barrel', x: 645, y: 460, width: 28, height: 28 },
+    // Sealed SE airlock (wall + EMP-vulnerable energy_barrier) around (882, 508)
+    { kind: 'wall', x: 785, y: 415, width: 28, height: 70 },
+    { kind: 'energy_barrier', x: 785, y: 505, width: 20, height: 110 },
+    { kind: 'wall', x: 785, y: 570, width: 28, height: 20 },
+    { kind: 'wall', x: 815, y: 390, width: 60, height: 26 },
+    { kind: 'energy_barrier', x: 890, y: 390, width: 90, height: 20 },
+    { kind: 'wall', x: 948, y: 390, width: 24, height: 26 },
+    // Off-center coolant water blocker & reactor
+    { kind: 'water_block', x: 445, y: 295, width: 112, height: 150 },
+    { kind: 'reactor', x: 445, y: 295, width: 64, height: 64 },
+    // Asymmetric lab security partitions
+    { kind: 'wall', x: 285, y: 135, width: 28, height: 150 },
+    { kind: 'energy_barrier', x: 285, y: 270, width: 22, height: 100 },
+    { kind: 'wall', x: 655, y: 155, width: 28, height: 145 },
+    { kind: 'energy_barrier', x: 655, y: 285, width: 22, height: 100 },
+    { kind: 'crate', x: 565, y: 445, width: 42, height: 42 },
+    { kind: 'barrel', x: 350, y: 365, width: 28, height: 28 },
+    { kind: 'barrel', x: 745, y: 205, width: 28, height: 28 },
   ],
   waves: [
     [
       {
         role: 'assault',
-        x: 385,
-        y: 125,
-        facing: Math.PI,
+        x: 610,
+        y: 350,
+        facing: 0,
         patrol: [
-          { x: 325, y: 125 },
-          { x: 425, y: 125 },
+          { x: 565, y: 350 },
+          { x: 695, y: 350 },
         ],
       },
+      { role: 'rifleman', x: 435, y: 485, facing: 0 },
       {
         role: 'assault',
-        x: 385,
-        y: 455,
-        facing: Math.PI,
+        x: 155,
+        y: 380,
+        facing: 0,
         patrol: [
-          { x: 325, y: 455 },
-          { x: 425, y: 455 },
+          { x: 115, y: 380 },
+          { x: 215, y: 380 },
         ],
       },
-      { role: 'rifleman', x: 645, y: 215, facing: Math.PI },
-      { role: 'rifleman', x: 645, y: 365, facing: Math.PI },
-      { role: 'sniper', x: 830, y: 290, facing: Math.PI },
-      // 2 HVTs in East Vault
-      { role: 'heavy', x: 855, y: 125, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 855, y: 455, hvt: true, facing: Math.PI },
+      { role: 'rifleman', x: 390, y: 135, facing: 0 },
+      { role: 'sniper', x: 590, y: 210, facing: 0 },
+      { role: 'rifleman', x: 165, y: 230, facing: 0 },
+      { role: 'assault', x: 735, y: 115, facing: Math.PI },
+      // 2 HVTs: NE server bay & NW bio-vault
+      { role: 'heavy', x: 855, y: 115, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 120, y: 120, hvt: true, facing: 0 },
     ],
   ],
 };
 
-// ==================== 3-2: FUTURE COOLANT POWER PLANT ASSASSINATION (1760x960) ====================
+// ==================== 3-2: FUTURE SPIRAL COOLANT ISLANDS (1680x1160, NE -> SW) ====================
 
 export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
   mode: 'stealth',
   theater: 'reactor',
   stealthMode: true,
-  width: 1760,
-  height: 960,
-  objectiveHint: 'SPEC-OPS · 원자로 냉각수를 우회해 제어실 감독관 HVT 2명을 제거하세요',
-  playerSpawn: { x: 150, y: 480, hp: 150, speed: 146 },
+  width: 1680,
+  height: 1160,
+  difficulty: {
+    tier: 5,
+    label: 'NIGHTMARE',
+    enemyHpMult: 1.42,
+    enemyDamageMult: 1.38,
+    enemyFireRateMult: 1.28,
+    enemySpeedMult: 1.16,
+    enemyDetectMult: 1.22,
+    turretHp: 145,
+    turretDamage: 16,
+    turretFireIntervalMs: 280,
+  },
+  objectiveHint: 'SPEC-OPS · 북동 도킹 베이→남서 제어실 — 3개 냉각수 섬과 터렛 3기를 돌파하세요',
+  playerSpawn: { x: 1550, y: 125, hp: 125, speed: 146 },
   allies: [],
   enemyTurrets: [
-    { x: 1180, y: 210, baseAngle: Math.PI, sweepRad: 0.85, range: 360 },
-    { x: 1180, y: 750, baseAngle: Math.PI, sweepRad: 0.85, range: 360 },
+    { x: 920, y: 185, baseAngle: 0, sweepRad: 0.78, range: 360 },
+    { x: 915, y: 580, baseAngle: 0, sweepRad: 0.9, range: 340 },
+    { x: 380, y: 920, baseAngle: 0, sweepRad: 0.75, range: 340 },
   ],
   zones: [
-    // Massive central coolant basin
-    { kind: 'coolant', x: 880, y: 480, width: 280, height: 470 },
-    // Upper & lower walkway bridges flanking reactor
-    { kind: 'bridge', x: 880, y: 155, width: 320, height: 150 },
-    { kind: 'bridge', x: 880, y: 805, width: 320, height: 150 },
-    { kind: 'road_h', x: 400, y: 155, width: 640, height: 110 },
-    { kind: 'road_h', x: 400, y: 805, width: 640, height: 110 },
-    // East control deck interior
-    { kind: 'indoor', x: 1470, y: 480, width: 420, height: 680 },
+    // NE Docking Bay
+    { kind: 'indoor', x: 1525, y: 140, width: 290, height: 245 },
+    // NW Cooling Wing (HVT #1)
+    { kind: 'indoor', x: 250, y: 205, width: 410, height: 300 },
+    // Center Turbine Hall (HVT #2)
+    { kind: 'plaza', x: 875, y: 580, width: 410, height: 420 },
+    // SW Master Control Deck (HVT #3)
+    { kind: 'indoor', x: 245, y: 970, width: 410, height: 280 },
+    // Asymmetric coolant channels forming spiral islands
+    { kind: 'coolant', x: 645, y: 185, width: 110, height: 370 },
+    { kind: 'coolant', x: 1185, y: 660, width: 110, height: 590 },
+    { kind: 'coolant', x: 425, y: 690, width: 480, height: 100 },
+    // Staggered bridges connecting the 3 islands
+    { kind: 'bridge', x: 645, y: 295, width: 150, height: 96 },
+    { kind: 'bridge', x: 1185, y: 445, width: 150, height: 96 },
+    { kind: 'bridge', x: 1185, y: 885, width: 150, height: 96 },
+    { kind: 'bridge', x: 470, y: 690, width: 110, height: 140 },
   ],
   covers: [
-    // Full-height entry bulkhead sealing (150, 480) on frame 0
-    { kind: 'wall', x: 330, y: 115, width: 36, height: 230 },
-    { kind: 'energy_barrier', x: 330, y: 305, width: 24, height: 150 },
-    { kind: 'wall', x: 330, y: 480, width: 36, height: 200 },
-    { kind: 'energy_barrier', x: 330, y: 655, width: 24, height: 150 },
-    { kind: 'wall', x: 330, y: 845, width: 36, height: 230 },
-    // Coolant basin water blocker & central reactor core
-    { kind: 'water_block', x: 880, y: 480, width: 280, height: 470 },
-    { kind: 'reactor', x: 880, y: 480, width: 96, height: 96 },
-    // Structural bulkheads & EMP barriers
-    { kind: 'wall', x: 480, y: 310, width: 42, height: 140 },
-    { kind: 'wall', x: 480, y: 650, width: 42, height: 140 },
-    { kind: 'energy_barrier', x: 480, y: 480, width: 26, height: 150 },
-    { kind: 'energy_barrier', x: 1090, y: 155, width: 26, height: 120 },
-    { kind: 'energy_barrier', x: 1090, y: 805, width: 26, height: 120 },
-    { kind: 'wall', x: 1280, y: 320, width: 42, height: 140 },
-    { kind: 'wall', x: 1280, y: 640, width: 42, height: 140 },
-    { kind: 'energy_barrier', x: 1280, y: 480, width: 26, height: 150 },
-    // Crates & plasma canisters
-    { kind: 'crate', x: 640, y: 200, width: 44, height: 44 },
-    { kind: 'crate', x: 640, y: 760, width: 44, height: 44 },
-    { kind: 'barrel', x: 695, y: 390, width: 32, height: 32 },
-    { kind: 'barrel', x: 695, y: 570, width: 32, height: 32 },
-    { kind: 'barrel', x: 1365, y: 480, width: 32, height: 32 },
+    // Sealed NE docking bay airlock (wall + EMP barrier) around (1550, 125)
+    { kind: 'wall', x: 1380, y: 75, width: 32, height: 150 },
+    { kind: 'energy_barrier', x: 1380, y: 200, width: 22, height: 100 },
+    { kind: 'wall', x: 1425, y: 255, width: 95, height: 28 },
+    { kind: 'energy_barrier', x: 1535, y: 255, width: 125, height: 22 },
+    { kind: 'wall', x: 1640, y: 255, width: 80, height: 28 },
+    // Coolant channel water blockers strictly outside bridges
+    // Channel 1 (x=645, w=110, bridge y=247..343)
+    { kind: 'water_block', x: 645, y: 123, width: 110, height: 246 },
+    { kind: 'water_block', x: 645, y: 357, width: 110, height: 28 },
+    // Channel 2 (x=1185, w=110, bridges y=397..493 & y=837..933)
+    { kind: 'water_block', x: 1185, y: 381, width: 110, height: 32 },
+    { kind: 'water_block', x: 1185, y: 665, width: 110, height: 344 },
+    { kind: 'water_block', x: 1185, y: 944, width: 110, height: 22 },
+    // Channel 3 (y=690, h=100, bridge x=415..525)
+    { kind: 'water_block', x: 300, y: 690, width: 230, height: 100 },
+    { kind: 'water_block', x: 595, y: 690, width: 140, height: 100 },
+    // Center Turbine Hall twin reactors & EMP barriers
+    { kind: 'reactor', x: 795, y: 470, width: 72, height: 72 },
+    { kind: 'reactor', x: 965, y: 695, width: 72, height: 72 },
+    { kind: 'energy_barrier', x: 1050, y: 445, width: 24, height: 120 },
+    { kind: 'energy_barrier', x: 1050, y: 885, width: 24, height: 120 },
+    // NW Cooling Wing walls (HVT #1)
+    { kind: 'wall', x: 455, y: 165, width: 28, height: 175 },
+    { kind: 'barrel', x: 340, y: 265, width: 30, height: 30 },
+    // SW Master Control Deck walls (HVT #3)
+    { kind: 'wall', x: 450, y: 990, width: 28, height: 185 },
+    { kind: 'energy_barrier', x: 450, y: 840, width: 22, height: 110 },
+    { kind: 'crate', x: 1380, y: 625, width: 46, height: 46 },
+    { kind: 'crate', x: 830, y: 835, width: 46, height: 46 },
+    { kind: 'barrel', x: 1390, y: 965, width: 32, height: 32 },
+    { kind: 'barrel', x: 695, y: 585, width: 32, height: 32 },
+    { kind: 'barrel', x: 265, y: 895, width: 32, height: 32 },
   ],
   waves: [
     [
       {
         role: 'assault',
-        x: 640,
-        y: 155,
-        facing: Math.PI,
+        x: 1395,
+        y: 445,
+        facing: 0,
         patrol: [
-          { x: 580, y: 155 },
-          { x: 740, y: 155 },
+          { x: 1350, y: 445 },
+          { x: 1475, y: 445 },
         ],
       },
+      { role: 'rifleman', x: 1475, y: 745, facing: -Math.PI / 2 },
       {
         role: 'assault',
-        x: 640,
-        y: 805,
-        facing: Math.PI,
+        x: 1395,
+        y: 885,
+        facing: 0,
         patrol: [
-          { x: 580, y: 805 },
-          { x: 740, y: 805 },
+          { x: 1345, y: 885 },
+          { x: 1485, y: 885 },
         ],
       },
-      { role: 'sniper', x: 1180, y: 350, facing: Math.PI },
-      { role: 'sniper', x: 1180, y: 610, facing: Math.PI },
-      { role: 'rifleman', x: 1400, y: 340, facing: Math.PI },
-      { role: 'rifleman', x: 1400, y: 620, facing: Math.PI },
-      // 2 control deck overseer HVTs
-      { role: 'heavy', x: 1545, y: 310, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1545, y: 650, hvt: true, facing: Math.PI },
+      { role: 'sniper', x: 1030, y: 295, facing: 0 },
+      { role: 'rifleman', x: 795, y: 295, facing: 0 },
+      { role: 'assault', x: 965, y: 465, facing: 0 },
+      { role: 'rifleman', x: 735, y: 725, facing: 0 },
+      { role: 'assault', x: 925, y: 885, facing: 0 },
+      { role: 'sniper', x: 355, y: 445, facing: 0 },
+      { role: 'rifleman', x: 565, y: 935, facing: 0 },
+      { role: 'assault', x: 315, y: 1045, facing: 0 },
+      // 3 spiral power-plant HVTs
+      { role: 'heavy', x: 185, y: 185, hvt: true, facing: 0 },
+      { role: 'heavy', x: 805, y: 585, hvt: true, facing: 0 },
+      { role: 'heavy', x: 195, y: 980, hvt: true, facing: 0 },
     ],
   ],
 };
@@ -972,6 +1152,15 @@ export const MAP_FUT_3_OMEGA_ARENA: BattlefieldConfig = {
   theater: 'omega',
   width: 1360,
   height: 1040,
+  difficulty: {
+    tier: 5,
+    label: 'NIGHTMARE',
+    enemyHpMult: 1.25,
+    enemyDamageMult: 1.2,
+    enemyFireRateMult: 1.14,
+    enemySpeedMult: 1.08,
+    enemyDetectMult: 1.1,
+  },
   objectiveHint: '오메가 코어 아레나 · 중앙 코어(B)와 발전 베이(A·C)를 점령하세요',
   playerSpawn: { x: 130, y: 520, hp: 155, speed: 146 },
   allies: [
