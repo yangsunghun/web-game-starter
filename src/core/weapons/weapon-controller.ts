@@ -30,9 +30,18 @@ function degToRad(deg: number): number {
   return (deg * Math.PI) / 180;
 }
 
+export type WeaponModifiers = {
+  damageMultiplier: number;
+  reloadSpeedMultiplier: number;
+};
+
 export class WeaponController {
   private readonly slots: WeaponSlotState[];
   private activeIndex = 0;
+  private modifiers: WeaponModifiers = {
+    damageMultiplier: 1,
+    reloadSpeedMultiplier: 1,
+  };
 
   constructor(
     weapons: readonly WeaponSpec[],
@@ -88,11 +97,29 @@ export class WeaponController {
     return this.switchTo(next);
   }
 
+  setModifiers(next: Partial<WeaponModifiers>): void {
+    if (next.damageMultiplier !== undefined) {
+      this.modifiers.damageMultiplier = Math.max(0.1, next.damageMultiplier);
+    }
+    if (next.reloadSpeedMultiplier !== undefined) {
+      this.modifiers.reloadSpeedMultiplier = Math.max(0.25, next.reloadSpeedMultiplier);
+    }
+  }
+
+  getModifiers(): WeaponModifiers {
+    return { ...this.modifiers };
+  }
+
+  private computeReloadMs(weapon: WeaponSpec): number {
+    if (weapon.reloadMs <= 0) return 0;
+    return Math.max(250, Math.round(weapon.reloadMs / this.modifiers.reloadSpeedMultiplier));
+  }
+
   requestReload(): boolean {
     const slot = this.getActiveState();
     if (slot.weapon.useHeat || slot.weapon.reloadMs <= 0) return false;
     if (slot.reloadingMs > 0 || slot.ammo >= slot.weapon.magSize) return false;
-    slot.reloadingMs = slot.weapon.reloadMs;
+    slot.reloadingMs = this.computeReloadMs(slot.weapon);
     slot.chargeMs = 0;
     slot.isCharging = false;
     return true;
@@ -104,6 +131,7 @@ export class WeaponController {
       this.slots[i] = this.createInitialState(slot.weapon);
     }
     this.activeIndex = 0;
+    this.modifiers = { damageMultiplier: 1, reloadSpeedMultiplier: 1 };
   }
 
   step(dtMs: number, aimAngleRad: number, input: FireInput): FireShotEvent | null {
@@ -234,13 +262,13 @@ export class WeaponController {
     }
 
     if (!weapon.useHeat && slot.ammo === 0 && weapon.reloadMs > 0) {
-      slot.reloadingMs = weapon.reloadMs;
+      slot.reloadingMs = this.computeReloadMs(weapon);
     }
 
     const muzzleHeatRatio = weapon.useHeat ? slot.heat / (weapon.maxHeat ?? 100) : 0;
     return {
       weapon,
-      damageMultiplier,
+      damageMultiplier: damageMultiplier * this.modifiers.damageMultiplier,
       anglesRad,
       recoilKick: weapon.recoilKick * damageMultiplier,
       muzzleHeatRatio,

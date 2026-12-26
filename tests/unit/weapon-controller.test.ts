@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WeaponController } from '../../src/core/weapons/weapon-controller';
-import { WEAPONS } from '../../src/data/weapons';
+import { getWeaponById, WEAPONS } from '../../src/data/weapons';
 
 const idle = { held: false, justPressed: false, justReleased: false };
 const press = { held: true, justPressed: true, justReleased: false };
@@ -52,8 +52,9 @@ describe('WeaponController', () => {
   });
 
   it('레일건은 최소 차징 이상에서 릴리즈 시 발사되고 과열 및 비활성 냉각이 동작한다', () => {
+    const railIndex = WEAPONS.findIndex((w) => w.id === 'railgun');
     const ctrl = new WeaponController(WEAPONS, () => 0.5);
-    expect(ctrl.switchTo(5)).toBe(true);
+    expect(ctrl.switchTo(railIndex)).toBe(true);
 
     // Too short charge cancels without firing
     ctrl.step(150, 0, hold);
@@ -77,7 +78,25 @@ describe('WeaponController', () => {
     const heatBefore = ctrl.getActiveState().heat;
     ctrl.switchTo(0);
     ctrl.step(1000, 0, idle);
-    ctrl.switchTo(5);
+    ctrl.switchTo(railIndex);
     expect(ctrl.getActiveState().heat).toBeLessThan(heatBefore);
+  });
+
+  it('MG42, 저격소총, 화력/재장전 강화 모디파이어가 정상 동작한다', () => {
+    const ctrl = new WeaponController([getWeaponById('mg42'), getWeaponById('sniper')], () => 0.5);
+    ctrl.setModifiers({ damageMultiplier: 1.5, reloadSpeedMultiplier: 2 });
+
+    const mgShot = ctrl.step(16, 0, hold);
+    expect(mgShot?.weapon.id).toBe('mg42');
+    expect(mgShot?.damageMultiplier).toBeCloseTo(1.5);
+    expect(ctrl.getActiveState().ammo).toBe(74);
+
+    ctrl.requestReload();
+    expect(ctrl.getActiveState().reloadingMs).toBeLessThan(1300);
+
+    ctrl.switchTo(1);
+    const sniperShot = ctrl.step(16, 0, press);
+    expect(sniperShot?.weapon.id).toBe('sniper');
+    expect(sniperShot?.weapon.pierceCount).toBe(3);
   });
 });

@@ -15,9 +15,26 @@ import {
 } from '../core/combat/damage';
 import { createCoverEntity, damageCover, type CoverEntity } from '../core/cover/cover-system';
 import type { DirectionInput } from '../core/direction-input';
+import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
+import {
+  canPurchaseUpgrade,
+  createDefenseEconomy,
+  getKillGold,
+  getUpgradeCost,
+  purchaseUpgrade,
+  WAVE_CLEAR_BONUS_GOLD,
+  type DefenseEconomyState,
+  type UpgradeId,
+} from '../core/modes/defense-economy';
+import { stepCaptureZone, type GameModeId } from '../core/modes/mode-engine';
 import { WeaponController } from '../core/weapons/weapon-controller';
-import { SANDBOX_MAP, type UnitSpawn } from '../data/sandbox-map';
-import { GRENADE_SPEC, WEAPONS, type WeaponId, type WeaponSpec } from '../data/weapons';
+import { getMapForMode, type BattlefieldConfig, type UnitSpawn } from '../data/maps';
+import { getWeaponById, GRENADE_SPEC, type WeaponId, type WeaponSpec } from '../data/weapons';
+
+export type BattleStartConfig = {
+  mode: GameModeId;
+  weaponIds: readonly WeaponId[];
+};
 
 export type BattleSlotHud = {
   slot: number;
@@ -35,7 +52,16 @@ export type BattleSlotHud = {
   active: boolean;
 };
 
+export type UpgradeHud = {
+  id: UpgradeId;
+  label: string;
+  cost: number;
+  enabled: boolean;
+  detail: string;
+};
+
 export type BattleHudState = {
+  mode: GameModeId;
   hp: number;
   maxHp: number;
   activeWeaponIndex: number;
@@ -52,11 +78,22 @@ export type BattleHudState = {
   kills: number;
   score: number;
   waveBanner: string;
+  captureProgress: number;
+  captureActive: boolean;
+  captureContested: boolean;
+  hqHp: number;
+  hqMaxHp: number;
+  gold: number;
+  weaponLevel: number;
+  turretsBuilt: number;
+  maxTurrets: number;
+  upgrades: UpgradeHud[];
 };
 
 export type BattleSceneOptions = {
   input: DirectionInput;
   sound: SoundEngine;
+  initialConfig?: BattleStartConfig;
   onReady: (hud: BattleHudState) => void;
   onHudUpdate: (hud: BattleHudState) => void;
   onVictory: (hud: BattleHudState) => void;
@@ -83,6 +120,17 @@ type UnitActor = {
   burnDps: number;
   burnEmberTimerMs: number;
   alive: boolean;
+};
+
+type TurretActor = {
+  id: number;
+  x: number;
+  y: number;
+  angle: number;
+  cooldownMs: number;
+  range: number;
+  damage: number;
+  flashMs: number;
 };
 
 type CoverRecord = {
@@ -165,14 +213,23 @@ type MuzzleFlash = {
   size: number;
 };
 
+const MINIMAP_WIDTH = 168;
+const MINIMAP_HEIGHT = 100;
+const MINIMAP_MARGIN = 12;
+
 export class BattleScene extends Phaser.Scene {
-  private readonly weaponController = new WeaponController(WEAPONS);
-  private readonly totalWaves = SANDBOX_MAP.waves.length;
+  private startConfig: BattleStartConfig;
+  private mapConfig!: BattlefieldConfig;
+  private weaponController!: WeaponController;
+  private activeWeapons: WeaponSpec[] = [];
+  private economy: DefenseEconomyState = createDefenseEconomy();
 
   private coverGroup!: Phaser.Physics.Arcade.StaticGroup;
   private unitGroup!: Phaser.Physics.Arcade.Group;
+  private hqZone?: Phaser.GameObjects.Zone;
   private coverRecords: CoverRecord[] = [];
   private units: UnitActor[] = [];
+  private turrets: TurretActor[] = [];
   private playerUnit?: UnitActor;
   private projectiles: Projectile[] = [];
   private grenades: Grenade[] = [];
@@ -182,10 +239,12 @@ export class BattleScene extends Phaser.Scene {
   private muzzleFlashes: MuzzleFlash[] = [];
 
   private decalGfx!: Phaser.GameObjects.Graphics;
+  private objectiveGfx!: Phaser.GameObjects.Graphics;
   private coverGfx!: Phaser.GameObjects.Graphics;
   private unitsGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
   private crosshairGfx!: Phaser.GameObjects.Graphics;
+  private minimapGfx!: Phaser.GameObjects.Graphics;
   private waveBannerText?: Phaser.GameObjects.Text;
 
   private coverDirty = true;
@@ -201,6 +260,13 @@ export class BattleScene extends Phaser.Scene {
   private waveBannerTimerMs = 0;
   private waveTransitionTimerMs = 0;
   private hudEmitTimerMs = 0;
+
+  private captureProgress = 0;
+  private captureActive = false;
+  private captureContested = false;
+  private hqHp = 0;
+  private hqMaxHp = 0;
+  private hqHitFlashMs = 0;
 
   private fireHeld = false;
   private fireJustPressed = false;
@@ -218,18 +284,40 @@ export class BattleScene extends Phaser.Scene {
 
   constructor(private readonly options: BattleSceneOptions) {
     super('battle');
+    this.startConfig = options.initialConfig ?? {
+      mode: 'assault',
+      weaponIds: DEFAULT_LOADOUT,
+    };
+  }
+
+  startBattle(config: BattleStartConfig): void {
+    this.startConfig = {
+      mode: config.mode,
+      weaponIds: validateLoadout(config.weaponIds),
+    };
+    if (this.scene.isPaused()) {
+      this.scene.resume();
+    }
+    this.scene.restart();
   }
 
   create() {
+    this.mapConfig = getMapForMode(this.startConfig.mode);
+    const validatedIds = validateLoadout(this.startConfig.weaponIds);
+    this.activeWeapons = validatedIds.map(getWeaponById);
+    this.weaponController = new WeaponController(this.activeWeapons);
+    this.economy = createDefenseEconomy(120);
+
     this.coverRecords = [];
     this.units = [];
+    this.turrets = [];
     this.projectiles = [];
     this.grenades = [];
     this.beams = [];
     this.explosions = [];
     this.particles = [];
     this.muzzleFlashes = [];
-    this.weaponController.reset();
+    this.hqZone = undefined;
 
     this.nextId = 1;
     this.ended = false;
@@ -239,7 +327,17 @@ export class BattleScene extends Phaser.Scene {
     this.waveIndex = 0;
     this.kills = 0;
     this.score = 0;
-    this.waveBanner = 'WAVE 1 · 전선 돌파 시작';
+    this.captureProgress = 0;
+    this.captureActive = false;
+    this.captureContested = false;
+    this.hqHp = this.mapConfig.hq?.maxHp ?? 0;
+    this.hqMaxHp = this.mapConfig.hq?.maxHp ?? 0;
+    this.hqHitFlashMs = 0;
+
+    this.waveBanner =
+      this.startConfig.mode === 'defense'
+        ? `WAVE 1 / ${this.mapConfig.waves.length} · 본부 방어 시작`
+        : 'WAVE 1 · 동쪽 방어선 돌파';
     this.waveBannerTimerMs = 2600;
     this.waveTransitionTimerMs = 0;
     this.hudEmitTimerMs = 0;
@@ -249,7 +347,7 @@ export class BattleScene extends Phaser.Scene {
     this.grenadeRequested = false;
     this.hasPointerMoved = false;
 
-    const { width, height, playerSpawn } = SANDBOX_MAP;
+    const { width, height, playerSpawn } = this.mapConfig;
     this.physics.world.setBounds(0, 0, width, height);
     this.cameras.main.setBounds(0, 0, width, height);
     this.cameras.main.centerOn(playerSpawn.x + 120, playerSpawn.y);
@@ -263,15 +361,49 @@ export class BattleScene extends Phaser.Scene {
 
     this.drawGround();
     this.decalGfx = this.add.graphics().setDepth(1);
+    this.objectiveGfx = this.add.graphics().setDepth(2);
     this.coverGfx = this.add.graphics().setDepth(3);
     this.unitsGfx = this.add.graphics().setDepth(5);
     this.fxGfx = this.add.graphics().setDepth(7);
     this.crosshairGfx = this.add.graphics().setDepth(9);
+    this.minimapGfx = this.add.graphics().setScrollFactor(0).setDepth(14);
 
     this.coverGroup = this.physics.add.staticGroup();
     this.unitGroup = this.physics.add.group();
 
-    for (const placement of SANDBOX_MAP.covers) {
+    if (this.mapConfig.hq) {
+      const hq = this.mapConfig.hq;
+      const hqZone = this.add.zone(hq.x, hq.y, hq.width, hq.height);
+      this.physics.add.existing(hqZone, true);
+      this.coverGroup.add(hqZone);
+      this.hqZone = hqZone;
+      this.add
+        .text(hq.x, hq.y - hq.height / 2 - 22, '본부 HQ', {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#ffe09c',
+          backgroundColor: '#141a13cc',
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0.5, 0.5)
+        .setDepth(6);
+    } else if (this.mapConfig.captureZone) {
+      const cz = this.mapConfig.captureZone;
+      this.add
+        .text(cz.x, cz.y - cz.radius - 16, '지휘 거점', {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#7ee6ff',
+          backgroundColor: '#101c22cc',
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0.5, 0.5)
+        .setDepth(6);
+    }
+
+    for (const placement of this.mapConfig.covers) {
       const entity = createCoverEntity(this.nextId++, placement);
       const zone = this.add.zone(entity.x, entity.y, entity.width, entity.height);
       this.physics.add.existing(zone, true);
@@ -281,7 +413,7 @@ export class BattleScene extends Phaser.Scene {
     this.coverDirty = true;
 
     this.playerUnit = this.spawnUnit('ally', 'rifleman', playerSpawn.x, playerSpawn.y, true);
-    for (const ally of SANDBOX_MAP.allies) {
+    for (const ally of this.mapConfig.allies) {
       this.spawnUnit('ally', ally.role, ally.x, ally.y, false);
     }
     this.spawnWave(0);
@@ -289,13 +421,13 @@ export class BattleScene extends Phaser.Scene {
     this.physics.add.collider(this.unitGroup, this.coverGroup);
 
     this.waveBannerText = this.add
-      .text(this.scale.width / 2, 46, this.waveBanner, {
+      .text(this.scale.width / 2 - 50, 18, this.waveBanner, {
         fontFamily: 'system-ui, sans-serif',
-        fontSize: '18px',
+        fontSize: '16px',
         fontStyle: 'bold',
         color: '#ffe09c',
         backgroundColor: '#101815cc',
-        padding: { x: 14, y: 6 },
+        padding: { x: 12, y: 5 },
       })
       .setOrigin(0.5, 0)
       .setScrollFactor(0)
@@ -305,9 +437,11 @@ export class BattleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanupListeners());
 
     this.redrawCover();
+    this.renderObjectives();
     this.renderUnits();
     this.renderEffects();
     this.renderCrosshair();
+    this.renderMinimap();
 
     this.options.onReady(this.buildHudState());
   }
@@ -333,7 +467,7 @@ export class BattleScene extends Phaser.Scene {
 
       if (event.code.startsWith('Digit')) {
         const num = Number(event.code.replace('Digit', ''));
-        if (num >= 1 && num <= WEAPONS.length) {
+        if (num >= 1 && num <= this.activeWeapons.length) {
           event.preventDefault();
           this.selectWeapon(num - 1);
         }
@@ -428,7 +562,6 @@ export class BattleScene extends Phaser.Scene {
     this.aimWorldY = this.tempWorldPoint.y;
   }
 
-  // Public hooks wired from DOM UI buttons
   selectWeapon(index: number): void {
     this.options.sound.unlock();
     if (this.weaponController.switchTo(index)) {
@@ -473,6 +606,76 @@ export class BattleScene extends Phaser.Scene {
     this.emitHud();
   }
 
+  buyUpgrade(id: UpgradeId): boolean {
+    this.options.sound.unlock();
+    if (this.ended || this.startConfig.mode !== 'defense') return false;
+    const aliveAllies = this.countAlive('ally');
+    const result = purchaseUpgrade(this.economy, id, aliveAllies);
+    if (!result.ok) return false;
+
+    this.economy = result.next;
+    this.options.sound.playPurchase();
+
+    switch (id) {
+      case 'reinforce': {
+        const hq = this.mapConfig.hq ?? { x: 180, y: 480 };
+        const role: UnitRole = Math.random() > 0.45 ? 'assault' : 'rifleman';
+        const offsetY = (Math.random() - 0.5) * 200;
+        this.spawnUnit(
+          'ally',
+          role,
+          hq.x + 110,
+          Phaser.Math.Clamp(hq.y + offsetY, 120, 840),
+          false,
+        );
+        this.options.onAnnounce('아군 증원 병력이 본부 앞에 배치되었습니다.');
+        break;
+      }
+      case 'turret': {
+        const pads = this.mapConfig.turretPads ?? [];
+        const pad = pads[this.economy.turretsBuilt - 1];
+        if (pad) {
+          this.turrets.push({
+            id: this.nextId++,
+            x: pad.x,
+            y: pad.y,
+            angle: 0,
+            cooldownMs: 220,
+            range: 440,
+            damage: 14,
+            flashMs: 0,
+          });
+          this.spawnSparks(pad.x, pad.y, 0x62f2ff, 12, 160);
+        }
+        this.options.onAnnounce(`자동 포탑 ${this.economy.turretsBuilt}호기가 가동되었습니다.`);
+        break;
+      }
+      case 'firepower': {
+        const lvl = this.economy.weaponLevel;
+        this.weaponController.setModifiers({
+          damageMultiplier: 1 + 0.18 * lvl,
+          reloadSpeedMultiplier: 1 + 0.14 * lvl,
+        });
+        this.options.onAnnounce(`화력 강화 Lv.${lvl} 적용!`);
+        break;
+      }
+      case 'supply': {
+        if (this.playerUnit && this.playerUnit.alive) {
+          this.playerUnit.hp = Math.min(this.playerUnit.maxHp, this.playerUnit.hp + 60);
+        }
+        if (this.hqMaxHp > 0) {
+          this.hqHp = Math.min(this.hqMaxHp, this.hqHp + 120);
+        }
+        this.grenadesLeft = Math.min(GRENADE_SPEC.maxCount, this.grenadesLeft + 2);
+        this.options.onAnnounce('체력, 본부 내구도 및 수류탄이 보급되었습니다.');
+        break;
+      }
+    }
+
+    this.emitHud();
+    return true;
+  }
+
   private spawnUnit(
     team: 'ally' | 'enemy',
     role: UnitRole,
@@ -482,7 +685,7 @@ export class BattleScene extends Phaser.Scene {
   ): UnitActor {
     const stats = ROLE_STATS[role];
     const radius = isPlayer ? 15 : role === 'heavy' ? 19 : 14;
-    const maxHp = isPlayer ? SANDBOX_MAP.playerSpawn.hp : stats.maxHp;
+    const maxHp = isPlayer ? this.mapConfig.playerSpawn.hp : stats.maxHp;
     const zone = this.add.zone(x, y, radius * 2, radius * 2);
     this.unitGroup.add(zone);
     const body = zone.body as Phaser.Physics.Arcade.Body;
@@ -515,7 +718,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private spawnWave(index: number): void {
-    const spawns: readonly UnitSpawn[] | undefined = SANDBOX_MAP.waves[index];
+    const spawns: readonly UnitSpawn[] | undefined = this.mapConfig.waves[index];
     if (!spawns) return;
     for (const spawn of spawns) {
       this.spawnUnit('enemy', spawn.role, spawn.x, spawn.y, false);
@@ -523,15 +726,13 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private drawGround(): void {
-    const { width, height } = SANDBOX_MAP;
+    const { width, height } = this.mapConfig;
     const g = this.add.graphics().setDepth(0);
 
-    // Warm military earthen base
-    g.fillStyle(0x3a4031, 1);
+    g.fillStyle(this.mapConfig.mode === 'defense' ? 0x353c2f : 0x3a4031, 1);
     g.fillRect(0, 0, width, height);
 
-    // Subtle tactical dirt patches
-    g.fillStyle(0x333829, 0.65);
+    g.fillStyle(0x303627, 0.6);
     for (let x = 0; x < width; x += 220) {
       for (let y = 0; y < height; y += 190) {
         const offset = ((x / 220 + y / 190) % 2) * 55;
@@ -539,10 +740,12 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Trench bands (west allied, midfield, east enemy)
-    g.fillStyle(0x2d3225, 0.52);
-    g.fillRect(80, 0, 160, height);
-    g.fillRect(1170, 0, 180, height);
+    // Trench bands
+    g.fillStyle(0x282d22, 0.55);
+    g.fillRect(80, 0, 170, height);
+    if (this.mapConfig.mode === 'assault') {
+      g.fillRect(1200, 0, 170, height);
+    }
 
     // Subtle tactical grid
     g.lineStyle(1, 0xffffff, 0.045);
@@ -553,16 +756,113 @@ export class BattleScene extends Phaser.Scene {
       g.lineBetween(0, y, width, y);
     }
 
-    // Perimeter sandbag/wall border line
     g.lineStyle(6, 0x242920, 1);
     g.strokeRect(3, 3, width - 6, height - 6);
 
-    // Center road lane strips
-    g.fillStyle(0x4b4c3d, 0.5);
+    // Center road lane
+    g.fillStyle(0x4b4c3d, 0.48);
     g.fillRect(0, height / 2 - 72, width, 144);
     g.lineStyle(2, 0x9ca187, 0.16);
     g.lineBetween(0, height / 2 - 72, width, height / 2 - 72);
     g.lineBetween(0, height / 2 + 72, width, height / 2 + 72);
+  }
+
+  private renderObjectives(): void {
+    const g = this.objectiveGfx;
+    g.clear();
+
+    if (this.mapConfig.captureZone) {
+      const cz = this.mapConfig.captureZone;
+      const baseColor = this.captureContested ? 0xffb347 : this.captureActive ? 0x62f2ff : 0x7a969e;
+      g.fillStyle(baseColor, this.captureActive ? 0.14 : 0.06);
+      g.fillCircle(cz.x, cz.y, cz.radius);
+      g.lineStyle(3, baseColor, this.captureActive ? 0.85 : 0.42);
+      g.strokeCircle(cz.x, cz.y, cz.radius);
+
+      // Flag pole & pennant
+      g.lineStyle(3, 0xeef3ee, 0.9);
+      g.lineBetween(cz.x, cz.y + 18, cz.x, cz.y - 26);
+      g.fillStyle(this.captureProgress >= 1 ? 0x72df96 : baseColor, 0.92);
+      g.fillTriangle(cz.x, cz.y - 26, cz.x + 24, cz.y - 17, cz.x, cz.y - 8);
+
+      // Capture progress arc
+      if (this.captureProgress > 0) {
+        g.lineStyle(6, this.captureContested ? 0xffb347 : 0x72df96, 0.95);
+        g.beginPath();
+        g.arc(
+          cz.x,
+          cz.y,
+          cz.radius + 7,
+          -Math.PI / 2,
+          -Math.PI / 2 + this.captureProgress * Math.PI * 2,
+        );
+        g.strokePath();
+      }
+    }
+
+    if (this.mapConfig.hq) {
+      const hq = this.mapConfig.hq;
+      const left = hq.x - hq.width / 2;
+      const top = hq.y - hq.height / 2;
+      g.fillStyle(0x0b0e08, 0.48);
+      g.fillRect(left + 6, top + 7, hq.width, hq.height);
+      g.fillStyle(this.hqHitFlashMs > 0 ? 0xffffff : 0x4b5c49, 1);
+      g.fillRoundedRect(left, top, hq.width, hq.height, 8);
+      g.lineStyle(3, 0x263124, 1);
+      g.strokeRoundedRect(left, top, hq.width, hq.height, 8);
+      g.fillStyle(0xf0c96e, 0.92);
+      g.fillCircle(hq.x, hq.y, 18);
+      g.fillStyle(0x232d21, 1);
+      g.fillRect(hq.x - 10, hq.y - 3, 20, 6);
+      g.fillRect(hq.x - 3, hq.y - 10, 6, 20);
+
+      // HQ HP bar
+      const bw = hq.width;
+      const bh = 8;
+      const bx = left;
+      const by = top - 14;
+      g.fillStyle(0x111512, 0.85);
+      g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      const ratio = this.hqMaxHp > 0 ? Math.max(0, this.hqHp / this.hqMaxHp) : 0;
+      g.fillStyle(ratio > 0.35 ? 0x72df96 : 0xff6255, 1);
+      g.fillRect(bx, by, bw * ratio, bh);
+    }
+
+    // Turret pads
+    for (let i = 0; i < (this.mapConfig.turretPads?.length ?? 0); i += 1) {
+      const pad = this.mapConfig.turretPads![i]!;
+      g.fillStyle(0x232a24, 0.72);
+      g.fillCircle(pad.x, pad.y, 20);
+      g.lineStyle(2, 0x62f2ff, 0.38);
+      g.strokeCircle(pad.x, pad.y, 20);
+    }
+
+    // Built turrets
+    for (const turret of this.turrets) {
+      g.fillStyle(0x3a4d54, 1);
+      g.fillCircle(turret.x, turret.y, 16);
+      g.lineStyle(2, 0x62f2ff, 0.85);
+      g.strokeCircle(turret.x, turret.y, 16);
+      const cos = Math.cos(turret.angle);
+      const sin = Math.sin(turret.angle);
+      const px = -sin * 4;
+      const py = cos * 4;
+      g.lineStyle(3.5, turret.flashMs > 0 ? 0xffffff : 0xbdefff, 1);
+      g.lineBetween(
+        turret.x + px,
+        turret.y + py,
+        turret.x + px + cos * 22,
+        turret.y + py + sin * 22,
+      );
+      g.lineBetween(
+        turret.x - px,
+        turret.y - py,
+        turret.x - px + cos * 22,
+        turret.y - py + sin * 22,
+      );
+      g.fillStyle(0x62f2ff, 1);
+      g.fillCircle(turret.x, turret.y, 6);
+    }
   }
 
   private redrawCover(): void {
@@ -576,7 +876,6 @@ export class BattleScene extends Phaser.Scene {
       const top = c.y - c.height / 2;
       const damageRatio = c.stats.destructible ? Math.max(0, 1 - c.hp / c.maxHp) : 0;
 
-      // Ground drop shadow
       g.fillStyle(0x0b0e08, 0.42);
       g.fillRect(left + 4, top + 5, c.width, c.height);
 
@@ -623,7 +922,6 @@ export class BattleScene extends Phaser.Scene {
         g.fillCircle(c.x + r * 0.35, c.y - r * 0.32, 2.5);
       }
 
-      // Cracks / damage darkening
       if (damageRatio > 0.15) {
         g.fillStyle(0x1b1710, damageRatio * 0.35);
         g.fillRect(left, top, c.width, c.height);
@@ -652,12 +950,13 @@ export class BattleScene extends Phaser.Scene {
     const player = this.playerUnit;
     if (!player || !player.alive) return;
 
+    if (this.hqHitFlashMs > 0) this.hqHitFlashMs = Math.max(0, this.hqHitFlashMs - dtMs);
     this.syncAimWorldPoint();
 
     // Movement
     const move = this.options.input.read();
     const moveLen = Math.hypot(move.x, move.y);
-    const speed = SANDBOX_MAP.playerSpawn.speed;
+    const speed = this.mapConfig.playerSpawn.speed;
     if (moveLen > 0) {
       player.body.setVelocity((move.x / moveLen) * speed, (move.y / moveLen) * speed);
     } else {
@@ -666,7 +965,6 @@ export class BattleScene extends Phaser.Scene {
 
     player.facing = Math.atan2(this.aimWorldY - player.zone.y, this.aimWorldX - player.zone.x);
 
-    // Weapon stepping
     const shot = this.weaponController.step(dtMs, player.facing, {
       held: this.fireHeld,
       justPressed: this.fireJustPressed,
@@ -679,7 +977,6 @@ export class BattleScene extends Phaser.Scene {
       this.handlePlayerShot(player, shot.weapon, shot.anglesRad, shot.damageMultiplier);
     }
 
-    // Grenade throwing
     if (this.grenadeCooldownMs > 0) {
       this.grenadeCooldownMs = Math.max(0, this.grenadeCooldownMs - dtMs);
     }
@@ -688,33 +985,28 @@ export class BattleScene extends Phaser.Scene {
       this.tryThrowGrenade(player);
     }
 
-    // Update AI squads, burns, and hit flashes
     this.updateUnits(dtMs);
-
-    // Update projectiles & grenades
+    this.updateTurrets(dtMs);
     this.updateProjectiles(dtMs, dtSec);
     this.updateGrenades(dtMs, dtSec);
     this.updateVisualEffects(dtMs, dtSec);
-
-    // Wave progression & end states
-    this.updateWaveState(dtMs);
+    this.updateModeState(dtMs);
 
     // Smooth camera follow with mouse look-ahead
     const lookX = Phaser.Math.Clamp((this.aimWorldX - player.zone.x) * 0.16, -78, 78);
     const lookY = Phaser.Math.Clamp((this.aimWorldY - player.zone.y) * 0.16, -54, 54);
-    const desiredCamX = player.zone.x + lookX;
-    const desiredCamY = player.zone.y + lookY;
     const lerp = Math.min(1, dtSec * 8);
-    this.camTargetX = Phaser.Math.Linear(this.camTargetX, desiredCamX, lerp);
-    this.camTargetY = Phaser.Math.Linear(this.camTargetY, desiredCamY, lerp);
+    this.camTargetX = Phaser.Math.Linear(this.camTargetX, player.zone.x + lookX, lerp);
+    this.camTargetY = Phaser.Math.Linear(this.camTargetY, player.zone.y + lookY, lerp);
     this.cameras.main.centerOn(this.camTargetX, this.camTargetY);
 
     if (this.coverDirty) this.redrawCover();
+    this.renderObjectives();
     this.renderUnits();
     this.renderEffects();
     this.renderCrosshair();
+    this.renderMinimap();
 
-    // Banner countdown
     if (this.waveBannerTimerMs > 0) {
       this.waveBannerTimerMs = Math.max(0, this.waveBannerTimerMs - dtMs);
       if (this.waveBannerText) {
@@ -726,7 +1018,6 @@ export class BattleScene extends Phaser.Scene {
       this.waveBannerText.setVisible(false);
     }
 
-    // Throttled HUD updates (~15Hz)
     this.hudEmitTimerMs += dtMs;
     if (this.hudEmitTimerMs >= 65) {
       this.hudEmitTimerMs = 0;
@@ -746,7 +1037,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.options.sound.playWeaponFire(weapon.id);
     this.cameras.main.shake(
-      weapon.id === 'bazooka' || weapon.id === 'railgun' ? 140 : 55,
+      weapon.id === 'bazooka' || weapon.id === 'railgun' || weapon.id === 'sniper' ? 130 : 52,
       Math.min(0.012, weapon.recoilKick * 0.0011),
     );
 
@@ -758,7 +1049,11 @@ export class BattleScene extends Phaser.Scene {
       maxLifeMs: 65,
       color: weapon.color,
       size:
-        weapon.id === 'shotgun' || weapon.id === 'bazooka' ? 16 : weapon.id === 'railgun' ? 18 : 10,
+        weapon.id === 'shotgun' || weapon.id === 'bazooka' || weapon.id === 'railgun'
+          ? 16
+          : weapon.id === 'sniper'
+            ? 14
+            : 10,
     });
 
     if (weapon.projectileKind === 'rail') {
@@ -825,10 +1120,9 @@ export class BattleScene extends Phaser.Scene {
       color: weapon.color,
       lifeMs: 280,
       maxLifeMs: 280,
-      width: 6 + damageMultiplier * 5,
+      width: 6 + Math.min(1.4, damageMultiplier) * 5,
     });
 
-    // Damage all enemies along ray, nearest first
     const hits: { unit: UnitActor; t: number }[] = [];
     for (const unit of this.units) {
       if (!unit.alive || unit.team !== 'enemy') continue;
@@ -855,7 +1149,6 @@ export class BattleScene extends Phaser.Scene {
       this.spawnSparks(unit.zone.x, unit.zone.y, 0x62f2ff, 8, 220);
     }
 
-    // Pierces cover while dealing heavy damage (stops only on indestructible walls? Plan says pierces thin cover, let's pierce destructible covers and damage them heavily)
     for (const record of this.coverRecords) {
       if (record.entity.destroyed) continue;
       if (segmentIntersectsRect(startX, startY, endX, endY, record.entity)) {
@@ -900,6 +1193,56 @@ export class BattleScene extends Phaser.Scene {
     return true;
   }
 
+  private updateTurrets(dtMs: number): void {
+    for (const turret of this.turrets) {
+      if (turret.flashMs > 0) turret.flashMs = Math.max(0, turret.flashMs - dtMs);
+      turret.cooldownMs -= dtMs;
+
+      let bestEnemy: UnitActor | null = null;
+      let bestDist = turret.range;
+      for (const unit of this.units) {
+        if (!unit.alive || unit.team !== 'enemy') continue;
+        const d = Math.hypot(unit.zone.x - turret.x, unit.zone.y - turret.y);
+        if (d < bestDist && this.hasLineOfSight(turret.x, turret.y, unit.zone.x, unit.zone.y)) {
+          bestDist = d;
+          bestEnemy = unit;
+        }
+      }
+
+      if (!bestEnemy) continue;
+      turret.angle = Math.atan2(bestEnemy.zone.y - turret.y, bestEnemy.zone.x - turret.x);
+      if (turret.cooldownMs <= 0) {
+        turret.cooldownMs = 290;
+        turret.flashMs = 55;
+        const mx = turret.x + Math.cos(turret.angle) * 22;
+        const my = turret.y + Math.sin(turret.angle) * 22;
+        this.options.sound.playTurretFire();
+        this.projectiles.push({
+          team: 'ally',
+          kind: 'bullet',
+          x: mx,
+          y: my,
+          vx: Math.cos(turret.angle) * 760,
+          vy: Math.sin(turret.angle) * 760,
+          damage: turret.damage,
+          radius: 3,
+          color: 0x62f2ff,
+          distanceTraveled: 0,
+          maxRange: turret.range + 60,
+          pierceLeft: 0,
+          hitIds: new Set<number>(),
+          coverDamageMultiplier: 0.7,
+          ignoresCover: false,
+          blastRadius: 0,
+          burnDps: 0,
+          burnDurationMs: 0,
+          knockback: 28,
+          trailTimerMs: 0,
+        });
+      }
+    }
+  }
+
   private updateUnits(dtMs: number): void {
     const aliveAllies: AITargetView[] = [];
     const aliveEnemies: AITargetView[] = [];
@@ -909,6 +1252,11 @@ export class BattleScene extends Phaser.Scene {
       const view = { id: unit.id, x: unit.zone.x, y: unit.zone.y };
       if (unit.team === 'ally') aliveAllies.push(view);
       else aliveEnemies.push(view);
+    }
+
+    const enemyTargets: AITargetView[] = [...aliveAllies];
+    if (this.mapConfig.hq && this.hqHp > 0) {
+      enemyTargets.push({ id: -999, x: this.mapConfig.hq.x, y: this.mapConfig.hq.y });
     }
 
     const player = this.playerUnit;
@@ -962,7 +1310,7 @@ export class BattleScene extends Phaser.Scene {
         {
           player: { x: player.zone.x, y: player.zone.y },
           order: this.squadOrder,
-          enemies: unit.team === 'ally' ? aliveEnemies : aliveAllies,
+          enemies: unit.team === 'ally' ? aliveEnemies : enemyTargets,
           allies: unit.team === 'ally' ? aliveAllies : aliveEnemies,
           hasLineOfSight: losFn,
         },
@@ -1016,7 +1364,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private updateProjectiles(dtMs: number, dtSec: number): void {
-    const { width, height } = SANDBOX_MAP;
+    const { width, height } = this.mapConfig;
 
     for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
       const p = this.projectiles[i]!;
@@ -1060,13 +1408,33 @@ export class BattleScene extends Phaser.Scene {
         continue;
       }
 
-      // Check cover collisions
+      // Check HQ hit (defense mode)
+      if (p.team === 'enemy' && this.mapConfig.hq && this.hqHp > 0) {
+        if (segmentIntersectsRect(prevX, prevY, p.x, p.y, this.mapConfig.hq)) {
+          this.applyHqDamage(p.damage);
+          if (p.blastRadius > 0) {
+            this.triggerExplosion(
+              p.x,
+              p.y,
+              p.blastRadius,
+              p.damage,
+              p.coverDamageMultiplier,
+              p.knockback,
+              false,
+            );
+          } else {
+            this.spawnSparks(p.x, p.y, 0xffd262, 4, 130);
+          }
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
       let consumed = false;
       for (const record of this.coverRecords) {
         const c = record.entity;
         if (c.destroyed) continue;
         const blocks = p.kind === 'flame' ? c.stats.blocksFlame : c.stats.blocksBullets;
-        if (p.ignoresCover && !blocks) continue;
         if (!blocks) continue;
 
         if (segmentIntersectsRect(prevX, prevY, p.x, p.y, c)) {
@@ -1098,7 +1466,6 @@ export class BattleScene extends Phaser.Scene {
         continue;
       }
 
-      // Check unit hits
       const speed = Math.hypot(p.vx, p.vy) || 1;
       for (const unit of this.units) {
         if (!unit.alive || unit.team === p.team || p.hitIds.has(unit.id)) continue;
@@ -1159,7 +1526,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private updateGrenades(dtMs: number, dtSec: number): void {
-    const { width, height } = SANDBOX_MAP;
+    const { width, height } = this.mapConfig;
 
     for (let i = this.grenades.length - 1; i >= 0; i -= 1) {
       const g = this.grenades[i]!;
@@ -1233,7 +1600,6 @@ export class BattleScene extends Phaser.Scene {
     this.options.sound.playExplosion(radius / 120);
     this.cameras.main.shake(180, Math.min(0.018, (radius / 120) * 0.011));
 
-    // Persistent scorch decal on ground
     this.decalGfx.fillStyle(0x161411, 0.55);
     this.decalGfx.fillCircle(x, y, radius * 0.52);
     this.decalGfx.fillStyle(0x0c0b09, 0.65);
@@ -1250,13 +1616,11 @@ export class BattleScene extends Phaser.Scene {
     this.spawnSparks(x, y, 0xffc14d, 18, 280);
     this.spawnSparks(x, y, 0x3b352e, 10, 190);
 
-    // Damage units with radial falloff & knockback
     for (const unit of this.units) {
       if (!unit.alive) continue;
       const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
       if (dist > radius) continue;
       let dmg = computeExplosionFalloff(dist, radius, maxDamage);
-      // Reduce friendly fire so grenades and barrels feel fun rather than frustrating.
       if (fromPlayerOrAlly && unit.team === 'ally') {
         dmg = Math.round(dmg * (unit.isPlayer ? 0.22 : 0.15));
       }
@@ -1272,7 +1636,13 @@ export class BattleScene extends Phaser.Scene {
       );
     }
 
-    // Damage cover and trigger chain barrel explosions
+    if (!fromPlayerOrAlly && this.mapConfig.hq && this.hqHp > 0) {
+      const dist = Math.hypot(this.mapConfig.hq.x - x, this.mapConfig.hq.y - y);
+      if (dist <= radius + 48) {
+        this.applyHqDamage(computeExplosionFalloff(dist, radius + 48, maxDamage));
+      }
+    }
+
     const pendingBarrels: CoverEntity[] = [];
     for (const record of this.coverRecords) {
       if (record.entity.destroyed) continue;
@@ -1292,7 +1662,6 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Chain-detonate barrels after a brief delay for juicy cascade feel
     for (const barrel of pendingBarrels) {
       this.time.delayedCall(90, () => {
         if (!this.scene.isActive() || this.ended) return;
@@ -1306,6 +1675,19 @@ export class BattleScene extends Phaser.Scene {
           true,
         );
       });
+    }
+  }
+
+  private applyHqDamage(damage: number): void {
+    if (this.ended || this.hqHp <= 0 || damage <= 0) return;
+    this.hqHp = Math.max(0, this.hqHp - damage);
+    this.hqHitFlashMs = 110;
+    this.options.sound.playHit(true);
+    if (this.hqHp <= 0) {
+      if (this.hqZone) {
+        this.spawnSparks(this.hqZone.x, this.hqZone.y, 0xff9a33, 24, 280);
+      }
+      this.finishBattle(false, '본부가 파괴되었습니다.');
     }
   }
 
@@ -1349,12 +1731,12 @@ export class BattleScene extends Phaser.Scene {
       unit.zone.x = Phaser.Math.Clamp(
         unit.zone.x + kbX * 0.045,
         unit.radius,
-        SANDBOX_MAP.width - unit.radius,
+        this.mapConfig.width - unit.radius,
       );
       unit.zone.y = Phaser.Math.Clamp(
         unit.zone.y + kbY * 0.045,
         unit.radius,
-        SANDBOX_MAP.height - unit.radius,
+        this.mapConfig.height - unit.radius,
       );
     }
 
@@ -1379,23 +1761,40 @@ export class BattleScene extends Phaser.Scene {
       if (unit.team === 'enemy') {
         this.kills += 1;
         this.score += unit.role === 'heavy' ? 300 : unit.role === 'sniper' ? 160 : 120;
+        if (this.startConfig.mode === 'defense') {
+          this.economy = {
+            ...this.economy,
+            gold: this.economy.gold + getKillGold(unit.role),
+          };
+        }
         this.emitHud();
       } else if (unit.isPlayer) {
-        this.finishBattle(false);
+        this.finishBattle(false, '플레이어가 쓰러졌습니다.');
       }
     }
   }
 
-  private updateWaveState(dtMs: number): void {
+  private updateModeState(dtMs: number): void {
     const enemiesLeft = this.countAlive('enemy');
+    const totalWaves = this.mapConfig.waves.length;
+
     if (enemiesLeft > 0) return;
 
-    if (this.waveIndex + 1 < this.totalWaves) {
+    if (this.waveIndex + 1 < totalWaves) {
       if (this.waveTransitionTimerMs <= 0) {
-        this.waveTransitionTimerMs = 1500;
-        this.waveBanner = 'WAVE 1 클리어 · 적 증원 접근 중!';
-        this.waveBannerTimerMs = 1500;
-        this.options.onAnnounce('웨이브 1 클리어. 곧 적 증원군이 등장합니다.');
+        this.waveTransitionTimerMs = 1600;
+        if (this.startConfig.mode === 'defense') {
+          this.economy = {
+            ...this.economy,
+            gold: this.economy.gold + WAVE_CLEAR_BONUS_GOLD,
+          };
+          this.waveBanner = `WAVE ${this.waveIndex + 1} 방어 성공! +${WAVE_CLEAR_BONUS_GOLD} 골드`;
+        } else {
+          this.waveBanner = `WAVE ${this.waveIndex + 1} 클리어 · 적 증원 접근 중!`;
+        }
+        this.waveBannerTimerMs = 1600;
+        this.options.onAnnounce(this.waveBanner);
+        this.emitHud();
       } else {
         this.waveTransitionTimerMs -= dtMs;
         if (this.waveTransitionTimerMs <= 0) {
@@ -1405,20 +1804,56 @@ export class BattleScene extends Phaser.Scene {
           if (this.playerUnit && this.playerUnit.alive) {
             this.playerUnit.hp = Math.min(this.playerUnit.maxHp, this.playerUnit.hp + 25);
           }
-          this.waveBanner = `WAVE ${this.waveIndex + 1} · 증원군 저지`;
+          this.waveBanner = `WAVE ${this.waveIndex + 1} / ${totalWaves} · 교전 개시`;
           this.waveBannerTimerMs = 2400;
-          this.options.onAnnounce(
-            `웨이브 ${this.waveIndex + 1} 시작. 수류탄 1개와 체력이 보충되었습니다.`,
-          );
+          this.options.onAnnounce(`웨이브 ${this.waveIndex + 1} 시작.`);
           this.emitHud();
         }
       }
-    } else {
+      return;
+    }
+
+    // All waves cleared
+    if (this.startConfig.mode === 'defense') {
+      this.finishBattle(true);
+      return;
+    }
+
+    // Assault mode: require capturing East Command Post
+    const cz = this.mapConfig.captureZone;
+    if (!cz) {
+      this.finishBattle(true);
+      return;
+    }
+
+    if (!this.captureActive) {
+      this.captureActive = true;
+      this.waveBanner = '적 전멸! 동쪽 지휘 거점을 점령하세요';
+      this.waveBannerTimerMs = 3600;
+      this.options.onAnnounce('적 전멸! 동쪽 지휘 거점으로 이동해 점령하세요.');
+      this.emitHud();
+    }
+
+    let alliesInside = 0;
+    let enemiesInside = 0;
+    for (const unit of this.units) {
+      if (!unit.alive) continue;
+      if (Math.hypot(unit.zone.x - cz.x, unit.zone.y - cz.y) <= cz.radius) {
+        if (unit.team === 'ally') alliesInside += 1;
+        else enemiesInside += 1;
+      }
+    }
+
+    const res = stepCaptureZone(this.captureProgress, alliesInside, enemiesInside, dtMs);
+    this.captureProgress = res.progress;
+    this.captureContested = res.contested;
+    if (res.captured) {
+      this.score += 300;
       this.finishBattle(true);
     }
   }
 
-  private finishBattle(victory: boolean): void {
+  private finishBattle(victory: boolean, _reason?: string): void {
     if (this.ended) return;
     this.ended = true;
     this.fireHeld = false;
@@ -1427,6 +1862,9 @@ export class BattleScene extends Phaser.Scene {
     }
     if (victory) {
       this.score += this.countAlive('ally') * 150;
+      if (this.startConfig.mode === 'defense') {
+        this.score += Math.round(this.hqHp);
+      }
       this.options.sound.playVictory();
       this.options.onVictory(this.buildHudState());
     } else {
@@ -1498,17 +1936,14 @@ export class BattleScene extends Phaser.Scene {
       const cos = Math.cos(unit.facing);
       const sin = Math.sin(unit.facing);
 
-      // Ground shadow
       g.fillStyle(0x0b0e08, 0.45);
       g.fillEllipse(x + 2, y + 5, unit.radius * 2.1, unit.radius * 1.45);
 
-      // Player indicator ring
       if (unit.isPlayer) {
         g.lineStyle(2, 0xffdf91, 0.75);
         g.strokeCircle(x, y, unit.radius + 5);
       }
 
-      // Shoulders / body
       const bodyColor =
         unit.hitFlashMs > 0
           ? 0xffffff
@@ -1524,7 +1959,6 @@ export class BattleScene extends Phaser.Scene {
       g.lineStyle(2, 0x161914, 0.9);
       g.strokeCircle(x, y, unit.radius);
 
-      // Weapon barrel
       const barrelLen = unit.isPlayer
         ? activeWeapon.barrelLength
         : unit.role === 'sniper'
@@ -1548,7 +1982,6 @@ export class BattleScene extends Phaser.Scene {
       );
       g.lineBetween(startX, startY, endX, endY);
 
-      // Helmet
       const helmetColor =
         unit.hitFlashMs > 0
           ? 0xffffff
@@ -1562,11 +1995,9 @@ export class BattleScene extends Phaser.Scene {
       g.lineStyle(1.5, 0x1a1e18, 0.85);
       g.strokeCircle(x - cos * 1.5, y - sin * 1.5, unit.radius * 0.62);
 
-      // Visor / facing highlight
       g.fillStyle(unit.team === 'ally' ? 0xffe49c : 0xff7060, 0.85);
       g.fillCircle(x + cos * (unit.radius * 0.42), y + sin * (unit.radius * 0.42), 2.6);
 
-      // Health bar if damaged or heavy boss
       if (unit.hp < unit.maxHp || unit.role === 'heavy') {
         const bw = unit.isPlayer ? 34 : 28;
         const bh = 4;
@@ -1585,7 +2016,6 @@ export class BattleScene extends Phaser.Scene {
     const g = this.fxGfx;
     g.clear();
 
-    // Projectiles
     for (const p of this.projectiles) {
       const speed = Math.hypot(p.vx, p.vy) || 1;
       const nx = p.vx / speed;
@@ -1609,7 +2039,6 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Railgun beams
     for (const b of this.beams) {
       const alpha = Math.max(0, b.lifeMs / b.maxLifeMs);
       g.lineStyle(b.width * 1.9 * alpha, b.color, 0.38 * alpha);
@@ -1618,7 +2047,6 @@ export class BattleScene extends Phaser.Scene {
       g.lineBetween(b.x1, b.y1, b.x2, b.y2);
     }
 
-    // Grenades
     for (const gr of this.grenades) {
       const urgency = 1 - Math.max(0, gr.fuseMs / gr.maxFuseMs);
       g.fillStyle(0x0b0e08, 0.4);
@@ -1634,7 +2062,6 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Muzzle flashes
     for (const m of this.muzzleFlashes) {
       const alpha = Math.max(0, m.lifeMs / m.maxLifeMs);
       g.fillStyle(m.color, 0.78 * alpha);
@@ -1643,7 +2070,6 @@ export class BattleScene extends Phaser.Scene {
       g.fillCircle(m.x, m.y, m.size * 0.45 * alpha);
     }
 
-    // Explosions
     for (const e of this.explosions) {
       const progress = 1 - e.lifeMs / e.maxLifeMs;
       const curRadius = e.radius * (0.3 + progress * 0.85);
@@ -1656,7 +2082,6 @@ export class BattleScene extends Phaser.Scene {
       g.strokeCircle(e.x, e.y, curRadius * 1.04);
     }
 
-    // Particles
     for (const p of this.particles) {
       const alpha = Math.max(0, p.lifeMs / p.maxLifeMs);
       g.fillStyle(p.color, alpha);
@@ -1683,16 +2108,20 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(color, 1);
     g.fillCircle(x, y, 2);
 
-    // Reload arc
     if (slot.reloadingMs > 0 && slot.weapon.reloadMs > 0) {
-      const progress = 1 - slot.reloadingMs / slot.weapon.reloadMs;
+      const totalReload = Math.max(
+        250,
+        Math.round(
+          slot.weapon.reloadMs / this.weaponController.getModifiers().reloadSpeedMultiplier,
+        ),
+      );
+      const progress = Math.min(1, 1 - slot.reloadingMs / totalReload);
       g.lineStyle(2.5, 0xffc857, 0.9);
       g.beginPath();
       g.arc(x, y, 16, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
       g.strokePath();
     }
 
-    // Charge ring for railgun
     if (slot.isCharging && slot.weapon.chargeMs) {
       const progress = Math.min(1, slot.chargeMs / slot.weapon.chargeMs);
       g.lineStyle(3, 0x62f2ff, 0.95);
@@ -1700,6 +2129,84 @@ export class BattleScene extends Phaser.Scene {
       g.arc(x, y, 18, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
       g.strokePath();
     }
+  }
+
+  private renderMinimap(): void {
+    const g = this.minimapGfx;
+    g.clear();
+
+    const mx = this.scale.width - MINIMAP_WIDTH - MINIMAP_MARGIN;
+    const my = MINIMAP_MARGIN;
+    const sx = MINIMAP_WIDTH / this.mapConfig.width;
+    const sy = MINIMAP_HEIGHT / this.mapConfig.height;
+
+    g.fillStyle(0x0c110b, 0.78);
+    g.fillRoundedRect(mx, my, MINIMAP_WIDTH, MINIMAP_HEIGHT, 6);
+    g.lineStyle(1.5, 0x4b5741, 0.95);
+    g.strokeRoundedRect(mx, my, MINIMAP_WIDTH, MINIMAP_HEIGHT, 6);
+
+    // Covers
+    for (const record of this.coverRecords) {
+      const c = record.entity;
+      if (c.destroyed) continue;
+      if (c.kind === 'barrel') {
+        g.fillStyle(0xff6b4a, 0.9);
+        g.fillCircle(mx + c.x * sx, my + c.y * sy, 2.2);
+      } else {
+        g.fillStyle(c.kind === 'wall' ? 0x868c8f : 0x9b8a62, 0.65);
+        g.fillRect(
+          mx + (c.x - c.width / 2) * sx,
+          my + (c.y - c.height / 2) * sy,
+          Math.max(2, c.width * sx),
+          Math.max(2, c.height * sy),
+        );
+      }
+    }
+
+    // Objective marker
+    if (this.mapConfig.captureZone) {
+      const cz = this.mapConfig.captureZone;
+      g.lineStyle(1.5, this.captureActive ? 0x62f2ff : 0x7ea3ac, 0.9);
+      g.strokeCircle(mx + cz.x * sx, my + cz.y * sy, cz.radius * sx);
+    }
+    if (this.mapConfig.hq) {
+      const hq = this.mapConfig.hq;
+      g.fillStyle(0xf0c96e, 0.95);
+      g.fillRect(
+        mx + (hq.x - hq.width / 2) * sx,
+        my + (hq.y - hq.height / 2) * sy,
+        Math.max(4, hq.width * sx),
+        Math.max(6, hq.height * sy),
+      );
+    }
+
+    // Turrets
+    for (const t of this.turrets) {
+      g.fillStyle(0x62f2ff, 1);
+      g.fillCircle(mx + t.x * sx, my + t.y * sy, 3);
+    }
+
+    // Units
+    for (const u of this.units) {
+      if (!u.alive) continue;
+      if (u.isPlayer) {
+        g.fillStyle(0xffdf91, 1);
+        g.fillCircle(mx + u.zone.x * sx, my + u.zone.y * sy, 3.6);
+      } else {
+        g.fillStyle(u.team === 'ally' ? 0x72df96 : 0xff5a4a, 0.95);
+        g.fillCircle(mx + u.zone.x * sx, my + u.zone.y * sy, 2.5);
+      }
+    }
+
+    // Camera viewport rect
+    const view = this.cameras.main.worldView;
+    g.lineStyle(1, 0xffffff, 0.45);
+    g.strokeRect(
+      mx + view.x * sx,
+      my + view.y * sy,
+      Math.min(MINIMAP_WIDTH, view.width * sx),
+      Math.min(MINIMAP_HEIGHT, view.height * sy),
+    );
   }
 
   private countAlive(team: 'ally' | 'enemy'): number {
@@ -1714,31 +2221,73 @@ export class BattleScene extends Phaser.Scene {
     this.options.onHudUpdate(this.buildHudState());
   }
 
+  private buildUpgradesHud(alliesAlive: number): UpgradeHud[] {
+    if (this.startConfig.mode !== 'defense') return [];
+    const e = this.economy;
+    return [
+      {
+        id: 'reinforce',
+        label: '분대 증원',
+        cost: getUpgradeCost(e, 'reinforce'),
+        enabled: canPurchaseUpgrade(e, 'reinforce', alliesAlive),
+        detail: `${alliesAlive}/${e.maxAllies}`,
+      },
+      {
+        id: 'turret',
+        label: '자동 포탑',
+        cost: getUpgradeCost(e, 'turret'),
+        enabled: canPurchaseUpgrade(e, 'turret', alliesAlive),
+        detail: `${e.turretsBuilt}/${e.maxTurrets}`,
+      },
+      {
+        id: 'firepower',
+        label: '화력 강화',
+        cost: getUpgradeCost(e, 'firepower'),
+        enabled: canPurchaseUpgrade(e, 'firepower', alliesAlive),
+        detail: `Lv.${e.weaponLevel}/${e.maxWeaponLevel}`,
+      },
+      {
+        id: 'supply',
+        label: '응급 보급',
+        cost: getUpgradeCost(e, 'supply'),
+        enabled: canPurchaseUpgrade(e, 'supply', alliesAlive),
+        detail: 'HP+60·HQ+120',
+      },
+    ];
+  }
+
   private buildHudState(): BattleHudState {
     const activeIndex = this.weaponController.getActiveIndex();
-    const slots: BattleSlotHud[] = this.weaponController.getAllStates().map((s, idx) => ({
-      slot: s.weapon.slot,
-      id: s.weapon.id,
-      name: s.weapon.name,
-      shortName: s.weapon.shortName,
-      ammo: s.ammo,
-      magSize: s.weapon.magSize,
-      reloading: s.reloadingMs > 0,
-      reloadRatio: s.weapon.reloadMs > 0 ? Math.max(0, 1 - s.reloadingMs / s.weapon.reloadMs) : 1,
-      useHeat: Boolean(s.weapon.useHeat),
-      heatRatio: s.weapon.useHeat ? s.heat / (s.weapon.maxHeat ?? 100) : 0,
-      overheated: s.overheatedMs > 0,
-      chargeRatio: s.weapon.chargeMs ? s.chargeMs / s.weapon.chargeMs : 0,
-      active: idx === activeIndex,
-    }));
+    const reloadMult = this.weaponController.getModifiers().reloadSpeedMultiplier;
+    const slots: BattleSlotHud[] = this.weaponController.getAllStates().map((s, idx) => {
+      const effectiveReloadMs =
+        s.weapon.reloadMs > 0 ? Math.max(250, Math.round(s.weapon.reloadMs / reloadMult)) : 0;
+      return {
+        slot: idx + 1,
+        id: s.weapon.id,
+        name: s.weapon.name,
+        shortName: s.weapon.shortName,
+        ammo: s.ammo,
+        magSize: s.weapon.magSize,
+        reloading: s.reloadingMs > 0,
+        reloadRatio: effectiveReloadMs > 0 ? Math.max(0, 1 - s.reloadingMs / effectiveReloadMs) : 1,
+        useHeat: Boolean(s.weapon.useHeat),
+        heatRatio: s.weapon.useHeat ? s.heat / (s.weapon.maxHeat ?? 100) : 0,
+        overheated: s.overheatedMs > 0,
+        chargeRatio: s.weapon.chargeMs ? s.chargeMs / s.weapon.chargeMs : 0,
+        active: idx === activeIndex,
+      };
+    });
 
     const activeSlot = slots[activeIndex]!;
     const activeWeapon = this.weaponController.getActiveState().weapon;
     const player = this.playerUnit;
+    const alliesAlive = this.countAlive('ally');
 
     return {
+      mode: this.startConfig.mode,
       hp: Math.round(player?.hp ?? 0),
-      maxHp: player?.maxHp ?? SANDBOX_MAP.playerSpawn.hp,
+      maxHp: player?.maxHp ?? this.mapConfig.playerSpawn.hp,
       activeWeaponIndex: activeIndex,
       activeWeapon: activeSlot,
       weaponDescription: activeWeapon.description,
@@ -1747,12 +2296,22 @@ export class BattleScene extends Phaser.Scene {
       maxGrenades: GRENADE_SPEC.maxCount,
       squadOrder: this.squadOrder,
       wave: this.waveIndex + 1,
-      totalWaves: this.totalWaves,
+      totalWaves: this.mapConfig.waves.length,
       enemiesRemaining: this.countAlive('enemy'),
-      alliesAlive: this.countAlive('ally'),
+      alliesAlive,
       kills: this.kills,
       score: this.score,
       waveBanner: this.waveBanner,
+      captureProgress: this.captureProgress,
+      captureActive: this.captureActive,
+      captureContested: this.captureContested,
+      hqHp: Math.round(this.hqHp),
+      hqMaxHp: this.hqMaxHp,
+      gold: this.economy.gold,
+      weaponLevel: this.economy.weaponLevel,
+      turretsBuilt: this.economy.turretsBuilt,
+      maxTurrets: this.economy.maxTurrets,
+      upgrades: this.buildUpgradesHud(alliesAlive),
     };
   }
 }

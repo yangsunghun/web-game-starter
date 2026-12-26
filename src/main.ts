@@ -2,11 +2,20 @@ import Phaser from 'phaser';
 import { SoundEngine } from './audio/sfx';
 import type { SquadOrder } from './core/ai/squad-ai';
 import { DirectionInput } from './core/direction-input';
+import {
+  DEFAULT_LOADOUT,
+  LOADOUT_PRESETS,
+  toggleLoadoutWeapon,
+  validateLoadout,
+} from './core/loadout/loadout';
 import { createLocalRecord } from './core/local-record';
+import type { UpgradeId } from './core/modes/defense-economy';
+import { GAME_MODES, type GameModeId } from './core/modes/mode-engine';
+import { getWeaponById, WEAPONS, type WeaponId } from './data/weapons';
 import { BattleScene, type BattleHudState } from './scenes/battle-scene';
 import './style.css';
 
-type PlayState = 'loading' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
+type PlayState = 'briefing' | 'loading' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
 
 function getElement<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -15,21 +24,40 @@ function getElement<T extends HTMLElement>(id: string): T {
 }
 
 const ui = {
+  shell: getElement('shell'),
+  briefing: getElement('briefing'),
+  modeGrid: getElement('mode-grid'),
+  presetBar: getElement('preset-bar'),
+  loadoutPreview: getElement('briefing-loadout-preview'),
+  armoryGrid: getElement('armory-grid'),
+  briefingStorageStatus: getElement('briefing-storage-status'),
+  startBattle: getElement<HTMLButtonElement>('start-battle'),
+  openBriefing: getElement<HTMLButtonElement>('open-briefing'),
+  workspace: getElement('workspace'),
+  battleTitle: getElement('battle-title'),
+  modeBadge: getElement('mode-badge'),
+  objectiveStatus: getElement('objective-status'),
   viewport: getElement('viewport'),
   message: getElement('message'),
   messageTitle: getElement('message-title'),
   messageDetail: getElement('message-detail'),
   messageAction: getElement<HTMLButtonElement>('message-action'),
+  messageBriefing: getElement<HTMLButtonElement>('message-briefing'),
   mute: getElement<HTMLButtonElement>('mute'),
   pause: getElement<HTMLButtonElement>('pause'),
   restart: getElement<HTMLButtonElement>('restart'),
   grenadeBtn: getElement<HTMLButtonElement>('grenade-btn'),
   grenadeCount: getElement('grenade-count'),
+  defenseShop: getElement('defense-shop'),
+  gold: getElement('gold'),
+  hqHp: getElement('hq-hp'),
+  upgradeGrid: getElement('upgrade-grid'),
   hp: getElement('hp'),
   hpBar: getElement('hp-bar'),
   weaponName: getElement('weapon-name'),
   ammo: getElement('ammo'),
   weaponDesc: getElement('weapon-desc'),
+  modeLabel: getElement('mode-label'),
   wave: getElement('wave'),
   enemiesLeft: getElement('enemies-left'),
   alliesAlive: getElement('allies-alive'),
@@ -48,7 +76,10 @@ const orderButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[d
 
 const input = new DirectionInput([]);
 const sound = new SoundEngine();
-const record = createLocalRecord('endless-war');
+const records = {
+  assault: createLocalRecord('endless-war-assault'),
+  defense: createLocalRecord('endless-war-defense'),
+};
 const formatScore = new Intl.NumberFormat('ko-KR');
 const listeners = new AbortController();
 const listenerOptions = { signal: listeners.signal };
@@ -59,11 +90,141 @@ const ORDER_LABELS: Record<SquadOrder, string> = {
   hold: '위치 사수',
 };
 
-let state: PlayState = 'loading';
-let scene: BattleScene;
+let state: PlayState = 'briefing';
+let selectedMode: GameModeId = 'assault';
+let selectedLoadout: WeaponId[] = [...DEFAULT_LOADOUT];
+let scene: BattleScene | undefined;
 let game: Phaser.Game | undefined;
 
+function currentRecord() {
+  return records[selectedMode];
+}
+
+function updateStorageMessage() {
+  const persistent = records.assault.isPersistent() && records.defense.isPersistent();
+  const text = persistent
+    ? '최고 기록은 모드별로 이 브라우저에 저장됩니다.'
+    : '저장 공간을 사용할 수 없어 이번 접속 동안만 기록을 유지합니다.';
+  ui.storageStatus.textContent = text;
+  ui.briefingStorageStatus.textContent = text;
+}
+
+function renderBriefing() {
+  ui.modeGrid.innerHTML = '';
+  for (const mode of GAME_MODES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `mode-card${mode.id === selectedMode ? ' active' : ''}`;
+    btn.dataset.mode = mode.id;
+    btn.setAttribute('aria-pressed', String(mode.id === selectedMode));
+    const best = formatScore.format(records[mode.id].read());
+    btn.innerHTML = `
+      <div class="mode-card-head">
+        <strong>${mode.name}</strong>
+        <small>${mode.subtitle}</small>
+      </div>
+      <p>${mode.summary}</p>
+      <span class="mode-best">최고 기록 ${best}점</span>
+    `;
+    btn.addEventListener(
+      'click',
+      () => {
+        selectedMode = mode.id;
+        renderBriefing();
+      },
+      listenerOptions,
+    );
+    ui.modeGrid.appendChild(btn);
+  }
+
+  ui.presetBar.innerHTML = '';
+  for (const preset of LOADOUT_PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'button secondary';
+    btn.dataset.preset = preset.id;
+    btn.textContent = preset.name;
+    btn.title = preset.description;
+    btn.addEventListener(
+      'click',
+      () => {
+        selectedLoadout = validateLoadout(preset.weapons);
+        renderBriefing();
+      },
+      listenerOptions,
+    );
+    ui.presetBar.appendChild(btn);
+  }
+
+  ui.loadoutPreview.innerHTML = '';
+  selectedLoadout.forEach((id, idx) => {
+    const weapon = getWeaponById(id);
+    const chip = document.createElement('div');
+    chip.className = 'preview-slot';
+    chip.innerHTML = `<span class="num">${idx + 1}</span><strong>${weapon.name}</strong>`;
+    ui.loadoutPreview.appendChild(chip);
+  });
+
+  ui.armoryGrid.innerHTML = '';
+  for (const weapon of WEAPONS) {
+    const slotIdx = selectedLoadout.indexOf(weapon.id);
+    const selected = slotIdx >= 0;
+    const isFuture = weapon.era === 'future';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `armory-card${selected ? ' selected' : ''}${isFuture ? ' future' : ''}`;
+    btn.dataset.armoryWeapon = weapon.id;
+    btn.setAttribute('aria-pressed', String(selected));
+    const statLine = weapon.useHeat
+      ? `피해 ${weapon.damage} · 차징/과열`
+      : `피해 ${weapon.damage}${weapon.pellets > 1 ? `×${weapon.pellets}` : ''} · 탄창 ${weapon.magSize}`;
+    btn.innerHTML = `
+      <div class="armory-head">
+        <span class="era-tag${isFuture ? ' future' : ''}">${isFuture ? 'SF' : 'WWII'}</span>
+        ${selected ? `<span class="slot-badge">#${slotIdx + 1}</span>` : ''}
+      </div>
+      <strong>${weapon.name}</strong>
+      <p>${statLine}</p>
+      <p>${weapon.description}</p>
+    `;
+    btn.addEventListener(
+      'click',
+      () => {
+        selectedLoadout = toggleLoadoutWeapon(selectedLoadout, weapon.id);
+        renderBriefing();
+      },
+      listenerOptions,
+    );
+    ui.armoryGrid.appendChild(btn);
+  }
+
+  updateStorageMessage();
+}
+
 function renderHud(hud: BattleHudState) {
+  const modeMeta = GAME_MODES.find((m) => m.id === hud.mode) ?? GAME_MODES[0]!;
+  ui.battleTitle.textContent = `Endless War — ${modeMeta.name}`;
+  ui.modeBadge.textContent = modeMeta.subtitle;
+  ui.modeLabel.textContent = modeMeta.name;
+
+  if (hud.mode === 'defense') {
+    ui.objectiveStatus.textContent = `본부 HQ (${hud.hqHp}/${hud.hqMaxHp})를 지키며 ${hud.totalWaves}웨이브를 버티세요.`;
+    ui.defenseShop.hidden = false;
+    ui.gold.textContent = formatScore.format(hud.gold);
+    ui.hqHp.textContent = `${hud.hqHp} / ${hud.hqMaxHp}`;
+    renderUpgradeButtons(hud);
+  } else {
+    ui.defenseShop.hidden = true;
+    if (hud.captureActive) {
+      const pct = Math.round(hud.captureProgress * 100);
+      ui.objectiveStatus.textContent = hud.captureContested
+        ? `지휘 거점 교전 중! (${pct}%)`
+        : `동쪽 지휘 거점 점령 진행 중: ${pct}%`;
+    } else {
+      ui.objectiveStatus.textContent = modeMeta.objectiveHint;
+    }
+  }
+
   const hpRatio = hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 0;
   ui.hp.textContent = `${hud.hp} / ${hud.maxHp}`;
   ui.hpBar.style.width = `${hpRatio}%`;
@@ -85,10 +246,17 @@ function renderHud(hud: BattleHudState) {
   for (const button of weaponButtons) {
     const index = Number(button.dataset.weaponSlot);
     const slot = hud.slots[index];
-    if (!slot) continue;
+    if (!slot) {
+      button.hidden = true;
+      continue;
+    }
+    button.hidden = false;
     button.classList.toggle('active', slot.active);
     button.classList.toggle('overheated', slot.overheated);
+    button.classList.toggle('future', slot.useHeat);
     button.setAttribute('aria-pressed', String(slot.active));
+    const nameEl = button.querySelector('.slot-name');
+    if (nameEl) nameEl.textContent = slot.shortName;
     const fill = button.querySelector<HTMLElement>('.slot-meter-fill');
     if (fill) {
       const ratio = slot.useHeat
@@ -117,32 +285,82 @@ function renderHud(hud: BattleHudState) {
   ui.alliesAlive.textContent = String(hud.alliesAlive);
   ui.kills.textContent = String(hud.kills);
   ui.score.textContent = formatScore.format(hud.score);
-  ui.best.textContent = formatScore.format(record.read());
-  ui.storageStatus.textContent = record.isPersistent()
-    ? '최고 기록은 이 브라우저에 저장됩니다.'
-    : '저장 공간을 사용할 수 없어 이번 접속 동안만 기록을 유지합니다.';
+  ui.best.textContent = formatScore.format(currentRecord().read());
+  updateStorageMessage();
+}
+
+const upgradeButtonMap = new Map<UpgradeId, HTMLButtonElement>();
+
+function initUpgradeButtons() {
+  const specs: { id: UpgradeId; label: string }[] = [
+    { id: 'reinforce', label: '분대 증원' },
+    { id: 'turret', label: '자동 포탑' },
+    { id: 'firepower', label: '화력 강화' },
+    { id: 'supply', label: '응급 보급' },
+  ];
+  ui.upgradeGrid.innerHTML = '';
+  for (const spec of specs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'upgrade-btn';
+    btn.dataset.upgrade = spec.id;
+    btn.innerHTML = `<strong>${spec.label}</strong><span>-</span><small>-</small>`;
+    btn.addEventListener(
+      'click',
+      () => {
+        if (state !== 'playing' || !scene) return;
+        scene.buyUpgrade(spec.id);
+      },
+      listenerOptions,
+    );
+    ui.upgradeGrid.appendChild(btn);
+    upgradeButtonMap.set(spec.id, btn);
+  }
+}
+
+function renderUpgradeButtons(hud: BattleHudState) {
+  for (const up of hud.upgrades) {
+    const btn = upgradeButtonMap.get(up.id);
+    if (!btn) continue;
+    btn.disabled = state !== 'playing' || !up.enabled;
+    const labelEl = btn.querySelector('strong');
+    const costEl = btn.querySelector('span');
+    const detailEl = btn.querySelector('small');
+    if (labelEl) labelEl.textContent = up.label;
+    if (costEl) costEl.textContent = `${up.cost}G`;
+    if (detailEl) detailEl.textContent = up.detail;
+  }
 }
 
 function setState(next: PlayState, detail = '') {
   state = next;
+  ui.shell.dataset.state = next;
   ui.viewport.dataset.state = next;
+
+  const isBriefing = next === 'briefing';
   const playing = next === 'playing';
   const paused = next === 'paused';
   const ended = next === 'victory' || next === 'defeat';
 
+  ui.briefing.hidden = !isBriefing;
+  ui.workspace.hidden = isBriefing;
+  ui.openBriefing.hidden = isBriefing;
+
   input.setEnabled(playing);
   ui.pause.disabled = !playing && !paused;
   ui.pause.textContent = paused ? '계속하기' : '일시정지';
-  ui.restart.disabled = next === 'loading';
+  ui.restart.disabled = isBriefing || next === 'loading';
   ui.grenadeBtn.disabled = !playing;
-  ui.message.hidden = playing;
+  ui.message.hidden = playing || isBriefing;
   ui.messageAction.hidden = !paused && !ended;
+  ui.messageBriefing.hidden = !paused && !ended;
 
   const titles: Record<PlayState, string> = {
+    briefing: '',
     loading: '전장을 불러오는 중',
     playing: '',
     paused: '일시정지',
-    victory: '전선 돌파 완료!',
+    victory: selectedMode === 'defense' ? '본부 방어 성공!' : '전선 돌파 완료!',
     defeat: '작전 실패',
     error: '게임을 실행할 수 없습니다',
   };
@@ -153,7 +371,84 @@ function setState(next: PlayState, detail = '') {
   if (ended) ui.messageAction.focus({ preventScroll: true });
 }
 
+function ensureGameAndStart() {
+  const config = {
+    mode: selectedMode,
+    weaponIds: validateLoadout(selectedLoadout),
+  };
+
+  // Unhide workspace BEFORE initializing or refreshing Phaser so canvas measures cleanly.
+  setState('loading');
+  ui.announcement.textContent = '';
+
+  try {
+    if (!game || !scene) {
+      scene = new BattleScene({
+        input,
+        sound,
+        initialConfig: config,
+        onReady: (hud) => {
+          setState('playing');
+          renderHud(hud);
+          if (document.hidden) togglePause();
+        },
+        onHudUpdate: (hud) => renderHud(hud),
+        onAnnounce: (text) => {
+          ui.announcement.textContent = text;
+        },
+        onVictory: (hud) => {
+          currentRecord().update(hud.score);
+          renderHud(hud);
+          setState(
+            'victory',
+            `처치 ${hud.kills}명 · 생존 아군 ${hud.alliesAlive}명 · 최종 점수 ${formatScore.format(hud.score)}점`,
+          );
+        },
+        onDefeat: (hud) => {
+          currentRecord().update(hud.score);
+          renderHud(hud);
+          setState(
+            'defeat',
+            `웨이브 ${hud.wave}에서 작전 종료 · 처치 ${hud.kills}명 · 점수 ${formatScore.format(hud.score)}점`,
+          );
+        },
+      });
+
+      game = new Phaser.Game({
+        type: Phaser.AUTO,
+        backgroundColor: '#1a1f16',
+        scale: {
+          parent: 'game',
+          mode: Phaser.Scale.FIT,
+          autoCenter: Phaser.Scale.CENTER_BOTH,
+          width: 960,
+          height: 580,
+        },
+        physics: {
+          default: 'arcade',
+          arcade: { fixedStep: true, fps: 60, debug: false },
+        },
+        scene: [scene],
+      });
+    } else {
+      game.scale.refresh();
+      scene.startBattle(config);
+    }
+  } catch (error) {
+    setState('error', error instanceof Error ? error.message : String(error));
+  }
+}
+
+function openBriefing() {
+  if (scene && scene.scene.isActive() && state === 'playing') {
+    scene.scene.pause();
+  }
+  renderBriefing();
+  setState('briefing');
+}
+
 function togglePause() {
+  if (!scene) return;
   if (state === 'playing') {
     scene.scene.pause();
     setState('paused');
@@ -164,16 +459,17 @@ function togglePause() {
 }
 
 function restart() {
-  if (state === 'loading') return;
+  if (state === 'briefing' || state === 'loading') return;
   if (state === 'error') {
     window.location.reload();
     return;
   }
-  setState('loading');
-  ui.announcement.textContent = '';
-  scene.scene.restart();
+  ensureGameAndStart();
 }
 
+ui.startBattle.addEventListener('click', ensureGameAndStart, listenerOptions);
+ui.openBriefing.addEventListener('click', openBriefing, listenerOptions);
+ui.messageBriefing.addEventListener('click', openBriefing, listenerOptions);
 ui.pause.addEventListener('click', togglePause, listenerOptions);
 ui.restart.addEventListener('click', restart, listenerOptions);
 ui.messageAction.addEventListener(
@@ -199,7 +495,7 @@ ui.mute.addEventListener(
 ui.grenadeBtn.addEventListener(
   'click',
   () => {
-    if (state === 'playing') scene.throwGrenade();
+    if (state === 'playing' && scene) scene.throwGrenade();
   },
   listenerOptions,
 );
@@ -208,9 +504,8 @@ for (const button of weaponButtons) {
   button.addEventListener(
     'click',
     () => {
-      if (state !== 'playing') return;
-      const idx = Number(button.dataset.weaponSlot);
-      scene.selectWeapon(idx);
+      if (state !== 'playing' || !scene) return;
+      scene.selectWeapon(Number(button.dataset.weaponSlot));
     },
     listenerOptions,
   );
@@ -220,9 +515,8 @@ for (const button of orderButtons) {
   button.addEventListener(
     'click',
     () => {
-      if (state !== 'playing') return;
-      const order = button.dataset.order as SquadOrder;
-      scene.setSquadOrder(order);
+      if (state !== 'playing' || !scene) return;
+      scene.setSquadOrder(button.dataset.order as SquadOrder);
     },
     listenerOptions,
   );
@@ -269,7 +563,8 @@ window.addEventListener(
 window.addEventListener(
   'storage',
   () => {
-    ui.best.textContent = formatScore.format(record.read());
+    renderBriefing();
+    ui.best.textContent = formatScore.format(currentRecord().read());
   },
   listenerOptions,
 );
@@ -282,56 +577,6 @@ if (import.meta.hot) {
   });
 }
 
-setState('loading');
-ui.best.textContent = formatScore.format(record.read());
-
-try {
-  scene = new BattleScene({
-    input,
-    sound,
-    onReady: (hud) => {
-      setState('playing');
-      renderHud(hud);
-      if (document.hidden) togglePause();
-    },
-    onHudUpdate: (hud) => renderHud(hud),
-    onAnnounce: (text) => {
-      ui.announcement.textContent = text;
-    },
-    onVictory: (hud) => {
-      record.update(hud.score);
-      renderHud(hud);
-      setState(
-        'victory',
-        `처치 ${hud.kills}명 · 생존 아군 ${hud.alliesAlive}명 · 최종 점수 ${formatScore.format(hud.score)}점`,
-      );
-    },
-    onDefeat: (hud) => {
-      record.update(hud.score);
-      renderHud(hud);
-      setState(
-        'defeat',
-        `웨이브 ${hud.wave}에서 쓰러졌습니다 · 처치 ${hud.kills}명 · 점수 ${formatScore.format(hud.score)}점`,
-      );
-    },
-  });
-
-  game = new Phaser.Game({
-    type: Phaser.AUTO,
-    backgroundColor: '#1a1f16',
-    scale: {
-      parent: 'game',
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
-      width: 960,
-      height: 580,
-    },
-    physics: {
-      default: 'arcade',
-      arcade: { fixedStep: true, fps: 60, debug: false },
-    },
-    scene: [scene],
-  });
-} catch (error) {
-  setState('error', error instanceof Error ? error.message : String(error));
-}
+initUpgradeButtons();
+renderBriefing();
+setState('briefing');

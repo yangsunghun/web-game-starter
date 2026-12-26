@@ -108,6 +108,14 @@ export class SoundEngine {
         this.playNoiseBurst(0.055, 0.09, 'highpass', 1300, 460);
         this.playTone('square', 280, 95, 0.045, 0.05);
         break;
+      case 'mg42':
+        this.playNoiseBurst(0.06, 0.1, 'bandpass', 1650, 420);
+        this.playTone('sawtooth', 240, 82, 0.045, 0.06);
+        break;
+      case 'sniper':
+        this.playNoiseBurst(0.24, 0.24, 'bandpass', 2200, 260);
+        this.playTone('triangle', 190, 45, 0.22, 0.18);
+        break;
       case 'shotgun':
         this.playNoiseBurst(0.22, 0.22, 'lowpass', 2400, 180);
         this.playTone('sawtooth', 160, 42, 0.18, 0.16);
@@ -151,6 +159,18 @@ export class SoundEngine {
   playGrenadeBounce(): void {
     if (this.muted) return;
     this.playTone('triangle', 360, 210, 0.05, 0.05);
+  }
+
+  playPurchase(): void {
+    if (this.muted) return;
+    this.playTone('triangle', 520, 680, 0.09, 0.09);
+    setTimeout(() => this.playTone('triangle', 680, 920, 0.12, 0.09), 75);
+  }
+
+  playTurretFire(): void {
+    if (this.muted) return;
+    this.playNoiseBurst(0.04, 0.045, 'highpass', 1800, 600);
+    this.playTone('square', 340, 120, 0.035, 0.03);
   }
 
   playVictory(): void {

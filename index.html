@@ -6,18 +6,21 @@
     <meta name="theme-color" content="#141812" />
     <meta
       name="description"
-      content="Endless War 스타일의 탑다운 분대 전투 및 무기 샌드박스 웹게임"
+      content="Endless War 스타일의 탑다운 분대 전투 — 전선 돌파 & 웨이브 디펜스 웹게임"
     />
-    <title>Endless War — 전선 돌파 샌드박스</title>
+    <title>Endless War — 전선 돌파 & 디펜스</title>
   </head>
   <body>
-    <main class="shell">
+    <main class="shell" id="shell" data-state="briefing">
       <header class="page-header">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">EW</span>
           <span>ENDLESS WAR</span>
         </div>
         <div class="header-actions">
+          <button type="button" id="open-briefing" class="button secondary" hidden>
+            출격 설정
+          </button>
           <button type="button" id="mute" class="button secondary" aria-pressed="false">
             소리 켜짐
           </button>
@@ -34,22 +37,67 @@
         </div>
       </header>
 
-      <section class="workspace" aria-labelledby="title">
+      <section id="briefing" class="briefing" aria-labelledby="briefing-title">
+        <div class="briefing-hero">
+          <h1 id="briefing-title">출격 브리핑</h1>
+          <p>작전 모드와 4개의 무기를 조합해 전선에 투입하세요.</p>
+        </div>
+
+        <div class="briefing-block">
+          <h2>1. 작전 모드 선택</h2>
+          <div id="mode-grid" class="mode-grid" role="group" aria-label="작전 모드 선택"></div>
+        </div>
+
+        <div class="briefing-block">
+          <div class="briefing-row">
+            <h2>2. 무기 로드아웃 (4슬롯)</h2>
+            <div id="preset-bar" class="preset-bar" role="group" aria-label="로드아웃 프리셋"></div>
+          </div>
+
+          <div
+            id="briefing-loadout-preview"
+            class="loadout-preview"
+            aria-label="선택된 무기 슬롯"
+          ></div>
+
+          <div id="armory-grid" class="armory-grid" role="group" aria-label="무기고"></div>
+        </div>
+
+        <div class="briefing-footer">
+          <p id="briefing-storage-status" class="muted-note" role="status"></p>
+          <button type="button" id="start-battle" class="button primary start-btn">
+            출격 시작
+          </button>
+        </div>
+      </section>
+
+      <section class="workspace" id="workspace" aria-labelledby="battle-title" hidden>
         <div class="intro">
-          <h1 id="title">Endless War — 전선 돌파 샌드박스</h1>
-          <p>
-            개성 있는 6종 무기와 수류탄, 아군 분대 명령으로 파괴 가능한 엄폐물을 뚫고 적 방어선을
-            제압하세요.
-          </p>
+          <div class="intro-row">
+            <h1 id="battle-title">Endless War — 전선 돌파</h1>
+            <span id="mode-badge" class="mode-badge">ASSAULT</span>
+          </div>
+          <p id="objective-status">적 2웨이브를 격파하고 동쪽 지휘 거점을 점령하세요.</p>
         </div>
 
         <div class="board">
-          <div class="viewport" id="viewport" tabindex="-1" aria-label="전투 영역">
+          <div
+            class="viewport"
+            id="viewport"
+            data-state="briefing"
+            tabindex="-1"
+            aria-label="전투 영역"
+          >
             <div id="game" class="game" aria-hidden="true"></div>
             <div id="message" class="message" role="status">
               <strong id="message-title">전장을 불러오는 중</strong>
               <p id="message-detail"></p>
-              <button type="button" id="message-action" class="button primary" hidden></button>
+              <div class="message-actions">
+                <button type="button" id="message-action" class="button primary" hidden></button>
+                <button type="button" id="message-briefing" class="button secondary" hidden>
+                  출격 설정
+                </button>
+              </div>
             </div>
           </div>
 
@@ -72,17 +120,7 @@
               </button>
               <button type="button" class="weapon-slot" data-weapon-slot="3">
                 <span class="slot-key">4</span>
-                <span class="slot-name">화염</span>
-                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
-              </button>
-              <button type="button" class="weapon-slot" data-weapon-slot="4">
-                <span class="slot-key">5</span>
                 <span class="slot-name">바주카</span>
-                <span class="slot-meter"><span class="slot-meter-fill"></span></span>
-              </button>
-              <button type="button" class="weapon-slot" data-weapon-slot="5">
-                <span class="slot-key">6</span>
-                <span class="slot-name">레일건</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
             </div>
@@ -100,6 +138,14 @@
                 </button>
                 <button type="button" class="order-btn" data-order="hold">사수 <kbd>C</kbd></button>
               </div>
+            </div>
+
+            <div id="defense-shop" class="defense-shop" aria-label="디펜스 보급 상점" hidden>
+              <div class="shop-status">
+                <span>골드 <strong id="gold">120</strong></span>
+                <span>본부 HQ <strong id="hq-hp">450 / 450</strong></span>
+              </div>
+              <div id="upgrade-grid" class="upgrade-grid"></div>
             </div>
           </div>
         </div>
@@ -124,6 +170,10 @@
           </div>
 
           <dl class="stats">
+            <div>
+              <dt>작전 모드</dt>
+              <dd id="mode-label">전선 돌파</dd>
+            </div>
             <div>
               <dt>웨이브</dt>
               <dd id="wave">1 / 2</dd>
@@ -158,7 +208,7 @@
             <h2>조작</h2>
             <p><kbd>WASD</kbd> / 방향키 이동 · 마우스 조준</p>
             <p>좌클릭 발사 · 우클릭 / <kbd>G</kbd> 수류탄</p>
-            <p><kbd>1</kbd>~<kbd>6</kbd> / 휠 무기 교체 · <kbd>R</kbd> 재장전</p>
+            <p><kbd>1</kbd>~<kbd>4</kbd> / 휠 무기 교체 · <kbd>R</kbd> 재장전</p>
             <p><kbd>Z</kbd> 따라와 · <kbd>X</kbd> 돌격 · <kbd>C</kbd> 위치 사수</p>
             <p><kbd>P</kbd> / <kbd>Esc</kbd> 일시정지</p>
             <p id="storage-status" role="status"></p>
