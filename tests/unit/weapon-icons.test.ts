@@ -59,6 +59,8 @@ describe('weapon-icons', () => {
       'sound_on',
       'sound_off',
       'melee',
+      'lock',
+      'check',
     ];
     for (const kind of hudKinds) {
       expect(getHudIconSvg(kind)).toContain('<svg');

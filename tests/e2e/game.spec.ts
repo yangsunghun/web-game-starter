@@ -1,11 +1,26 @@
 import { expect, test } from '@playwright/test';
 
+const CAMPAIGN_KEY = 'web-game:endless-war:campaign:v1';
+
+const ALL_STAGES = [
+  'ww2-1',
+  'ww2-2',
+  'ww2-3',
+  'mod-1',
+  'mod-2',
+  'mod-3',
+  'fut-1',
+  'fut-2',
+  'fut-3',
+];
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'title');
 });
 
-test('초기 렌더링 FOUC 방지용 stylesheet 링크가 head에 존재하고 브리핑이 깔끔히 표시된다', async ({
+test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트 및 캠페인 진행 스탬프가 정상 표시된다', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -16,96 +31,97 @@ test('초기 렌더링 FOUC 방지용 stylesheet 링크가 head에 존재하고 
   );
   expect(hasStylesheet).toBe(true);
 
-  const briefingFits = await page.evaluate(
+  const titleFits = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
-  expect(briefingFits).toBe(true);
-  await expect(page.locator('#armory-grid svg.weapon-svg')).toHaveCount(16);
+  expect(titleFits).toBe(true);
+
+  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/9 · ARSENAL 2/16');
 
   await expect
     .poll(() =>
       page.evaluate(() => {
         const cover = document.getElementById('cover-art-img') as HTMLImageElement | null;
-        const eras = Array.from(
-          document.querySelectorAll<HTMLImageElement>('#era-grid [data-era] img'),
+        const camps = Array.from(
+          document.querySelectorAll<HTMLImageElement>('#title-campaigns [data-campaign-card] img'),
         );
         return (
           Boolean(cover && cover.complete && cover.naturalWidth > 0) &&
-          eras.length === 3 &&
-          eras.every((img) => img.complete && img.naturalWidth > 0)
+          camps.length === 3 &&
+          camps.every((img) => img.complete && img.naturalWidth > 0)
         );
       }),
     )
     .toBe(true);
 
-  await page.locator('[data-preset="precision"]').click();
-  await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
-  await expect(page.locator('#game canvas')).toHaveCount(1);
-  await expect(page.locator('.weapon-bar svg.weapon-svg')).toHaveCount(4);
-  await expect(page.locator('#weapon-icon svg.weapon-svg')).toHaveCount(1);
-  await expect(page.locator('#mode-label')).toHaveText('전선 돌파');
-  await expect(page.locator('#weapon-name')).toHaveText('저격소총');
-  await expect(page.locator('#defense-shop')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
-test('4슬롯 무기 교체, 사격, 재장전, 투척 무기가 정상 동작한다', async ({ page }) => {
-  await page.locator('[data-preset="precision"]').click();
+test('신규 플레이어는 1-1과 기본 무기 2종만 해금된 상태로 출격·사격·재장전·투척이 동작한다', async ({
+  page,
+}) => {
+  await page.locator('#menu-campaign').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
+  await expect(page.locator('[data-stage="ww2-1"]')).toBeEnabled();
+  await expect(page.locator('[data-stage="ww2-2"]')).toBeDisabled();
+
+  await page.locator('[data-stage="ww2-1"]').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
+  await expect(page.locator('#armory-count')).toHaveText('해금 2 / 16');
+  await expect(page.locator('#armory-grid [data-armory-weapon]')).toHaveCount(16);
+  await expect(page.locator('#armory-grid [data-armory-weapon]:not([disabled])')).toHaveCount(2);
+  await expect(page.locator('#armory-grid [data-armory-weapon][disabled]')).toHaveCount(14);
+
+  const loadoutFits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(loadoutFits).toBe(true);
+
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#game canvas')).toHaveCount(1);
+  await expect(page.locator('#mode-badge')).toContainText('1-1');
+  await expect(page.locator('.weapon-bar [data-weapon-slot]:visible')).toHaveCount(2);
+  await expect(page.locator('#weapon-name')).toHaveText('볼트액션 소총');
 
-  await page.keyboard.press('Digit2');
-  await expect(page.locator('#weapon-name')).toHaveText('기관단총');
-  await page.locator('[data-weapon-slot="3"]').click();
-  await expect(page.locator('#weapon-name')).toHaveText('레일건');
-  await expect(page.locator('#ammo')).toContainText('열기');
-
-  await page.keyboard.press('Digit1');
-  await expect(page.locator('#weapon-name')).toHaveText('저격소총');
   const canvas = page.locator('#game canvas');
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
-
   await canvas.click({ position: { x: box!.width * 0.72, y: box!.height * 0.5 } });
-  await expect(page.locator('#ammo')).toHaveText('3 / 4');
+  await expect(page.locator('#ammo')).toHaveText('4 / 5');
 
   await page.keyboard.press('KeyR');
   await expect(page.locator('#ammo')).toContainText('재장전');
-  await expect(page.locator('#ammo')).toHaveText('4 / 4', { timeout: 15000 });
+  await expect(page.locator('#ammo')).toHaveText('5 / 5', { timeout: 15000 });
+
+  await page.keyboard.press('Digit2');
+  await expect(page.locator('#weapon-name')).toHaveText('기관단총');
 
   await expect(page.locator('#grenade-count')).toHaveText('4');
   await page.keyboard.press('KeyG');
   await expect(page.locator('#grenade-count')).toHaveText('3');
 });
 
-test('근미래 테마, EMP, 무기고 필터, 거점 점령전 모드가 정상 동작한다', async ({ page }) => {
-  await page.locator('[data-mode="domination"]').click();
-  await page.locator('[data-era="future"]').click();
-  await expect(page.locator('#shell')).toHaveAttribute('data-era', 'future');
-  await page.locator('[data-throwable="emp"]').click();
-  await page.locator('[data-armory-filter="future"]').click();
-  await expect(page.locator('[data-armory-weapon]')).toHaveCount(4);
-  await page.locator('[data-preset="future_tech"]').click();
-
-  await page.locator('#start-battle').click();
-  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
-  await expect(page.locator('#mode-label')).toHaveText('거점 점령전');
-  await expect(page.locator('#era-badge')).toHaveText('FUTURE');
-  await expect(page.locator('#domination-bar')).toBeVisible();
-  await expect(page.locator('.dom-point')).toHaveCount(3);
-  await expect(page.locator('#throwable-label')).toHaveText('EMP 수류탄');
-  await expect(page.locator('#weapon-name')).toHaveText('플라즈마 라이플');
-
-  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-  expect(fits).toBe(true);
-});
-
-test('웨이브 디펜스 모드에서 상점, HQ HP, 분대 명령이 정상 동작한다', async ({
+test('1-1, 1-2 클리어 시 1-3 디펜스와 무기 6종이 해금되고 상점·분대 명령이 정상 동작한다', async ({
   page,
   isMobile,
 }) => {
-  await page.locator('[data-mode="defense"]').click();
+  await page.evaluate(
+    (key) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify({ clearedStages: ['ww2-1', 'ww2-2'], stageBestScores: { 'ww2-1': 900 } }),
+      ),
+    CAMPAIGN_KEY,
+  );
+  await page.reload();
+  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 2/9 · ARSENAL 6/16');
+
+  await page.locator('#menu-campaign').click();
+  await expect(page.locator('[data-stage="ww2-3"]')).toBeEnabled();
+  await page.locator('[data-stage="ww2-3"]').click();
+  await expect(page.locator('#armory-count')).toHaveText('해금 6 / 16');
+
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
   await expect(page.locator('#mode-label')).toHaveText('웨이브 디펜스');
@@ -130,13 +146,24 @@ test('웨이브 디펜스 모드에서 상점, HQ HP, 분대 명령이 정상 �
   await expect(page.locator('#gold')).toHaveText('30');
 });
 
-test('잠입 암살(SPEC-OPS) 모드는 단독 고정 키트, GHOST 상태, 암살 버튼으로 출격한다', async ({
+test('전체 캠페인 해금 시 현대 잠입 암살(2-2)과 근미래 거점 점령전(3-3)이 정상 동작한다', async ({
   page,
 }) => {
-  await page.locator('[data-mode="stealth"]').click();
-  await page.locator('[data-era="modern"]').click();
-  await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
+  await page.evaluate(
+    ([key, cleared]) =>
+      localStorage.setItem(
+        key as string,
+        JSON.stringify({ clearedStages: cleared, stageBestScores: {} }),
+      ),
+    [CAMPAIGN_KEY, ALL_STAGES] as const,
+  );
+  await page.reload();
+  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 9/9 · ARSENAL 16/16');
 
+  // Modern 2-2 Stealth Spec-Ops
+  await page.locator('[data-campaign-card="modern"]').click();
+  await page.locator('[data-stage="mod-2"]').click();
+  await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
   await expect(page.locator('#mode-label')).toHaveText('잠입 암살');
@@ -146,14 +173,33 @@ test('잠입 암살(SPEC-OPS) 모드는 단독 고정 키트, GHOST 상태, 암�
   await expect(page.locator('#weapon-name')).toHaveText('소음 권총');
   await expect(page.locator('#melee-btn')).toBeVisible();
 
+  // Return to stages & open Future 3-3 Domination
+  await page.locator('#open-briefing').click();
+  await page.locator('[data-campaign-tab="future"]').click();
+  await page.locator('[data-stage="fut-3"]').click();
+  await expect(page.locator('#shell')).toHaveAttribute('data-era', 'future');
+  await page.locator('[data-throwable="emp"]').click();
+  await page.locator('[data-armory-filter="future"]').click();
+  await expect(page.locator('[data-armory-weapon]')).toHaveCount(4);
+  await page.locator('[data-armory-weapon="plasma_rifle"]').click();
+
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#mode-label')).toHaveText('거점 점령전');
+  await expect(page.locator('#era-badge')).toHaveText('FUTURE');
+  await expect(page.locator('#domination-bar')).toBeVisible();
+  await expect(page.locator('.dom-point')).toHaveCount(3);
+  await expect(page.locator('#throwable-label')).toHaveText('EMP 수류탄');
+
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);
 });
 
-test('일시정지, 브리핑 복귀, 반복 재시작 및 저장소 차단 폴백이 정상 동작한다', async ({
+test('일시정지, 스테이지 목록 복귀 및 저장소 차단 폴백이 정상 동작한다', async ({
   page,
   isMobile,
 }) => {
+  await page.locator('#menu-deploy').click();
   await page.locator('#start-battle').click();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing');
 
@@ -167,6 +213,7 @@ test('일시정지, 브리핑 복귀, 반복 재시작 및 저장소 차단 폴�
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'paused');
   await page.locator('#message-briefing').click();
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
 
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {

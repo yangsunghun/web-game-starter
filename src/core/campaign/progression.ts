@@ -1,0 +1,376 @@
+import { STEALTH_KITS, type EraId, type ThrowableId, type WeaponId } from '../../data/weapons';
+import type { GameModeId } from '../modes/mode-engine';
+
+export type CampaignId = EraId;
+export type StageId =
+  'ww2-1' | 'ww2-2' | 'ww2-3' | 'mod-1' | 'mod-2' | 'mod-3' | 'fut-1' | 'fut-2' | 'fut-3';
+
+export type CampaignSpec = {
+  id: CampaignId;
+  roman: string;
+  year: string;
+  title: string;
+  subtitle: string;
+};
+
+export type StageSpec = {
+  id: StageId;
+  campaignId: CampaignId;
+  code: string;
+  title: string;
+  subtitle: string;
+  mode: GameModeId;
+  era: EraId;
+  fixedKit?: { weapons: readonly WeaponId[]; throwable: ThrowableId };
+  rewardWeapons: readonly WeaponId[];
+  rewardThrowables: readonly ThrowableId[];
+};
+
+export type CampaignProgress = {
+  clearedStages: StageId[];
+  stageBestScores: Partial<Record<StageId, number>>;
+};
+
+export const CAMPAIGN_STORAGE_KEY = 'web-game:endless-war:campaign:v1';
+
+export const STARTER_WEAPONS: readonly WeaponId[] = ['rifle', 'smg'];
+export const STARTER_THROWABLES: readonly ThrowableId[] = ['frag'];
+
+export const CAMPAIGNS: readonly CampaignSpec[] = [
+  {
+    id: 'ww2',
+    roman: 'I',
+    year: '1944',
+    title: 'WWII FRONT',
+    subtitle: '노르망디 · 참호 · 전초기지',
+  },
+  {
+    id: 'modern',
+    roman: 'II',
+    year: '2024',
+    title: 'MODERN OPS',
+    subtitle: '시가전 · 은신처 · 도심 거점',
+  },
+  {
+    id: 'future',
+    roman: 'III',
+    year: '2089',
+    title: 'FUTURE WAR',
+    subtitle: '격벽 연구소 · 에너지 코어',
+  },
+];
+
+export const STAGES: readonly StageSpec[] = [
+  {
+    id: 'ww2-1',
+    campaignId: 'ww2',
+    code: '1-1',
+    title: '노르망디 참호 돌파',
+    subtitle: '참호 · 철조망 방어선 돌파',
+    mode: 'assault',
+    era: 'ww2',
+    rewardWeapons: ['shotgun', 'sniper'],
+    rewardThrowables: [],
+  },
+  {
+    id: 'ww2-2',
+    campaignId: 'ww2',
+    code: '1-2',
+    title: '장교 벙커 잠입 암살',
+    subtitle: '단독 침투 · HVT 2명 제거',
+    mode: 'stealth',
+    era: 'ww2',
+    fixedKit: STEALTH_KITS.ww2,
+    rewardWeapons: ['silenced_pistol', 'flamethrower'],
+    rewardThrowables: [],
+  },
+  {
+    id: 'ww2-3',
+    campaignId: 'ww2',
+    code: '1-3',
+    title: '전초기지 최후 방어',
+    subtitle: '5웨이브 공세로부터 HQ 사수',
+    mode: 'defense',
+    era: 'ww2',
+    rewardWeapons: ['mg42', 'bazooka'],
+    rewardThrowables: [],
+  },
+  {
+    id: 'mod-1',
+    campaignId: 'modern',
+    code: '2-1',
+    title: '시가전 돌파 작전',
+    subtitle: '건물 CQB · 폭발 차량 돌파',
+    mode: 'assault',
+    era: 'modern',
+    rewardWeapons: ['assault_rifle'],
+    rewardThrowables: ['flashbang'],
+  },
+  {
+    id: 'mod-2',
+    campaignId: 'modern',
+    code: '2-2',
+    title: '은신처 고위표적 제거',
+    subtitle: '단독 시가 침투 · HVT 2명 제거',
+    mode: 'stealth',
+    era: 'modern',
+    fixedKit: STEALTH_KITS.modern,
+    rewardWeapons: ['silenced_smg', 'dmr'],
+    rewardThrowables: [],
+  },
+  {
+    id: 'mod-3',
+    campaignId: 'modern',
+    code: '2-3',
+    title: '도심 3거점 쟁탈전',
+    subtitle: 'A · B · C 거점 300점 선취',
+    mode: 'domination',
+    era: 'modern',
+    rewardWeapons: ['grenade_launcher'],
+    rewardThrowables: [],
+  },
+  {
+    id: 'fut-1',
+    campaignId: 'future',
+    code: '3-1',
+    title: '격벽 연구소 침투',
+    subtitle: '보안 터렛 · 에너지 격벽 돌파',
+    mode: 'stealth',
+    era: 'future',
+    fixedKit: STEALTH_KITS.future,
+    rewardWeapons: ['plasma_rifle'],
+    rewardThrowables: ['emp'],
+  },
+  {
+    id: 'fut-2',
+    campaignId: 'future',
+    code: '3-2',
+    title: '에너지 방어선 돌파',
+    subtitle: 'EMP 차단문 · 포탑 지대 돌파',
+    mode: 'assault',
+    era: 'future',
+    rewardWeapons: ['arc_cannon', 'smart_launcher'],
+    rewardThrowables: [],
+  },
+  {
+    id: 'fut-3',
+    campaignId: 'future',
+    code: '3-3',
+    title: '오메가 코어 전면전',
+    subtitle: '근미래 3거점 최종 쟁탈전',
+    mode: 'domination',
+    era: 'future',
+    rewardWeapons: ['railgun'],
+    rewardThrowables: [],
+  },
+];
+
+const VALID_STAGE_IDS = new Set<StageId>(STAGES.map((s) => s.id));
+
+export function createEmptyProgress(): CampaignProgress {
+  return { clearedStages: [], stageBestScores: {} };
+}
+
+export function getStageById(id: StageId): StageSpec {
+  const found = STAGES.find((s) => s.id === id);
+  if (!found) throw new Error(`알 수 없는 스테이지 ID: ${id}`);
+  return found;
+}
+
+export function getStagesByCampaign(campaignId: CampaignId): StageSpec[] {
+  return STAGES.filter((s) => s.campaignId === campaignId);
+}
+
+export function isStageUnlocked(stageId: StageId, progress: CampaignProgress): boolean {
+  const idx = STAGES.findIndex((s) => s.id === stageId);
+  if (idx < 0) return false;
+  if (idx === 0) return true;
+  const prev = STAGES[idx - 1]!;
+  return progress.clearedStages.includes(prev.id);
+}
+
+export function isCampaignUnlocked(campaignId: CampaignId, progress: CampaignProgress): boolean {
+  const first = STAGES.find((s) => s.campaignId === campaignId);
+  return first ? isStageUnlocked(first.id, progress) : false;
+}
+
+export function getUnlockedWeapons(progress: CampaignProgress): Set<WeaponId> {
+  const unlocked = new Set<WeaponId>(STARTER_WEAPONS);
+  for (const stage of STAGES) {
+    if (!progress.clearedStages.includes(stage.id)) continue;
+    for (const wid of stage.rewardWeapons) unlocked.add(wid);
+  }
+  return unlocked;
+}
+
+export function getUnlockedThrowables(progress: CampaignProgress): Set<ThrowableId> {
+  const unlocked = new Set<ThrowableId>(STARTER_THROWABLES);
+  for (const stage of STAGES) {
+    if (!progress.clearedStages.includes(stage.id)) continue;
+    for (const tid of stage.rewardThrowables) unlocked.add(tid);
+  }
+  return unlocked;
+}
+
+export function getWeaponUnlockStage(weaponId: WeaponId): StageSpec | null {
+  if (STARTER_WEAPONS.includes(weaponId)) return null;
+  return STAGES.find((s) => s.rewardWeapons.includes(weaponId)) ?? null;
+}
+
+export function getThrowableUnlockStage(throwableId: ThrowableId): StageSpec | null {
+  if (STARTER_THROWABLES.includes(throwableId)) return null;
+  return STAGES.find((s) => s.rewardThrowables.includes(throwableId)) ?? null;
+}
+
+export function getNextPlayableStageId(progress: CampaignProgress): StageId {
+  for (const stage of STAGES) {
+    if (!progress.clearedStages.includes(stage.id) && isStageUnlocked(stage.id, progress)) {
+      return stage.id;
+    }
+  }
+  return STAGES[STAGES.length - 1]!.id;
+}
+
+export function recordStageScore(
+  progress: CampaignProgress,
+  stageId: StageId,
+  score: number,
+): CampaignProgress {
+  const safeScore = Number.isSafeInteger(score) && score >= 0 ? score : 0;
+  const prevBest = progress.stageBestScores[stageId] ?? 0;
+  if (safeScore <= prevBest) return progress;
+  return {
+    clearedStages: [...progress.clearedStages],
+    stageBestScores: { ...progress.stageBestScores, [stageId]: safeScore },
+  };
+}
+
+export function recordStageClear(
+  progress: CampaignProgress,
+  stageId: StageId,
+  score: number,
+): {
+  nextProgress: CampaignProgress;
+  newlyUnlockedWeapons: WeaponId[];
+  newlyUnlockedThrowables: ThrowableId[];
+  nextStageId: StageId | null;
+} {
+  const prevWeapons = getUnlockedWeapons(progress);
+  const prevThrowables = getUnlockedThrowables(progress);
+
+  const alreadyCleared = progress.clearedStages.includes(stageId);
+  const clearedStages = alreadyCleared
+    ? [...progress.clearedStages]
+    : [...progress.clearedStages, stageId];
+
+  const safeScore = Number.isSafeInteger(score) && score >= 0 ? score : 0;
+  const prevBest = progress.stageBestScores[stageId] ?? 0;
+  const stageBestScores =
+    safeScore > prevBest
+      ? { ...progress.stageBestScores, [stageId]: safeScore }
+      : { ...progress.stageBestScores };
+
+  const nextProgress: CampaignProgress = { clearedStages, stageBestScores };
+  const nextWeapons = getUnlockedWeapons(nextProgress);
+  const nextThrowables = getUnlockedThrowables(nextProgress);
+
+  const newlyUnlockedWeapons: WeaponId[] = [];
+  for (const w of nextWeapons) {
+    if (!prevWeapons.has(w)) newlyUnlockedWeapons.push(w);
+  }
+  const newlyUnlockedThrowables: ThrowableId[] = [];
+  for (const t of nextThrowables) {
+    if (!prevThrowables.has(t)) newlyUnlockedThrowables.push(t);
+  }
+
+  const idx = STAGES.findIndex((s) => s.id === stageId);
+  const nextStageId = idx >= 0 && idx + 1 < STAGES.length ? STAGES[idx + 1]!.id : null;
+
+  return { nextProgress, newlyUnlockedWeapons, newlyUnlockedThrowables, nextStageId };
+}
+
+type ProgressStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+function sanitizeProgress(raw: unknown): CampaignProgress {
+  if (!raw || typeof raw !== 'object') return createEmptyProgress();
+  const obj = raw as Record<string, unknown>;
+  const clearedStages: StageId[] = [];
+  if (Array.isArray(obj.clearedStages)) {
+    for (const item of obj.clearedStages) {
+      if (
+        typeof item === 'string' &&
+        VALID_STAGE_IDS.has(item as StageId) &&
+        !clearedStages.includes(item as StageId)
+      ) {
+        clearedStages.push(item as StageId);
+      }
+    }
+  }
+  const stageBestScores: Partial<Record<StageId, number>> = {};
+  if (obj.stageBestScores && typeof obj.stageBestScores === 'object') {
+    for (const [k, v] of Object.entries(obj.stageBestScores as Record<string, unknown>)) {
+      if (!VALID_STAGE_IDS.has(k as StageId)) continue;
+      if (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0) {
+        stageBestScores[k as StageId] = v;
+      }
+    }
+  }
+  return { clearedStages, stageBestScores };
+}
+
+export function createCampaignStorage(
+  getStorage: () => ProgressStorage = () => window.localStorage,
+) {
+  let memory: CampaignProgress = createEmptyProgress();
+  let persistent = true;
+
+  function read(): CampaignProgress {
+    try {
+      const raw = getStorage().getItem(CAMPAIGN_STORAGE_KEY);
+      if (raw) {
+        memory = sanitizeProgress(JSON.parse(raw));
+      } else {
+        memory = createEmptyProgress();
+      }
+      persistent = true;
+    } catch {
+      persistent = false;
+    }
+    return {
+      clearedStages: [...memory.clearedStages],
+      stageBestScores: { ...memory.stageBestScores },
+    };
+  }
+
+  function save(progress: CampaignProgress): CampaignProgress {
+    memory = sanitizeProgress(progress);
+    try {
+      getStorage().setItem(CAMPAIGN_STORAGE_KEY, JSON.stringify(memory));
+      persistent = true;
+    } catch {
+      persistent = false;
+    }
+    return {
+      clearedStages: [...memory.clearedStages],
+      stageBestScores: { ...memory.stageBestScores },
+    };
+  }
+
+  function reset(): CampaignProgress {
+    memory = createEmptyProgress();
+    try {
+      getStorage().removeItem(CAMPAIGN_STORAGE_KEY);
+      persistent = true;
+    } catch {
+      persistent = false;
+    }
+    return createEmptyProgress();
+  }
+
+  return {
+    read,
+    save,
+    reset,
+    isPersistent: () => persistent,
+  };
+}

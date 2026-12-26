@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CAMPAIGN_STORAGE_KEY,
+  createCampaignStorage,
+  createEmptyProgress,
+  getNextPlayableStageId,
+  getThrowableUnlockStage,
+  getUnlockedThrowables,
+  getUnlockedWeapons,
+  getWeaponUnlockStage,
+  isCampaignUnlocked,
+  isStageUnlocked,
+  recordStageClear,
+  recordStageScore,
+  STAGES,
+  STARTER_THROWABLES,
+  STARTER_WEAPONS,
+} from '../../src/core/campaign/progression';
+import { THROWABLES, WEAPONS } from '../../src/data/weapons';
+
+describe('campaign progression', () => {
+  it('시작 무기 + 9개 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {
+    const weaponSeen = new Set<string>(STARTER_WEAPONS);
+    for (const stage of STAGES) {
+      for (const wid of stage.rewardWeapons) {
+        expect(weaponSeen.has(wid)).toBe(false);
+        weaponSeen.add(wid);
+      }
+    }
+    expect(weaponSeen.size).toBe(WEAPONS.length);
+    for (const w of WEAPONS) {
+      expect(weaponSeen.has(w.id)).toBe(true);
+    }
+
+    const throwSeen = new Set<string>(STARTER_THROWABLES);
+    for (const stage of STAGES) {
+      for (const tid of stage.rewardThrowables) {
+        expect(throwSeen.has(tid)).toBe(false);
+        throwSeen.add(tid);
+      }
+    }
+    expect(throwSeen.size).toBe(THROWABLES.length);
+    for (const t of THROWABLES) {
+      expect(throwSeen.has(t.id)).toBe(true);
+    }
+
+    expect(getWeaponUnlockStage('rifle')).toBeNull();
+    expect(getWeaponUnlockStage('shotgun')?.code).toBe('1-1');
+    expect(getThrowableUnlockStage('frag')).toBeNull();
+    expect(getThrowableUnlockStage('emp')?.code).toBe('3-1');
+  });
+
+  it('스테이지 및 캠페인은 이전 스테이지 클리어 시 순차적으로 해금된다', () => {
+    let progress = createEmptyProgress();
+    expect(isStageUnlocked('ww2-1', progress)).toBe(true);
+    expect(isStageUnlocked('ww2-2', progress)).toBe(false);
+    expect(isCampaignUnlocked('ww2', progress)).toBe(true);
+    expect(isCampaignUnlocked('modern', progress)).toBe(false);
+    expect(isCampaignUnlocked('future', progress)).toBe(false);
+    expect(getNextPlayableStageId(progress)).toBe('ww2-1');
+
+    const c1 = recordStageClear(progress, 'ww2-1', 500);
+    progress = c1.nextProgress;
+    expect(c1.newlyUnlockedWeapons).toEqual(['shotgun', 'sniper']);
+    expect(c1.nextStageId).toBe('ww2-2');
+    expect(isStageUnlocked('ww2-2', progress)).toBe(true);
+    expect(isCampaignUnlocked('modern', progress)).toBe(false);
+    expect(getNextPlayableStageId(progress)).toBe('ww2-2');
+
+    // Replaying ww2-1 is idempotent for unlocks
+    const replay = recordStageClear(progress, 'ww2-1', 800);
+    expect(replay.newlyUnlockedWeapons).toEqual([]);
+    expect(replay.newlyUnlockedThrowables).toEqual([]);
+    expect(replay.nextProgress.stageBestScores['ww2-1']).toBe(800);
+
+    // Clearing ww2-2 and ww2-3 unlocks Modern campaign
+    progress = recordStageClear(progress, 'ww2-2', 600).nextProgress;
+    expect(isCampaignUnlocked('modern', progress)).toBe(false);
+    progress = recordStageClear(progress, 'ww2-3', 900).nextProgress;
+    expect(isCampaignUnlocked('modern', progress)).toBe(true);
+    expect(isCampaignUnlocked('future', progress)).toBe(false);
+
+    // Clearing mod-1 unlocks flashbang & assault_rifle
+    const m1 = recordStageClear(progress, 'mod-1', 700);
+    expect(m1.newlyUnlockedWeapons).toEqual(['assault_rifle']);
+    expect(m1.newlyUnlockedThrowables).toEqual(['flashbang']);
+    expect(getUnlockedThrowables(m1.nextProgress).has('flashbang')).toBe(true);
+    expect(getUnlockedWeapons(m1.nextProgress).has('assault_rifle')).toBe(true);
+  });
+
+  it('recordStageScore는 미클리어 상태에서도 최고 점수만 저장한다', () => {
+    const base = createEmptyProgress();
+    const updated = recordStageScore(base, 'ww2-1', 350);
+    expect(updated.clearedStages).toEqual([]);
+    expect(updated.stageBestScores['ww2-1']).toBe(350);
+    const lower = recordStageScore(updated, 'ww2-1', 200);
+    expect(lower.stageBestScores['ww2-1']).toBe(350);
+  });
+
+  it('createCampaignStorage는 저장/복구/초기화 및 차단 시 메모리 폴백을 제공한다', () => {
+    const map = new Map<string, string>();
+    const storage = createCampaignStorage(() => ({
+      getItem: (k) => map.get(k) ?? null,
+      setItem: (k, v) => void map.set(k, v),
+      removeItem: (k) => void map.delete(k),
+    }));
+
+    expect(storage.read().clearedStages).toEqual([]);
+    const cleared = recordStageClear(createEmptyProgress(), 'ww2-1', 420).nextProgress;
+    storage.save(cleared);
+    expect(map.has(CAMPAIGN_STORAGE_KEY)).toBe(true);
+    expect(storage.read().clearedStages).toEqual(['ww2-1']);
+    expect(storage.isPersistent()).toBe(true);
+
+    storage.reset();
+    expect(storage.read().clearedStages).toEqual([]);
+
+    const blocked = createCampaignStorage(() => {
+      throw new Error('blocked');
+    });
+    blocked.save(cleared);
+    expect(blocked.isPersistent()).toBe(false);
+    expect(blocked.read().clearedStages).toEqual(['ww2-1']);
+  });
+});

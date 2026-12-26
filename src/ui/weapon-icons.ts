@@ -72,7 +72,9 @@ export type HudIconKind =
   | 'hq'
   | 'sound_on'
   | 'sound_off'
-  | 'melee';
+  | 'melee'
+  | 'lock'
+  | 'check';
 
 const HUD_PATHS: Record<HudIconKind, string> = {
   hp: '<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z" fill="currentColor"/>',
@@ -92,6 +94,9 @@ const HUD_PATHS: Record<HudIconKind, string> = {
     '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2"/>',
   melee:
     '<path d="M5 19l11-11 3-4-4 3L4 18z" fill="currentColor"/><path d="M10 14l4 4" stroke="currentColor" stroke-width="2"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10.5" rx="1.5" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 018 0v3" stroke="currentColor" stroke-width="2.1" fill="none"/><circle cx="12" cy="15.5" r="1.6" fill="#11150f"/>',
+  check:
+    '<path d="M4.5 12.5l5 5L19.5 6.5" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="square"/>',
 };
 
 export function getWeaponIconSvg(id: WeaponId): string {

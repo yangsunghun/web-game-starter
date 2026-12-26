@@ -1,22 +1,34 @@
 import Phaser from 'phaser';
 import { SoundEngine } from './audio/sfx';
 import type { SquadOrder } from './core/ai/squad-ai';
-import { DirectionInput } from './core/direction-input';
 import {
-  DEFAULT_LOADOUT,
-  LOADOUT_PRESETS,
-  toggleLoadoutWeapon,
-  validateLoadout,
-} from './core/loadout/loadout';
-import { createLocalRecord } from './core/local-record';
+  CAMPAIGNS,
+  createCampaignStorage,
+  getNextPlayableStageId,
+  getStageById,
+  getStagesByCampaign,
+  getThrowableUnlockStage,
+  getUnlockedThrowables,
+  getUnlockedWeapons,
+  getWeaponUnlockStage,
+  isCampaignUnlocked,
+  isStageUnlocked,
+  recordStageClear,
+  recordStageScore,
+  STAGES,
+  type CampaignId,
+  type CampaignProgress,
+  type StageId,
+} from './core/campaign/progression';
+import { DirectionInput } from './core/direction-input';
+import { MAX_LOADOUT_SLOTS, toggleLoadoutWeapon, validateLoadout } from './core/loadout/loadout';
 import type { UpgradeId } from './core/modes/defense-economy';
-import { GAME_MODES, type GameModeId } from './core/modes/mode-engine';
+import { GAME_MODES } from './core/modes/mode-engine';
 import { COVER_ART_URL, ERA_ART_URLS } from './data/art-assets';
-import { ERA_LIST, ERA_THEMES } from './data/eras';
+import { ERA_THEMES } from './data/eras';
 import {
   getThrowableById,
   getWeaponById,
-  STEALTH_KITS,
   THROWABLES,
   WEAPONS,
   type EraId,
@@ -35,6 +47,7 @@ import {
 } from './ui/weapon-icons';
 
 type PlayState = 'briefing' | 'loading' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
+type BriefingView = 'title' | 'campaign' | 'loadout' | 'armory';
 
 function getElement<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -44,13 +57,45 @@ function getElement<T extends HTMLElement>(id: string): T {
 
 const ui = {
   shell: getElement('shell'),
-  coverArtImg: getElement<HTMLImageElement>('cover-art-img'),
   briefing: getElement('briefing'),
-  modeGrid: getElement('mode-grid'),
-  eraGrid: getElement('era-grid'),
-  throwableGrid: getElement('throwable-grid'),
-  presetBar: getElement('preset-bar'),
+  viewTitle: getElement('view-title'),
+  viewCampaign: getElement('view-campaign'),
+  viewLoadout: getElement('view-loadout'),
+  coverArtImg: getElement<HTMLImageElement>('cover-art-img'),
+  titleProgressStamp: getElement('title-progress-stamp'),
+  menuCampaign: getElement<HTMLButtonElement>('menu-campaign'),
+  menuDeploy: getElement<HTMLButtonElement>('menu-deploy'),
+  menuDeploySub: getElement('menu-deploy-sub'),
+  menuArmory: getElement<HTMLButtonElement>('menu-armory'),
+  menuArmorySub: getElement('menu-armory-sub'),
+  titleCampaigns: getElement('title-campaigns'),
+  campaignBack: getElement<HTMLButtonElement>('campaign-back'),
+  campaignTabs: getElement('campaign-tabs'),
+  campaignArmoryBtn: getElement<HTMLButtonElement>('campaign-armory-btn'),
+  resetProgress: getElement<HTMLButtonElement>('reset-progress'),
+  campaignBannerImg: getElement<HTMLImageElement>('campaign-banner-img'),
+  campaignBannerYear: getElement('campaign-banner-year'),
+  campaignClearLabel: getElement('campaign-clear-label'),
+  campaignBannerTitle: getElement('campaign-banner-title'),
+  campaignBannerSub: getElement('campaign-banner-sub'),
+  campaignClearFill: getElement('campaign-clear-fill'),
+  stageGrid: getElement('stage-grid'),
+  loadoutBack: getElement<HTMLButtonElement>('loadout-back'),
+  loadoutDossier: getElement('loadout-dossier'),
+  dossierThumb: getElement<HTMLImageElement>('dossier-thumb'),
+  dossierCode: getElement('dossier-code'),
+  dossierMode: getElement('dossier-mode'),
+  dossierEra: getElement('dossier-era'),
+  dossierTitle: getElement('dossier-title'),
+  dossierRewards: getElement('dossier-rewards'),
+  armoryHeader: getElement('armory-header'),
+  armoryHeaderSub: getElement('armory-header-sub'),
+  armoryToCampaign: getElement<HTMLButtonElement>('armory-to-campaign'),
+  loadoutSlotsBar: getElement('loadout-slots-bar'),
+  loadoutSlotLabel: getElement('loadout-slot-label'),
   loadoutPreview: getElement('briefing-loadout-preview'),
+  throwableGrid: getElement('throwable-grid'),
+  armoryCount: getElement('armory-count'),
   armoryGrid: getElement('armory-grid'),
   briefingStorageStatus: getElement('briefing-storage-status'),
   startBattle: getElement<HTMLButtonElement>('start-battle'),
@@ -70,6 +115,8 @@ const ui = {
   message: getElement('message'),
   messageTitle: getElement('message-title'),
   messageDetail: getElement('message-detail'),
+  messageUnlocks: getElement('message-unlocks'),
+  messageNext: getElement<HTMLButtonElement>('message-next'),
   messageAction: getElement<HTMLButtonElement>('message-action'),
   messageBriefing: getElement<HTMLButtonElement>('message-briefing'),
   mute: getElement<HTMLButtonElement>('mute'),
@@ -111,12 +158,7 @@ const filterTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[dat
 
 const input = new DirectionInput([]);
 const sound = new SoundEngine();
-const records = {
-  stealth: createLocalRecord('endless-war-stealth'),
-  assault: createLocalRecord('endless-war-assault'),
-  defense: createLocalRecord('endless-war-defense'),
-  domination: createLocalRecord('endless-war-domination'),
-};
+const campaignStorage = createCampaignStorage();
 const formatScore = new Intl.NumberFormat('ko-KR');
 const listeners = new AbortController();
 const listenerOptions = { signal: listeners.signal };
@@ -133,27 +175,30 @@ const ERA_BADGES: Record<EraId, string> = {
   future: 'SF',
 };
 
-const PRESET_SHORT: Record<string, string> = {
-  balanced: '균형',
-  suppression: '제압',
-  precision: '저격',
-  modern_ops: '현대',
-  future_tech: 'SF',
-};
-
+let progress: CampaignProgress = campaignStorage.read();
 let state: PlayState = 'briefing';
-let selectedMode: GameModeId = 'assault';
-let selectedEra: EraId = 'ww2';
+let briefingView: BriefingView = 'title';
+let selectedCampaignId: CampaignId = 'ww2';
+let selectedStageId: StageId = getNextPlayableStageId(progress);
 let selectedThrowable: ThrowableId = 'frag';
-let selectedLoadout: WeaponId[] = [...DEFAULT_LOADOUT];
+let selectedLoadout: WeaponId[] = validateLoadout(['rifle', 'smg'], getUnlockedWeapons(progress));
 let armoryFilter: 'all' | EraId = 'all';
+let recentlyUnlocked = new Set<WeaponId>();
+let pendingNextStageId: StageId | null = null;
+let resetArmed = false;
+let resetTimer: number | undefined;
 let scene: BattleScene | undefined;
 let game: Phaser.Game | undefined;
 
 const upgradeButtonMap = new Map<UpgradeId, HTMLButtonElement>();
 
-function currentRecord() {
-  return records[selectedMode];
+function syncSelectionToUnlocks() {
+  const unlockedWeapons = getUnlockedWeapons(progress);
+  const unlockedThrowables = getUnlockedThrowables(progress);
+  selectedLoadout = validateLoadout(selectedLoadout, unlockedWeapons);
+  if (!unlockedThrowables.has(selectedThrowable)) {
+    selectedThrowable = 'frag';
+  }
 }
 
 function initStaticIcons() {
@@ -171,14 +216,9 @@ function initStaticIcons() {
 }
 
 function updateStorageMessage() {
-  const persistent =
-    records.stealth.isPersistent() &&
-    records.assault.isPersistent() &&
-    records.defense.isPersistent() &&
-    records.domination.isPersistent();
-  const text = persistent
-    ? '기록: 브라우저 로컬 저장'
-    : '저장 공간을 사용할 수 없어 이번 접속 동안만 기록을 유지합니다.';
+  const text = campaignStorage.isPersistent()
+    ? '진행도·무기 해금: 브라우저 로컬 저장'
+    : '저장 공간을 사용할 수 없어 이번 접속 동안만 진행도를 유지합니다.';
   ui.storageStatus.textContent = text;
   ui.briefingStorageStatus.textContent = text;
 }
@@ -224,69 +264,253 @@ function renderUpgradeButtons(hud: BattleHudState) {
   }
 }
 
-function renderBriefing() {
-  ui.shell.dataset.era = selectedEra;
+function setBriefingView(view: BriefingView) {
+  briefingView = view;
+  if (view !== 'campaign' && resetArmed) {
+    resetArmed = false;
+    window.clearTimeout(resetTimer);
+    ui.resetProgress.classList.remove('armed');
+    ui.resetProgress.textContent = '진행 초기화';
+  }
+  renderBriefing();
+}
 
-  ui.modeGrid.innerHTML = '';
-  for (const mode of GAME_MODES) {
+function renderRewardChips(
+  container: HTMLElement,
+  rewardWeapons: readonly WeaponId[],
+  rewardThrowables: readonly ThrowableId[],
+) {
+  container.innerHTML = '';
+  for (const wid of rewardWeapons) {
+    const w = getWeaponById(wid);
+    const chip = document.createElement('span');
+    chip.className = 'reward-chip';
+    chip.innerHTML = `${getWeaponIconSvg(wid)}<span>${w.shortName}</span>`;
+    container.appendChild(chip);
+  }
+  for (const tid of rewardThrowables) {
+    const t = getThrowableById(tid);
+    const chip = document.createElement('span');
+    chip.className = 'reward-chip';
+    chip.innerHTML = `${getThrowableIconSvg(tid)}<span>${t.shortName}</span>`;
+    container.appendChild(chip);
+  }
+}
+
+function renderBriefing() {
+  syncSelectionToUnlocks();
+  const unlockedWeapons = getUnlockedWeapons(progress);
+  const unlockedThrowables = getUnlockedThrowables(progress);
+  const clearedTotal = progress.clearedStages.length;
+  const nextStage = getStageById(getNextPlayableStageId(progress));
+  const currentStage = getStageById(selectedStageId);
+
+  ui.briefing.dataset.briefingView = briefingView;
+  ui.viewTitle.hidden = briefingView !== 'title';
+  ui.viewCampaign.hidden = briefingView !== 'campaign';
+  ui.viewLoadout.hidden = briefingView !== 'loadout' && briefingView !== 'armory';
+
+  const activeEra: EraId =
+    briefingView === 'loadout'
+      ? currentStage.era
+      : briefingView === 'campaign'
+        ? selectedCampaignId
+        : 'ww2';
+  ui.shell.dataset.era = activeEra;
+
+  // ---- Title view ----
+  ui.titleProgressStamp.textContent = `CAMPAIGN ${clearedTotal}/${STAGES.length} · ARSENAL ${unlockedWeapons.size}/${WEAPONS.length}`;
+  ui.menuDeploySub.textContent = `${nextStage.code} ${nextStage.title}`;
+  ui.menuArmorySub.textContent = `무기고 해금 ${unlockedWeapons.size} / ${WEAPONS.length}`;
+
+  ui.titleCampaigns.innerHTML = '';
+  for (const camp of CAMPAIGNS) {
+    const campStages = getStagesByCampaign(camp.id);
+    const clearedCount = campStages.filter((s) => progress.clearedStages.includes(s.id)).length;
+    const unlocked = isCampaignUnlocked(camp.id, progress);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `mode-card${mode.id === selectedMode ? ' active' : ''}`;
-    btn.dataset.mode = mode.id;
-    btn.title = mode.summary;
-    btn.setAttribute('aria-pressed', String(mode.id === selectedMode));
-    const best = formatScore.format(records[mode.id].read());
+    btn.className = `title-camp-card${unlocked ? '' : ' locked'}`;
+    btn.dataset.campaignCard = camp.id;
     btn.innerHTML = `
-      ${getModeIconSvg(mode.id)}
-      <strong>${mode.name}</strong>
-      <span class="mode-best">${getHudIconSvg('best')}${best}</span>
+      <img src="${ERA_ART_URLS[camp.id]}" alt="${camp.title}" />
+      <div class="title-camp-scrim" aria-hidden="true"></div>
+      <div class="title-camp-body">
+        <div class="title-camp-head">
+          <span>${camp.roman} · ${camp.year}</span>
+          ${unlocked ? '' : getHudIconSvg('lock')}
+        </div>
+        <div class="title-camp-foot">
+          <div>
+            <strong>${camp.title}</strong>
+            <small>${camp.subtitle}</small>
+          </div>
+          <span class="clear-pips">${clearedCount}/${campStages.length}</span>
+        </div>
+      </div>
     `;
     btn.addEventListener(
       'click',
       () => {
-        selectedMode = mode.id;
-        renderBriefing();
+        selectedCampaignId = camp.id;
+        setBriefingView('campaign');
       },
       listenerOptions,
     );
-    ui.modeGrid.appendChild(btn);
+    ui.titleCampaigns.appendChild(btn);
   }
 
-  ui.eraGrid.innerHTML = '';
-  for (const era of ERA_LIST) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `era-card${era.id === selectedEra ? ' active' : ''}`;
-    btn.dataset.era = era.id;
-    btn.title = era.description;
-    btn.setAttribute('aria-pressed', String(era.id === selectedEra));
-    btn.innerHTML = `
-      <img src="${ERA_ART_URLS[era.id]}" alt="${era.name}" />
-      <span class="era-card-label"><span>${era.name}</span><small>${ERA_BADGES[era.id]}</small></span>
-    `;
-    btn.addEventListener(
+  // ---- Campaign view ----
+  ui.campaignTabs.innerHTML = '';
+  for (const camp of CAMPAIGNS) {
+    const unlocked = isCampaignUnlocked(camp.id, progress);
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = `campaign-tab${camp.id === selectedCampaignId ? ' active' : ''}`;
+    tab.dataset.campaignTab = camp.id;
+    tab.setAttribute('aria-selected', String(camp.id === selectedCampaignId));
+    tab.innerHTML = `${unlocked ? '' : getHudIconSvg('lock')}<span>${camp.roman}. ${camp.title}</span>`;
+    tab.addEventListener(
       'click',
       () => {
-        selectedEra = era.id;
+        selectedCampaignId = camp.id;
         renderBriefing();
       },
       listenerOptions,
     );
-    ui.eraGrid.appendChild(btn);
+    ui.campaignTabs.appendChild(tab);
+  }
+
+  const activeCamp = CAMPAIGNS.find((c) => c.id === selectedCampaignId) ?? CAMPAIGNS[0]!;
+  const campStages = getStagesByCampaign(activeCamp.id);
+  const campCleared = campStages.filter((s) => progress.clearedStages.includes(s.id)).length;
+  ui.campaignBannerImg.src = ERA_ART_URLS[activeCamp.id];
+  ui.campaignBannerImg.alt = activeCamp.title;
+  ui.campaignBannerYear.textContent = `${activeCamp.roman} · ${activeCamp.year}`;
+  ui.campaignClearLabel.textContent = `${campCleared} / ${campStages.length} CLEARED`;
+  ui.campaignBannerTitle.textContent = activeCamp.title;
+  ui.campaignBannerSub.textContent = activeCamp.subtitle;
+  ui.campaignClearFill.style.width = `${Math.round((campCleared / campStages.length) * 100)}%`;
+
+  ui.stageGrid.innerHTML = '';
+  for (const stage of campStages) {
+    const unlocked = isStageUnlocked(stage.id, progress);
+    const cleared = progress.clearedStages.includes(stage.id);
+    const modeMeta = GAME_MODES.find((m) => m.id === stage.mode) ?? GAME_MODES[0]!;
+    const bestScore = progress.stageBestScores[stage.id] ?? 0;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `stage-card${cleared ? ' cleared' : ''}${unlocked ? '' : ' locked'}`;
+    btn.dataset.stage = stage.id;
+    btn.disabled = !unlocked;
+    const statusHtml = cleared
+      ? `<span class="stage-status cleared">${getHudIconSvg('check')}CLEARED</span>`
+      : unlocked
+        ? `<span class="stage-status ready">READY</span>`
+        : `<span class="stage-status">${getHudIconSvg('lock')}LOCKED</span>`;
+
+    btn.innerHTML = `
+      <div class="stage-card-head">
+        <span class="stage-code">STAGE ${stage.code}</span>
+        ${statusHtml}
+      </div>
+      <div class="stage-mode-row">
+        ${getModeIconSvg(stage.mode)}
+        <div class="stage-title-block">
+          <strong>${stage.title}</strong>
+          <small>${modeMeta.name} · ${stage.subtitle}</small>
+        </div>
+      </div>
+      <div class="stage-rewards"></div>
+      <div class="stage-best">
+        <span>BEST</span>
+        <strong>${formatScore.format(bestScore)}</strong>
+      </div>
+    `;
+    const rewardBox = btn.querySelector<HTMLElement>('.stage-rewards');
+    if (rewardBox) renderRewardChips(rewardBox, stage.rewardWeapons, stage.rewardThrowables);
+    btn.addEventListener(
+      'click',
+      () => {
+        if (!unlocked) return;
+        selectedStageId = stage.id;
+        selectedCampaignId = stage.campaignId;
+        setBriefingView('loadout');
+      },
+      listenerOptions,
+    );
+    ui.stageGrid.appendChild(btn);
+  }
+
+  // ---- Loadout & Armory view ----
+  const isArmoryOnly = briefingView === 'armory';
+  ui.loadoutBack.textContent = isArmoryOnly ? '← TITLE' : '← STAGES';
+  ui.loadoutDossier.hidden = isArmoryOnly;
+  ui.armoryHeader.hidden = !isArmoryOnly;
+  ui.startBattle.hidden = isArmoryOnly;
+  ui.armoryToCampaign.hidden = !isArmoryOnly;
+  ui.loadoutSlotsBar.hidden = isArmoryOnly;
+  ui.armoryHeaderSub.textContent = `해금 ${unlockedWeapons.size} / ${WEAPONS.length} · 투척 ${unlockedThrowables.size} / ${THROWABLES.length} — 스테이지 클리어로 추가 해금`;
+
+  const modeMeta = GAME_MODES.find((m) => m.id === currentStage.mode) ?? GAME_MODES[0]!;
+  const eraTheme = ERA_THEMES[currentStage.era];
+  ui.dossierThumb.src = ERA_ART_URLS[currentStage.era];
+  ui.dossierCode.textContent = `STAGE ${currentStage.code}`;
+  ui.dossierMode.textContent = modeMeta.subtitle;
+  ui.dossierEra.textContent = eraTheme.badge;
+  ui.dossierEra.classList.toggle('future', currentStage.era === 'future');
+  ui.dossierTitle.textContent = currentStage.title;
+  renderRewardChips(ui.dossierRewards, currentStage.rewardWeapons, currentStage.rewardThrowables);
+
+  ui.loadoutPreview.innerHTML = '';
+  const fixedKit = currentStage.fixedKit;
+  if (fixedKit) {
+    ui.loadoutSlotLabel.textContent = 'SPEC-OPS FIXED KIT';
+    const badge = document.createElement('span');
+    badge.className = 'kit-badge';
+    badge.textContent = 'SPEC-OPS KIT';
+    ui.loadoutPreview.appendChild(badge);
+    fixedKit.weapons.forEach((id, idx) => {
+      const weapon = getWeaponById(id);
+      const chip = document.createElement('div');
+      chip.className = 'preview-slot';
+      chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponIconSvg(id)}<strong>${weapon.shortName}</strong>`;
+      ui.loadoutPreview.appendChild(chip);
+    });
+  } else {
+    ui.loadoutSlotLabel.textContent = `EQUIPPED SLOTS (${selectedLoadout.length}/${MAX_LOADOUT_SLOTS})`;
+    selectedLoadout.forEach((id, idx) => {
+      const weapon = getWeaponById(id);
+      const chip = document.createElement('div');
+      chip.className = 'preview-slot';
+      chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponIconSvg(id)}<strong>${weapon.shortName}</strong>`;
+      ui.loadoutPreview.appendChild(chip);
+    });
   }
 
   ui.throwableGrid.innerHTML = '';
   for (const item of THROWABLES) {
+    const unlocked = unlockedThrowables.has(item.id);
+    const active = fixedKit ? fixedKit.throwable === item.id : item.id === selectedThrowable;
+    const reqStage = getThrowableUnlockStage(item.id);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `throw-card${item.id === selectedThrowable ? ' active' : ''}${item.emp ? ' future' : ''}`;
+    btn.className = `throw-card${active ? ' active' : ''}${item.emp ? ' future' : ''}${unlocked ? '' : ' locked'}`;
     btn.dataset.throwable = item.id;
-    btn.title = item.description;
-    btn.setAttribute('aria-pressed', String(item.id === selectedThrowable));
-    btn.innerHTML = `${getThrowableIconSvg(item.id)}<strong>${item.shortName}</strong>`;
+    btn.disabled = !unlocked || Boolean(fixedKit);
+    btn.title = unlocked
+      ? item.description
+      : `잠김 — STAGE ${reqStage?.code ?? '?'} 클리어 시 해금`;
+    btn.setAttribute('aria-pressed', String(active));
+    btn.innerHTML = `${getThrowableIconSvg(item.id)}<strong>${item.shortName}</strong>${
+      unlocked
+        ? ''
+        : `<span class="lock-mini">${getHudIconSvg('lock')}${reqStage?.code ?? '?'}</span>`
+    }`;
     btn.addEventListener(
       'click',
       () => {
+        if (!unlocked || fixedKit) return;
         selectedThrowable = item.id;
         renderBriefing();
       },
@@ -295,66 +519,44 @@ function renderBriefing() {
     ui.throwableGrid.appendChild(btn);
   }
 
-  ui.presetBar.innerHTML = '';
-  for (const preset of LOADOUT_PRESETS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'preset-btn';
-    btn.dataset.preset = preset.id;
-    btn.textContent = PRESET_SHORT[preset.id] ?? preset.name;
-    btn.title = preset.description;
-    btn.addEventListener(
-      'click',
-      () => {
-        selectedLoadout = validateLoadout(preset.weapons);
-        renderBriefing();
-      },
-      listenerOptions,
-    );
-    ui.presetBar.appendChild(btn);
-  }
-
   for (const tab of filterTabs) {
     const isActive = tab.dataset.armoryFilter === armoryFilter;
     tab.classList.toggle('active', isActive);
     tab.setAttribute('aria-selected', String(isActive));
   }
 
-  ui.loadoutPreview.innerHTML = '';
-  const isStealth = selectedMode === 'stealth';
-  const activePreviewIds = isStealth ? STEALTH_KITS[selectedEra].weapons : selectedLoadout;
-  if (isStealth) {
-    const badge = document.createElement('span');
-    badge.className = 'kit-badge';
-    badge.textContent = 'SPEC-OPS KIT';
-    ui.loadoutPreview.appendChild(badge);
-  }
-  activePreviewIds.forEach((id, idx) => {
-    const weapon = getWeaponById(id);
-    const chip = document.createElement('div');
-    chip.className = 'preview-slot';
-    chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponIconSvg(id)}<strong>${weapon.shortName}</strong>`;
-    ui.loadoutPreview.appendChild(chip);
-  });
-
+  ui.armoryCount.textContent = `해금 ${unlockedWeapons.size} / ${WEAPONS.length}`;
   ui.armoryGrid.innerHTML = '';
   const visibleWeapons =
     armoryFilter === 'all' ? WEAPONS : WEAPONS.filter((w) => w.era === armoryFilter);
   for (const weapon of visibleWeapons) {
-    const slotIdx = selectedLoadout.indexOf(weapon.id);
+    const unlocked = unlockedWeapons.has(weapon.id);
+    const slotIdx = !isArmoryOnly && !fixedKit ? selectedLoadout.indexOf(weapon.id) : -1;
     const selected = slotIdx >= 0;
+    const isNew = recentlyUnlocked.has(weapon.id);
     const isFuture = weapon.era === 'future';
     const bars = getWeaponStatBars(weapon);
+    const reqStage = getWeaponUnlockStage(weapon.id);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `armory-card${selected ? ' selected' : ''}${isFuture ? ' future' : ''}`;
+    btn.className = `armory-card${selected ? ' selected' : ''}${isFuture ? ' future' : ''}${unlocked ? '' : ' locked'}${isNew ? ' newly-unlocked' : ''}`;
     btn.dataset.armoryWeapon = weapon.id;
-    btn.title = `${weapon.name} — ${weapon.description}`;
+    btn.disabled = !unlocked || isArmoryOnly || Boolean(fixedKit);
+    btn.title = unlocked
+      ? `${weapon.name} — ${weapon.description}`
+      : `잠김 — STAGE ${reqStage?.code ?? '?'} 클리어 시 해금`;
     btn.setAttribute('aria-pressed', String(selected));
+    const rightBadge = !unlocked
+      ? `<span class="lock-badge">${getHudIconSvg('lock')}CLEAR ${reqStage?.code ?? '?'}</span>`
+      : selected
+        ? `<span class="slot-badge">${slotIdx + 1}</span>`
+        : isNew
+          ? '<span class="new-badge">NEW</span>'
+          : '';
     btn.innerHTML = `
       <div class="armory-head">
         <span class="era-tag${isFuture ? ' future' : ''}">${ERA_BADGES[weapon.era]}</span>
-        ${selected ? `<span class="slot-badge">${slotIdx + 1}</span>` : ''}
+        ${rightBadge}
       </div>
       <div class="armory-icon">${getWeaponIconSvg(weapon.id)}</div>
       <strong>${weapon.shortName}</strong>
@@ -367,7 +569,9 @@ function renderBriefing() {
     btn.addEventListener(
       'click',
       () => {
-        selectedLoadout = toggleLoadoutWeapon(selectedLoadout, weapon.id);
+        if (!unlocked || isArmoryOnly || fixedKit) return;
+        recentlyUnlocked.delete(weapon.id);
+        selectedLoadout = toggleLoadoutWeapon(selectedLoadout, weapon.id, unlockedWeapons);
         renderBriefing();
       },
       listenerOptions,
@@ -379,10 +583,11 @@ function renderBriefing() {
 }
 
 function renderHud(hud: BattleHudState) {
+  const stage = getStageById(selectedStageId);
   const modeMeta = GAME_MODES.find((m) => m.id === hud.mode) ?? GAME_MODES[0]!;
   const eraTheme = ERA_THEMES[hud.era];
   ui.shell.dataset.era = hud.era;
-  ui.modeBadge.textContent = modeMeta.subtitle;
+  ui.modeBadge.textContent = `${stage.code} · ${modeMeta.subtitle}`;
   ui.eraBadge.textContent = eraTheme.badge;
   ui.eraBadge.classList.toggle('future', hud.era === 'future');
   ui.modeLabel.textContent = modeMeta.name;
@@ -523,8 +728,30 @@ function renderHud(hud: BattleHudState) {
   ui.alliesAlive.textContent = String(hud.alliesAlive);
   ui.kills.textContent = String(hud.kills);
   ui.score.textContent = formatScore.format(hud.score);
-  ui.best.textContent = formatScore.format(currentRecord().read());
+  ui.best.textContent = formatScore.format(progress.stageBestScores[selectedStageId] ?? 0);
   updateStorageMessage();
+}
+
+function renderUnlockBanner(weapons: readonly WeaponId[], throwables: readonly ThrowableId[]) {
+  if (weapons.length === 0 && throwables.length === 0) {
+    ui.messageUnlocks.hidden = true;
+    ui.messageUnlocks.innerHTML = '';
+    return;
+  }
+  const chips: string[] = [];
+  for (const wid of weapons) {
+    const w = getWeaponById(wid);
+    chips.push(`<span class="unlock-chip">${getWeaponIconSvg(wid)}${w.name}</span>`);
+  }
+  for (const tid of throwables) {
+    const t = getThrowableById(tid);
+    chips.push(`<span class="unlock-chip">${getThrowableIconSvg(tid)}${t.name}</span>`);
+  }
+  ui.messageUnlocks.innerHTML = `
+    <div class="unlock-strip-title">NEW UNLOCK!</div>
+    <div class="unlock-strip-items">${chips.join('')}</div>
+  `;
+  ui.messageUnlocks.hidden = false;
 }
 
 function setState(next: PlayState, detail = '') {
@@ -549,33 +776,51 @@ function setState(next: PlayState, detail = '') {
   ui.message.hidden = playing || isBriefing;
   ui.messageAction.hidden = !paused && !ended;
   ui.messageBriefing.hidden = !paused && !ended;
+  ui.messageNext.hidden = !(next === 'victory' && pendingNextStageId !== null);
+  if (next !== 'victory') {
+    ui.messageUnlocks.hidden = true;
+  }
 
   const titles: Record<PlayState, string> = {
     briefing: '',
     loading: 'LOADING',
     playing: '',
     paused: 'PAUSED',
-    victory: 'VICTORY',
-    defeat: 'DEFEAT',
+    victory: 'STAGE CLEAR',
+    defeat: 'MISSION FAILED',
     error: 'ERROR',
   };
   ui.messageTitle.textContent = titles[next];
   ui.messageDetail.textContent = detail;
   ui.messageAction.textContent = paused ? '계속' : '재출격';
+  ui.messageAction.className =
+    next === 'victory' && pendingNextStageId !== null ? 'btn secondary' : 'btn primary';
 
-  if (ended) ui.messageAction.focus({ preventScroll: true });
+  if (next === 'victory' && pendingNextStageId !== null) {
+    ui.messageNext.focus({ preventScroll: true });
+  } else if (ended) {
+    ui.messageAction.focus({ preventScroll: true });
+  }
 }
 
 function ensureGameAndStart() {
-  const stealthKit = STEALTH_KITS[selectedEra];
+  syncSelectionToUnlocks();
+  const stage = getStageById(selectedStageId);
+  const unlockedWeapons = getUnlockedWeapons(progress);
+  const unlockedThrowables = getUnlockedThrowables(progress);
+  const fixedKit = stage.fixedKit;
   const config = {
-    mode: selectedMode,
-    era: selectedEra,
-    weaponIds: selectedMode === 'stealth' ? stealthKit.weapons : validateLoadout(selectedLoadout),
-    throwableId:
-      selectedMode === 'stealth' ? stealthKit.throwable : getThrowableById(selectedThrowable).id,
+    mode: stage.mode,
+    era: stage.era,
+    weaponIds: fixedKit ? fixedKit.weapons : validateLoadout(selectedLoadout, unlockedWeapons),
+    throwableId: fixedKit
+      ? fixedKit.throwable
+      : unlockedThrowables.has(selectedThrowable)
+        ? selectedThrowable
+        : 'frag',
   };
 
+  pendingNextStageId = null;
   setState('loading');
   ui.announcement.textContent = '';
 
@@ -595,14 +840,33 @@ function ensureGameAndStart() {
           ui.announcement.textContent = text;
         },
         onVictory: (hud) => {
-          currentRecord().update(hud.score);
+          const result = recordStageClear(progress, selectedStageId, hud.score);
+          progress = campaignStorage.save(result.nextProgress);
+          pendingNextStageId = result.nextStageId;
+
+          if (result.newlyUnlockedWeapons.length > 0) {
+            for (const wid of result.newlyUnlockedWeapons) {
+              recentlyUnlocked.add(wid);
+              if (selectedLoadout.length < MAX_LOADOUT_SLOTS && !selectedLoadout.includes(wid)) {
+                selectedLoadout = [...selectedLoadout, wid];
+              }
+            }
+          }
+          renderUnlockBanner(result.newlyUnlockedWeapons, result.newlyUnlockedThrowables);
           renderHud(hud);
-          setState('victory', `KILL ${hud.kills} · SCORE ${formatScore.format(hud.score)}`);
+          setState(
+            'victory',
+            `STAGE ${stage.code} · KILL ${hud.kills} · SCORE ${formatScore.format(hud.score)}`,
+          );
         },
         onDefeat: (hud) => {
-          currentRecord().update(hud.score);
+          progress = campaignStorage.save(recordStageScore(progress, selectedStageId, hud.score));
+          pendingNextStageId = null;
           renderHud(hud);
-          setState('defeat', `KILL ${hud.kills} · SCORE ${formatScore.format(hud.score)}`);
+          setState(
+            'defeat',
+            `STAGE ${stage.code} · KILL ${hud.kills} · SCORE ${formatScore.format(hud.score)}`,
+          );
         },
       });
 
@@ -631,11 +895,12 @@ function ensureGameAndStart() {
   }
 }
 
-function openBriefing() {
+function openBriefing(view: BriefingView = 'campaign') {
   if (scene && scene.scene.isActive() && state === 'playing') {
     scene.scene.pause();
   }
-  renderBriefing();
+  selectedCampaignId = getStageById(selectedStageId).campaignId;
+  setBriefingView(view);
   setState('briefing');
 }
 
@@ -659,6 +924,78 @@ function restart() {
   ensureGameAndStart();
 }
 
+// Navigation wiring
+ui.menuCampaign.addEventListener(
+  'click',
+  () => {
+    selectedCampaignId = getStageById(getNextPlayableStageId(progress)).campaignId;
+    setBriefingView('campaign');
+  },
+  listenerOptions,
+);
+
+ui.menuDeploy.addEventListener(
+  'click',
+  () => {
+    const nextId = getNextPlayableStageId(progress);
+    selectedStageId = nextId;
+    selectedCampaignId = getStageById(nextId).campaignId;
+    setBriefingView('loadout');
+  },
+  listenerOptions,
+);
+
+ui.menuArmory.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
+ui.campaignBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
+ui.campaignArmoryBtn.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
+ui.armoryToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
+ui.loadoutBack.addEventListener(
+  'click',
+  () => setBriefingView(briefingView === 'armory' ? 'title' : 'campaign'),
+  listenerOptions,
+);
+
+ui.resetProgress.addEventListener(
+  'click',
+  () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      ui.resetProgress.classList.add('armed');
+      ui.resetProgress.textContent = '다시 눌러 초기화';
+      resetTimer = window.setTimeout(() => {
+        resetArmed = false;
+        ui.resetProgress.classList.remove('armed');
+        ui.resetProgress.textContent = '진행 초기화';
+      }, 3000);
+      return;
+    }
+    window.clearTimeout(resetTimer);
+    resetArmed = false;
+    ui.resetProgress.classList.remove('armed');
+    ui.resetProgress.textContent = '진행 초기화';
+    progress = campaignStorage.reset();
+    recentlyUnlocked.clear();
+    selectedCampaignId = 'ww2';
+    selectedStageId = 'ww2-1';
+    selectedThrowable = 'frag';
+    selectedLoadout = validateLoadout(['rifle', 'smg'], getUnlockedWeapons(progress));
+    renderBriefing();
+  },
+  listenerOptions,
+);
+
+ui.messageNext.addEventListener(
+  'click',
+  () => {
+    if (!pendingNextStageId) return;
+    selectedStageId = pendingNextStageId;
+    selectedCampaignId = getStageById(pendingNextStageId).campaignId;
+    pendingNextStageId = null;
+    openBriefing('loadout');
+  },
+  listenerOptions,
+);
+
 for (const tab of filterTabs) {
   tab.addEventListener(
     'click',
@@ -671,8 +1008,8 @@ for (const tab of filterTabs) {
 }
 
 ui.startBattle.addEventListener('click', ensureGameAndStart, listenerOptions);
-ui.openBriefing.addEventListener('click', openBriefing, listenerOptions);
-ui.messageBriefing.addEventListener('click', openBriefing, listenerOptions);
+ui.openBriefing.addEventListener('click', () => openBriefing('campaign'), listenerOptions);
+ui.messageBriefing.addEventListener('click', () => openBriefing('campaign'), listenerOptions);
 ui.pause.addEventListener('click', togglePause, listenerOptions);
 ui.restart.addEventListener('click', restart, listenerOptions);
 ui.messageAction.addEventListener(
@@ -775,8 +1112,10 @@ window.addEventListener(
 window.addEventListener(
   'storage',
   () => {
+    progress = campaignStorage.read();
+    syncSelectionToUnlocks();
     renderBriefing();
-    ui.best.textContent = formatScore.format(currentRecord().read());
+    ui.best.textContent = formatScore.format(progress.stageBestScores[selectedStageId] ?? 0);
   },
   listenerOptions,
 );

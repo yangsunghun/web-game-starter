@@ -33,4 +33,11 @@ describe('loadout', () => {
     const kept = toggleLoadoutWeapon(['rifle'], 'rifle');
     expect(kept).toEqual(['rifle']);
   });
+
+  it('allowedIds가 주어지면 잠긴 무기는 필터링·장착 차단된다', () => {
+    const allowed = new Set(['rifle', 'smg'] as const);
+    expect(validateLoadout(['rifle', 'railgun', 'bazooka'], allowed)).toEqual(['rifle']);
+    expect(validateLoadout(['railgun'], allowed)).toEqual(['rifle', 'smg']);
+    expect(toggleLoadoutWeapon(['rifle', 'smg'], 'railgun', allowed)).toEqual(['rifle', 'smg']);
+  });
 });

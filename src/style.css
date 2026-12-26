@@ -483,8 +483,755 @@ button:disabled {
   box-shadow: inset 0 2px 0 var(--future);
 }
 
+.throw-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  position: relative;
+}
+
+.throw-card .lock-mini {
+  font-family: ui-monospace, monospace;
+  font-size: 0.56rem;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.throw-card .lock-mini .hud-svg {
+  width: 10px;
+  height: 10px;
+}
+
 .throw-card strong {
   font-size: 0.74rem;
+}
+
+/* ==================== ENDLESS WAR CAMPAIGN UI ==================== */
+.briefing-view {
+  display: grid;
+  gap: 12px;
+}
+
+.ew-title-stage {
+  position: relative;
+  width: 100%;
+  min-height: clamp(320px, 46vw, 430px);
+  overflow: hidden;
+  border: 2px solid var(--line-hi);
+  background: #0d100c;
+  box-shadow:
+    inset 0 0 40px #000000bb,
+    0 18px 36px #000000aa;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ew-title-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0b0d0af0 0%, #0b0d0acc 38%, #0b0d0a55 68%, #0b0d0a88 100%),
+    linear-gradient(180deg, #0b0d0a77 0%, #0b0d0a1a 40%, #0b0d0ad9 100%);
+}
+
+.ew-title-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 18px;
+}
+
+.ew-stamp {
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  background: #0d110cd9;
+  border: 1px solid var(--accent-dim);
+  padding: 4px 10px;
+  box-shadow: 0 2px 8px #000000aa;
+}
+
+.ew-title-body {
+  position: relative;
+  z-index: 2;
+  padding: 0 28px 26px;
+  display: grid;
+  gap: 8px;
+  max-width: 440px;
+}
+
+.ew-eyebrow {
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: var(--accent);
+  text-shadow: 0 2px 6px #000;
+}
+
+.ew-logo {
+  margin: 0;
+  font-size: clamp(2.3rem, 6vw, 3.85rem);
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff6dc;
+  text-shadow:
+    0 3px 0 #1f1b12,
+    0 8px 24px #000000ee;
+}
+
+.ew-logo-rule {
+  width: 140px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  margin: 2px 0 8px;
+}
+
+.ew-menu-stack {
+  display: grid;
+  gap: 8px;
+  max-width: 310px;
+}
+
+.ew-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid var(--line-hi);
+  border-left: 4px solid var(--line-hi);
+  background: #121710dd;
+  color: #f0ecd8;
+  text-align: left;
+  cursor: pointer;
+  clip-path: polygon(0 0, 96% 0, 100% 24%, 100% 100%, 0 100%);
+  box-shadow: 0 4px 12px #00000088;
+  transition:
+    transform 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
+}
+
+.ew-menu-btn:hover {
+  transform: translateX(4px);
+  background: #1f261bdd;
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+.ew-menu-btn.primary {
+  background: linear-gradient(90deg, var(--accent) 0%, #c99e42 100%);
+  color: var(--accent-ink);
+  border-color: #ffffff66;
+  border-left-color: #fff6dc;
+}
+
+.ew-menu-btn.primary:hover {
+  filter: brightness(1.08);
+}
+
+.ew-menu-code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  font-weight: 900;
+  opacity: 0.72;
+}
+
+.ew-menu-text {
+  display: grid;
+  gap: 1px;
+}
+
+.ew-menu-text strong {
+  font-family: ui-monospace, monospace;
+  font-size: 0.98rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.ew-menu-text small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.86;
+}
+
+.title-campaigns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.title-camp-card {
+  position: relative;
+  height: 112px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: #0d100c;
+  color: #fff6dc;
+  text-align: left;
+  cursor: pointer;
+}
+
+.title-camp-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.72);
+  transition:
+    transform 180ms ease,
+    filter 180ms ease;
+}
+
+.title-camp-card:hover img {
+  transform: scale(1.05);
+  filter: brightness(0.92);
+}
+
+.title-camp-card.locked img {
+  filter: grayscale(0.85) brightness(0.35);
+}
+
+.title-camp-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #090b0844 0%, #090b08e8 100%);
+}
+
+.title-camp-body {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.title-camp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: var(--accent);
+  letter-spacing: 0.12em;
+}
+
+.title-camp-head .hud-svg {
+  width: 13px;
+  height: 13px;
+}
+
+.title-camp-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.title-camp-foot strong {
+  display: block;
+  font-family: ui-monospace, monospace;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+}
+
+.title-camp-foot small {
+  display: block;
+  font-size: 0.68rem;
+  color: #cfd3c0;
+}
+
+.clear-pips {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-family: ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ok);
+}
+
+/* Campaign & Stage Dossier View */
+.subview-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 8px 10px;
+}
+
+.subview-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.danger-ghost {
+  color: #f3a197;
+  border-color: #6b3832;
+}
+
+.danger-ghost.armed {
+  background: #5a221d;
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.campaign-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.campaign-tab {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+  color: #cfd3c0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.campaign-tab.active {
+  border-color: var(--accent);
+  background: var(--panel-alt);
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.campaign-tab .hud-svg {
+  width: 12px;
+  height: 12px;
+}
+
+.campaign-banner {
+  position: relative;
+  height: 146px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: #0d100c;
+}
+
+.campaign-banner-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.68);
+}
+
+.campaign-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0b0d0aef 0%, #0b0d0a9e 55%, #0b0d0a44 100%);
+}
+
+.campaign-banner-body {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 480px;
+}
+
+.campaign-banner-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.campaign-year {
+  color: var(--accent);
+  letter-spacing: 0.16em;
+}
+
+.campaign-clear-label {
+  color: var(--ok);
+}
+
+.campaign-banner-body h2 {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: clamp(1.35rem, 3.2vw, 2rem);
+  letter-spacing: 0.08em;
+  color: #fff6dc;
+}
+
+.campaign-banner-body p {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  color: #d4d7c4;
+}
+
+.campaign-progress-track {
+  height: 6px;
+  background: #0e120caa;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.campaign-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 180ms ease;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stage-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 14px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: #ebe8d8;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.stage-card:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.stage-card.cleared {
+  border-color: #4f8c60;
+  box-shadow: inset 0 3px 0 var(--ok);
+}
+
+.stage-card.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+  background: #121610;
+}
+
+.stage-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.stage-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+  color: var(--muted);
+}
+
+.stage-status.cleared {
+  color: var(--ok);
+  border-color: #4f8c60;
+  background: #14271a;
+}
+
+.stage-status.ready {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+
+.stage-status .hud-svg {
+  width: 11px;
+  height: 11px;
+}
+
+.stage-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+
+.stage-mode-row .mode-svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.stage-title-block strong {
+  display: block;
+  font-size: 0.96rem;
+  color: #fff6dc;
+}
+
+.stage-title-block small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.stage-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+.reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+  color: #dfd9be;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.reward-chip .weapon-svg {
+  width: 28px;
+  height: 11px;
+}
+
+.reward-chip .throwable-svg {
+  width: 13px;
+  height: 13px;
+}
+
+.stage-best {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.stage-best strong {
+  color: var(--ok);
+}
+
+/* Loadout Dossier & Armory View */
+.loadout-top {
+  gap: 12px;
+}
+
+.loadout-dossier {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dossier-thumb {
+  width: 84px;
+  height: 54px;
+  object-fit: cover;
+  border: 1px solid var(--line-hi);
+  flex: none;
+}
+
+.dossier-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dossier-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dossier-code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: var(--accent);
+}
+
+.dossier-info strong {
+  font-size: 0.96rem;
+  color: #fff6dc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dossier-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.armory-header {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.armory-header strong {
+  font-family: ui-monospace, monospace;
+  font-size: 1rem;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.armory-header span {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.loadout-slots-bar {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  gap: 10px;
+}
+
+.armory-count {
+  font-family: ui-monospace, monospace;
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+.armory-card.locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+  background: #10140f;
+}
+
+.armory-card.locked:hover {
+  border-color: var(--line);
+  background: #10140f;
+}
+
+.armory-card.newly-unlocked {
+  border-color: var(--ok);
+  box-shadow: inset 0 2px 0 var(--ok);
+}
+
+.lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.6rem;
+  font-weight: 900;
+  color: #e4ba88;
+  background: #231f16;
+  border: 1px solid #594b2d;
+  padding: 1px 4px;
+}
+
+.lock-badge .hud-svg {
+  width: 10px;
+  height: 10px;
+}
+
+.new-badge {
+  font-family: ui-monospace, monospace;
+  font-size: 0.58rem;
+  font-weight: 900;
+  color: #0e1e12;
+  background: var(--ok);
+  padding: 0 4px;
+}
+
+/* Unlock Strip inside Victory Overlay */
+.unlock-strip {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 10px 14px;
+  border: 1px solid #4f8c60;
+  background: #122417e8;
+}
+
+.unlock-strip-title {
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: var(--ok);
+}
+
+.unlock-strip-items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.unlock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--ok);
+  background: #0d1610;
+  color: #e9ffef;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.unlock-chip .weapon-svg {
+  width: 40px;
+  height: 15px;
+}
+
+.unlock-chip .throwable-svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* Gun-Rack Armory */
@@ -1403,8 +2150,12 @@ kbd {
 }
 
 @media (max-width: 960px) {
-  .deploy-strip {
+  .deploy-strip,
+  .loadout-slots-bar {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .armory-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1412,6 +2163,16 @@ kbd {
 }
 
 @media (max-width: 820px) {
+  .title-campaigns,
+  .stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ew-title-body {
+    padding: 0 16px 20px;
+  }
+  .dossier-thumb {
+    display: none;
+  }
   .mode-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

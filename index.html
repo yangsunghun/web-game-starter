@@ -25,7 +25,7 @@
           <span class="brand-sub">TACTICAL</span>
         </div>
         <div class="header-actions">
-          <button type="button" id="open-briefing" class="btn secondary" hidden>출격 설정</button>
+          <button type="button" id="open-briefing" class="btn secondary" hidden>스테이지</button>
           <button
             type="button"
             id="mute"
@@ -49,50 +49,141 @@
         </div>
       </header>
 
-      <section id="briefing" class="briefing" aria-label="출격 브리핑">
-        <div class="cover-hero">
-          <img id="cover-art-img" class="cover-hero-img" alt="Endless War 컨셉 아트" />
-          <div class="cover-hero-scrim" aria-hidden="true"></div>
-          <div class="cover-hero-content">
-            <div class="cover-eyebrow">WWII · MODERN · NEAR-FUTURE</div>
-            <h1 id="briefing-title" class="cover-title">ENDLESS WAR</h1>
-            <div class="cover-actions">
-              <button type="button" id="start-battle" class="btn deploy-btn">출격 START</button>
-              <span class="cover-hint"><kbd>WASD</kbd> <kbd>MOUSE</kbd> <kbd>G</kbd></span>
+      <section id="briefing" class="briefing" data-briefing-view="title" aria-label="작전 사령부">
+        <!-- VIEW 1: CLASSIC ENDLESS WAR TITLE SCREEN -->
+        <div id="view-title" class="briefing-view view-title">
+          <div class="ew-title-stage">
+            <img id="cover-art-img" class="cover-hero-img" alt="Endless War 컨셉 아트" />
+            <div class="ew-title-scrim" aria-hidden="true"></div>
+
+            <div class="ew-title-top">
+              <div class="ew-stamp" id="title-progress-stamp">CAMPAIGN 0/9 · ARSENAL 2/16</div>
+            </div>
+
+            <div class="ew-title-body">
+              <div class="ew-eyebrow">TACTICAL TOP-DOWN SHOOTER</div>
+              <h1 id="briefing-title" class="ew-logo">ENDLESS WAR</h1>
+              <div class="ew-logo-rule" aria-hidden="true"></div>
+
+              <nav class="ew-menu-stack" aria-label="메인 메뉴">
+                <button type="button" id="menu-campaign" class="ew-menu-btn primary">
+                  <span class="ew-menu-code">01</span>
+                  <span class="ew-menu-text">
+                    <strong>CAMPAIGN</strong>
+                    <small>작전 스테이지 선택</small>
+                  </span>
+                </button>
+                <button type="button" id="menu-deploy" class="ew-menu-btn">
+                  <span class="ew-menu-code">02</span>
+                  <span class="ew-menu-text">
+                    <strong>NEXT STAGE</strong>
+                    <small id="menu-deploy-sub">1-1 바로 출격 준비</small>
+                  </span>
+                </button>
+                <button type="button" id="menu-armory" class="ew-menu-btn">
+                  <span class="ew-menu-code">03</span>
+                  <span class="ew-menu-text">
+                    <strong>ARMORY</strong>
+                    <small id="menu-armory-sub">무기고 해금 2 / 16</small>
+                  </span>
+                </button>
+              </nav>
             </div>
           </div>
+
+          <div id="title-campaigns" class="title-campaigns" aria-label="캠페인 전장"></div>
         </div>
 
-        <div class="deploy-strip">
-          <div class="rack-box">
-            <div class="rack-label">MODE</div>
-            <div id="mode-grid" class="mode-grid" role="group" aria-label="작전 모드 선택"></div>
-          </div>
-
-          <div class="rack-box">
-            <div class="rack-label">ERA</div>
-            <div id="era-grid" class="era-grid" role="group" aria-label="전장 시대 선택"></div>
-          </div>
-
-          <div class="rack-box">
-            <div class="rack-label">TACTICAL <kbd>G</kbd></div>
+        <!-- VIEW 2: CAMPAIGN & STAGE DOSSIER -->
+        <div id="view-campaign" class="briefing-view view-campaign" hidden>
+          <div class="subview-bar">
+            <button type="button" id="campaign-back" class="btn secondary">← TITLE</button>
             <div
-              id="throwable-grid"
-              class="throw-grid"
-              role="group"
-              aria-label="투척 무기 선택"
+              id="campaign-tabs"
+              class="campaign-tabs"
+              role="tablist"
+              aria-label="캠페인 선택"
             ></div>
+            <div class="subview-actions">
+              <button type="button" id="campaign-armory-btn" class="btn secondary">ARMORY</button>
+              <button type="button" id="reset-progress" class="btn secondary danger-ghost">
+                진행 초기화
+              </button>
+            </div>
           </div>
+
+          <div id="campaign-banner" class="campaign-banner">
+            <img id="campaign-banner-img" class="campaign-banner-img" alt="" />
+            <div class="campaign-banner-scrim" aria-hidden="true"></div>
+            <div class="campaign-banner-body">
+              <div class="campaign-banner-meta">
+                <span id="campaign-banner-year" class="campaign-year">1944</span>
+                <span id="campaign-clear-label" class="campaign-clear-label">0 / 3 CLEARED</span>
+              </div>
+              <h2 id="campaign-banner-title">WWII FRONT</h2>
+              <p id="campaign-banner-sub">노르망디 · 참호 · 전초기지</p>
+              <div class="campaign-progress-track" aria-hidden="true">
+                <div id="campaign-clear-fill" class="campaign-progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="stage-grid" class="stage-grid" role="group" aria-label="스테이지 목록"></div>
         </div>
 
-        <div class="armory-rack">
-          <div class="armory-rail">
-            <div
-              id="briefing-loadout-preview"
-              class="loadout-preview"
-              aria-label="장착 무기 슬롯"
-            ></div>
-            <div class="rail-controls">
+        <!-- VIEW 3 & 4: PRE-MISSION LOADOUT / ARMORY -->
+        <div id="view-loadout" class="briefing-view view-loadout" hidden>
+          <div class="subview-bar loadout-top">
+            <button type="button" id="loadout-back" class="btn secondary">← STAGES</button>
+
+            <div id="loadout-dossier" class="loadout-dossier">
+              <img id="dossier-thumb" class="dossier-thumb" alt="" />
+              <div class="dossier-info">
+                <div class="dossier-tags">
+                  <span id="dossier-code" class="dossier-code">1-1</span>
+                  <span id="dossier-mode" class="tag mode">ASSAULT</span>
+                  <span id="dossier-era" class="tag era">WWII</span>
+                </div>
+                <strong id="dossier-title">노르망디 참호 돌파</strong>
+                <div id="dossier-rewards" class="dossier-rewards"></div>
+              </div>
+            </div>
+
+            <div id="armory-header" class="armory-header" hidden>
+              <strong>ARSENAL · 무기고</strong>
+              <span id="armory-header-sub">스테이지를 클리어해 무기를 해금하세요</span>
+            </div>
+
+            <div class="loadout-cta">
+              <button type="button" id="start-battle" class="btn deploy-btn">출격 DEPLOY</button>
+              <button type="button" id="armory-to-campaign" class="btn primary" hidden>
+                작전 선택 →
+              </button>
+            </div>
+          </div>
+
+          <div id="loadout-slots-bar" class="loadout-slots-bar">
+            <div class="rack-box slot-rack">
+              <div class="rack-label" id="loadout-slot-label">EQUIPPED SLOTS (1–4)</div>
+              <div
+                id="briefing-loadout-preview"
+                class="loadout-preview"
+                aria-label="장착 무기 슬롯"
+              ></div>
+            </div>
+            <div class="rack-box throw-rack">
+              <div class="rack-label">TACTICAL <kbd>G</kbd></div>
+              <div
+                id="throwable-grid"
+                class="throw-grid"
+                role="group"
+                aria-label="투척 무기 선택"
+              ></div>
+            </div>
+          </div>
+
+          <div class="armory-rack">
+            <div class="armory-rail">
               <div class="filter-bar" role="tablist" aria-label="시대 필터">
                 <button type="button" class="filter-tab active" data-armory-filter="all">
                   ALL
@@ -101,11 +192,11 @@
                 <button type="button" class="filter-tab" data-armory-filter="modern">현대</button>
                 <button type="button" class="filter-tab" data-armory-filter="future">SF</button>
               </div>
-              <div id="preset-bar" class="preset-bar" role="group" aria-label="프리셋"></div>
+              <div id="armory-count" class="armory-count">해금 2 / 16</div>
             </div>
-          </div>
 
-          <div id="armory-grid" class="armory-grid" role="group" aria-label="무기고"></div>
+            <div id="armory-grid" class="armory-grid" role="group" aria-label="무기고"></div>
+          </div>
         </div>
 
         <p id="briefing-storage-status" class="micro-status" role="status"></p>
@@ -147,10 +238,14 @@
             <div id="message" class="message" role="status">
               <strong id="message-title">LOADING</strong>
               <p id="message-detail"></p>
+              <div id="message-unlocks" class="unlock-strip" hidden></div>
               <div class="message-actions">
+                <button type="button" id="message-next" class="btn primary" hidden>
+                  다음 스테이지 →
+                </button>
                 <button type="button" id="message-action" class="btn primary" hidden></button>
                 <button type="button" id="message-briefing" class="btn secondary" hidden>
-                  출격 설정
+                  스테이지 목록
                 </button>
               </div>
             </div>

@@ -78,7 +78,7 @@ export const STEALTH_WW2_MAP: BattlefieldConfig = {
   stealthMode: true,
   width: 1800,
   height: 1040,
-  playerSpawn: { x: 145, y: 520, hp: 120, speed: 215 },
+  playerSpawn: { x: 145, y: 520, hp: 120, speed: 138 },
   allies: [],
   covers: [
     // Zig-zag trench pillbox walls
@@ -170,7 +170,7 @@ export const STEALTH_MODERN_MAP: BattlefieldConfig = {
   stealthMode: true,
   width: 1800,
   height: 1040,
-  playerSpawn: { x: 145, y: 520, hp: 125, speed: 220 },
+  playerSpawn: { x: 145, y: 520, hp: 125, speed: 142 },
   allies: [],
   covers: [
     // Enterable Building 1: North Office Wing (doorways left, bottom, right)
@@ -255,7 +255,7 @@ export const STEALTH_FUTURE_MAP: BattlefieldConfig = {
   stealthMode: true,
   width: 1800,
   height: 1040,
-  playerSpawn: { x: 145, y: 520, hp: 130, speed: 225 },
+  playerSpawn: { x: 145, y: 520, hp: 130, speed: 146 },
   allies: [],
   enemyTurrets: [
     { x: 680, y: 250, baseAngle: Math.PI, sweepRad: 0.75, range: 350 },
@@ -326,7 +326,7 @@ export const ASSAULT_WW2_MAP: BattlefieldConfig = {
   mode: 'assault',
   width: 1800,
   height: 960,
-  playerSpawn: { x: 180, y: 480, hp: 140, speed: 205 },
+  playerSpawn: { x: 180, y: 480, hp: 140, speed: 138 },
   allies: [
     { role: 'rifleman', x: 150, y: 390 },
     { role: 'rifleman', x: 150, y: 570 },
@@ -392,7 +392,7 @@ export const ASSAULT_MODERN_MAP: BattlefieldConfig = {
   mode: 'assault',
   width: 1800,
   height: 960,
-  playerSpawn: { x: 180, y: 480, hp: 145, speed: 210 },
+  playerSpawn: { x: 180, y: 480, hp: 145, speed: 142 },
   allies: [
     { role: 'assault', x: 150, y: 390 },
     { role: 'rifleman', x: 150, y: 570 },
@@ -450,7 +450,7 @@ export const ASSAULT_FUTURE_MAP: BattlefieldConfig = {
   mode: 'assault',
   width: 1800,
   height: 960,
-  playerSpawn: { x: 180, y: 480, hp: 150, speed: 215 },
+  playerSpawn: { x: 180, y: 480, hp: 150, speed: 146 },
   allies: [
     { role: 'assault', x: 150, y: 390 },
     { role: 'assault', x: 150, y: 570 },
@@ -510,7 +510,7 @@ export const DEFENSE_MAP: BattlefieldConfig = {
     { x: 405, y: 480 },
     { x: 355, y: 710 },
   ],
-  playerSpawn: { x: 285, y: 480, hp: 150, speed: 205 },
+  playerSpawn: { x: 285, y: 480, hp: 150, speed: 138 },
   allies: [
     { role: 'rifleman', x: 270, y: 340 },
     { role: 'rifleman', x: 270, y: 620 },
@@ -592,7 +592,7 @@ export const DOMINATION_MAP: BattlefieldConfig = {
   mode: 'domination',
   width: 1800,
   height: 1040,
-  playerSpawn: { x: 180, y: 520, hp: 150, speed: 210 },
+  playerSpawn: { x: 180, y: 520, hp: 150, speed: 142 },
   allies: [
     { role: 'rifleman', x: 170, y: 390 },
     { role: 'rifleman', x: 170, y: 650 },
