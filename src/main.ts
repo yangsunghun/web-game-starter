@@ -28,7 +28,7 @@ import { DirectionInput } from './core/direction-input';
 import { MAX_LOADOUT_SLOTS, toggleLoadoutWeapon, validateLoadout } from './core/loadout/loadout';
 import type { UpgradeId } from './core/modes/defense-economy';
 import { GAME_MODES } from './core/modes/mode-engine';
-import { COVER_ART_URL, ERA_ART_URLS } from './data/art-assets';
+import { COVER_ART_URL, ERA_ART_URLS, WEAPON_ART_URLS } from './data/art-assets';
 import { ERA_THEMES } from './data/eras';
 import {
   getThrowableById,
@@ -45,7 +45,6 @@ import {
   getModeIconSvg,
   getOrderIconSvg,
   getThrowableIconSvg,
-  getWeaponIconSvg,
   getWeaponStatBars,
   type HudIconKind,
 } from './ui/weapon-icons';
@@ -135,6 +134,7 @@ const ui = {
   throwableIcon: getElement('throwable-icon'),
   throwableLabel: getElement('throwable-label'),
   grenadeCount: getElement('grenade-count'),
+  orderGroup: getElement('order-group'),
   defenseShop: getElement('defense-shop'),
   gold: getElement('gold'),
   hqHp: getElement('hq-hp'),
@@ -281,6 +281,10 @@ function setBriefingView(view: BriefingView) {
   renderBriefing();
 }
 
+function getWeaponArtImg(id: WeaponId): string {
+  return `<img class="weapon-art" src="${WEAPON_ART_URLS[id]}" alt="" />`;
+}
+
 function renderRewardChips(
   container: HTMLElement,
   rewardWeapons: readonly WeaponId[],
@@ -291,7 +295,7 @@ function renderRewardChips(
     const w = getWeaponById(wid);
     const chip = document.createElement('span');
     chip.className = 'reward-chip';
-    chip.innerHTML = `${getWeaponIconSvg(wid)}<span>${w.shortName}</span>`;
+    chip.innerHTML = `${getWeaponArtImg(wid)}<span>${w.shortName}</span>`;
     container.appendChild(chip);
   }
   for (const tid of rewardThrowables) {
@@ -526,7 +530,7 @@ function renderBriefing() {
       const weapon = getWeaponById(id);
       const chip = document.createElement('div');
       chip.className = 'preview-slot';
-      chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponIconSvg(id)}<strong>${weapon.shortName}</strong>`;
+      chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponArtImg(id)}<strong>${weapon.shortName}</strong>`;
       ui.loadoutPreview.appendChild(chip);
     });
   } else {
@@ -535,7 +539,7 @@ function renderBriefing() {
       const weapon = getWeaponById(id);
       const chip = document.createElement('div');
       chip.className = 'preview-slot';
-      chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponIconSvg(id)}<strong>${weapon.shortName}</strong>`;
+      chip.innerHTML = `<span class="num">${idx + 1}</span>${getWeaponArtImg(id)}<strong>${weapon.shortName}</strong>`;
       ui.loadoutPreview.appendChild(chip);
     });
   }
@@ -610,7 +614,7 @@ function renderBriefing() {
         <span class="era-tag${isFuture ? ' future' : ''}">${ERA_BADGES[weapon.era]} · ${weapon.category}</span>
         ${rightBadge}
       </div>
-      <div class="armory-icon">${getWeaponIconSvg(weapon.id)}</div>
+      <div class="armory-icon">${getWeaponArtImg(weapon.id)}</div>
       <strong>${weapon.name}</strong>
       <div class="stat-bars" aria-hidden="true">
         <div class="stat-bar-row"><span>P</span><div class="stat-bar-track"><div class="stat-bar-fill power" style="width:${bars.power}%"></div></div></div>
@@ -644,6 +648,7 @@ function renderHud(hud: BattleHudState) {
   ui.eraBadge.classList.toggle('future', hud.era === 'future');
   ui.modeLabel.textContent = modeMeta.name;
 
+  ui.orderGroup.hidden = hud.mode === 'stealth';
   if (hud.mode === 'stealth') {
     ui.defenseShop.hidden = true;
     ui.dominationBar.hidden = true;
@@ -706,7 +711,7 @@ function renderHud(hud: BattleHudState) {
   ui.weaponName.textContent = active.name;
   if (ui.weaponIcon.dataset.weaponId !== active.id) {
     ui.weaponIcon.dataset.weaponId = active.id;
-    ui.weaponIcon.innerHTML = getWeaponIconSvg(active.id);
+    ui.weaponIcon.innerHTML = getWeaponArtImg(active.id);
   }
   if (active.useHeat) {
     const pct = Math.round(active.heatRatio * 100);
@@ -735,7 +740,7 @@ function renderHud(hud: BattleHudState) {
     const iconEl = button.querySelector<HTMLElement>('.slot-icon');
     if (iconEl && iconEl.dataset.weaponId !== slot.id) {
       iconEl.dataset.weaponId = slot.id;
-      iconEl.innerHTML = getWeaponIconSvg(slot.id);
+      iconEl.innerHTML = getWeaponArtImg(slot.id);
     }
     const fill = button.querySelector<HTMLElement>('.slot-meter-fill');
     if (fill) {
@@ -793,7 +798,7 @@ function renderUnlockBanner(weapons: readonly WeaponId[], throwables: readonly T
   const chips: string[] = [];
   for (const wid of weapons) {
     const w = getWeaponById(wid);
-    chips.push(`<span class="unlock-chip">${getWeaponIconSvg(wid)}${w.name}</span>`);
+    chips.push(`<span class="unlock-chip">${getWeaponArtImg(wid)}${w.name}</span>`);
   }
   for (const tid of throwables) {
     const t = getThrowableById(tid);
@@ -820,6 +825,8 @@ function setState(next: PlayState, detail = '') {
   ui.briefing.hidden = !isBriefing;
   ui.workspace.hidden = isBriefing;
   ui.openBriefing.hidden = isBriefing;
+  ui.pause.hidden = isBriefing;
+  ui.restart.hidden = isBriefing;
 
   input.setEnabled(playing);
   ui.pause.disabled = !playing && !paused;

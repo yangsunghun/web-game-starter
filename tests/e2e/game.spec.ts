@@ -72,6 +72,17 @@ test('신규 플레이어는 1-1 단독 암살(Welrod+Kar98k)로 출격·사격�
   await expect(page.locator('#armory-grid [data-armory-weapon]')).toHaveCount(16);
   await expect(page.locator('#armory-grid [data-armory-weapon]:not([disabled])')).toHaveCount(2);
   await expect(page.locator('#armory-grid [data-armory-weapon][disabled]')).toHaveCount(14);
+  await expect(page.locator('#armory-grid img.weapon-art')).toHaveCount(16);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const imgs = Array.from(
+          document.querySelectorAll<HTMLImageElement>('#armory-grid img.weapon-art'),
+        );
+        return imgs.length === 16 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+      }),
+    )
+    .toBe(true);
 
   const loadoutFits = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -90,6 +101,15 @@ test('신규 플레이어는 1-1 단독 암살(Welrod+Kar98k)로 출격·사격�
   await expect(page.locator('#allies-alive')).toHaveText('1');
   await expect(page.locator('.weapon-bar [data-weapon-slot]:visible')).toHaveCount(2);
   await expect(page.locator('#weapon-name')).toHaveText('Welrod Mk.II');
+  await expect(page.locator('#weapon-icon img.weapon-art')).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const img = document.querySelector<HTMLImageElement>('#weapon-icon img.weapon-art');
+        return Boolean(img && img.complete && img.naturalWidth > 0);
+      }),
+    )
+    .toBe(true);
 
   const battleFits = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -177,6 +197,15 @@ test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 
   await expect(page.locator('#stealth-status')).toHaveText('GHOST');
   await expect(page.locator('#allies-alive')).toHaveText('1');
   await expect(page.locator('#weapon-name')).toHaveText('Welrod Mk.II');
+  await expect(page.locator('#weapon-icon img.weapon-art')).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const img = document.querySelector<HTMLImageElement>('#weapon-icon img.weapon-art');
+        return Boolean(img && img.complete && img.naturalWidth > 0);
+      }),
+    )
+    .toBe(true);
   await expect(page.locator('#melee-btn')).toBeVisible();
 
   // Return to stages & open Future 3-3 Domination

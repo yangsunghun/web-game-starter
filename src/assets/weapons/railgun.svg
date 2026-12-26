@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" width="360" height="150">
+  <defs>
+    <radialGradient id="bg" cx="55%" cy="48%" r="60%">
+      <stop offset="0%" stop-color="#182b38" />
+      <stop offset="100%" stop-color="#0e161d" />
+    </radialGradient>
+    <radialGradient id="railGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#62f2ff" stop-opacity="0.52" />
+      <stop offset="100%" stop-color="#62f2ff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#697d8c" />
+      <stop offset="30%" stop-color="#3f4d59" />
+      <stop offset="76%" stop-color="#222b33" />
+      <stop offset="100%" stop-color="#141a1f" />
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c4954" />
+      <stop offset="50%" stop-color="#232c33" />
+      <stop offset="100%" stop-color="#13181d" />
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#18aad1" />
+      <stop offset="50%" stop-color="#b8fcff" />
+      <stop offset="100%" stop-color="#45e3ff" />
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d49c66" />
+      <stop offset="50%" stop-color="#9c6633" />
+      <stop offset="100%" stop-color="#543419" />
+    </linearGradient>
+  </defs>
+  <rect width="360" height="150" fill="url(#bg)" />
+  <ellipse cx="268" cy="65" rx="88" ry="18" fill="url(#railGlow)" />
+  <ellipse cx="180" cy="116" rx="152" ry="6.5" fill="#060b0f" opacity="0.55" />
+  <g stroke="#080d12" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Folded bipod -->
+    <path d="M234 79l12 31h-5l-12-31z" fill="url(#dark)" />
+    <path d="M242 79l20 31h-6l-18-31z" fill="url(#steel)" />
+    <rect x="241" y="108" width="9" height="4" rx="1" fill="#13181d" />
+    <rect x="256" y="108" width="10" height="4" rx="1" fill="#13181d" />
+    <!-- Skeletonized precision stock -->
+    <path d="M18 57h76v18l-16 15H22c-3 0-4-1.5-4-4V61c0-2.5 1.5-4 0-4z" fill="url(#steel)" />
+    <rect x="14" y="57" width="8" height="33" rx="1.5" fill="#151c22" />
+    <path d="M30 67h44l-8 14H30z" fill="#11171c" opacity="0.92" />
+    <!-- Adjustable cheek rest -->
+    <path d="M36 53h34c2 0 3 1.5 3 4H33c0-2.5 1-4 3-4z" fill="url(#dark)" />
+    <!-- Ergonomic grip -->
+    <path d="M92 80l14-1-8 31-14-2 8-28z" fill="url(#dark)" />
+    <path d="M106 80h18v10h-18z" fill="none" stroke="#182027" stroke-width="2" />
+    <!-- Heavy armored breech housing -->
+    <path d="M88 51h96v29H88z" fill="url(#steel)" />
+    <path d="M184 53h16v25l-16 4V53z" fill="url(#dark)" />
+    <!-- Gauss capacitor banks on breech -->
+    <rect x="104" y="59" width="20" height="14" rx="1.5" fill="#091f2a" />
+    <rect x="106" y="62" width="16" height="8" rx="1" fill="url(#beam)" stroke="none" />
+    <rect x="130" y="59" width="20" height="14" rx="1.5" fill="#091f2a" />
+    <rect x="132" y="62" width="16" height="8" rx="1" fill="url(#beam)" stroke="none" />
+    <rect x="156" y="59" width="20" height="14" rx="1.5" fill="#091f2a" />
+    <rect x="158" y="62" width="16" height="8" rx="1" fill="url(#beam)" stroke="none" />
+    <!-- Twin parallel magnetic acceleration rails -->
+    <rect x="200" y="56" width="144" height="6" rx="1" fill="url(#steel)" />
+    <rect x="200" y="69" width="144" height="6" rx="1" fill="url(#steel)" />
+    <!-- Glowing inner acceleration channel -->
+    <rect x="200" y="62.2" width="140" height="6.6" fill="url(#beam)" stroke="none" opacity="0.92" />
+    <line x1="200" y1="65.5" x2="342" y2="65.5" stroke="#ffffff" stroke-width="1.3" opacity="0.9" />
+    <!-- Segmented copper/steel induction clamps -->
+    <rect x="210" y="53" width="8" height="25" rx="1" fill="url(#copper)" />
+    <rect x="234" y="53" width="8" height="25" rx="1" fill="url(#copper)" />
+    <rect x="258" y="53" width="8" height="25" rx="1" fill="url(#copper)" />
+    <rect x="282" y="53" width="8" height="25" rx="1" fill="url(#copper)" />
+    <rect x="306" y="53" width="8" height="25" rx="1" fill="url(#copper)" />
+    <rect x="330" y="54" width="10" height="23" rx="1" fill="url(#dark)" />
+    <!-- High-mag smart sniper scope -->
+    <rect x="122" y="46" width="6" height="6" fill="url(#dark)" />
+    <rect x="164" y="46" width="6" height="6" fill="url(#dark)" />
+    <path d="M106 39h66l12-4h16v13h-16l-12-4h-66l-10 3v-11l10 3z" fill="url(#dark)" />
+    <rect x="196" y="36" width="4" height="11" fill="#62f2ff" stroke="none" opacity="0.7" />
+    <rect x="139" y="36" width="10" height="4" fill="url(#steel)" />
+    <!-- Highlights -->
+    <line x1="92" y1="53" x2="182" y2="53" stroke="#bfd9ea" stroke-width="1" opacity="0.55" />
+    <line x1="202" y1="57.2" x2="342" y2="57.2" stroke="#c8e3f5" stroke-width="0.9" opacity="0.6" />
+    <line x1="112" y1="39.5" x2="170" y2="39.5" stroke="#9db8c9" stroke-width="0.8" opacity="0.45" />
+  </g>
+</svg>

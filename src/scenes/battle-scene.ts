@@ -338,6 +338,7 @@ type ShellCasing = {
 
 const MINIMAP_WIDTH = 168;
 const MINIMAP_MARGIN = 12;
+const MINIMAP_TOP = 54;
 
 export class BattleScene extends Phaser.Scene {
   private startConfig: BattleStartConfig;
@@ -3228,7 +3229,7 @@ export class BattleScene extends Phaser.Scene {
     const mw = Math.round(this.mapConfig.width * scale);
     const mh = Math.round(this.mapConfig.height * scale);
     const mx = this.scale.width - mw - MINIMAP_MARGIN;
-    const my = MINIMAP_MARGIN;
+    const my = MINIMAP_TOP;
     const sx = scale;
     const sy = scale;
 
