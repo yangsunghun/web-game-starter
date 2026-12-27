@@ -3,9 +3,67 @@ import type { DominationState } from '../../core/modes/mode-engine';
 import type { BattlefieldConfig } from '../../domain/maps';
 import type { CoverRecord, EnemyTurretActor, TurretActor, UnitActor } from '../types';
 
+export type MinimapCorner = 'tr' | 'br' | 'bl' | 'hidden';
+
 const MINIMAP_WIDTH = 168;
 const MINIMAP_MARGIN = 12;
 const MINIMAP_TOP = 54;
+const AVOID_PAD = 46;
+const RETURN_PAD = 60;
+
+export type MinimapPlacementInput = {
+  viewportWidth: number;
+  viewportHeight: number;
+  mw: number;
+  mh: number;
+  playerScreenX: number;
+  playerScreenY: number;
+  currentCorner: MinimapCorner;
+};
+
+function overlapsRect(
+  px: number,
+  py: number,
+  rx: number,
+  ry: number,
+  rw: number,
+  rh: number,
+  pad: number,
+): boolean {
+  return px >= rx - pad && px <= rx + rw + pad && py >= ry - pad && py <= ry + rh + pad;
+}
+
+export function resolveMinimapPlacement(input: MinimapPlacementInput): {
+  corner: MinimapCorner;
+  x: number;
+  y: number;
+} {
+  const { viewportWidth, viewportHeight, mw, mh, playerScreenX: px, playerScreenY: py } = input;
+  const tr = { corner: 'tr' as const, x: viewportWidth - mw - MINIMAP_MARGIN, y: MINIMAP_TOP };
+  const br = {
+    corner: 'br' as const,
+    x: viewportWidth - mw - MINIMAP_MARGIN,
+    y: Math.max(MINIMAP_TOP, viewportHeight - mh - 96),
+  };
+  const bl = {
+    corner: 'bl' as const,
+    x: MINIMAP_MARGIN,
+    y: Math.max(MINIMAP_TOP, viewportHeight - mh - 116),
+  };
+
+  // Use wider hysteresis margin before returning to top-right to prevent flicker.
+  const trPad = input.currentCorner === 'tr' ? AVOID_PAD : RETURN_PAD;
+  if (!overlapsRect(px, py, tr.x, tr.y, mw, mh, trPad)) {
+    return tr;
+  }
+  if (!overlapsRect(px, py, br.x, br.y, mw, mh, AVOID_PAD)) {
+    return br;
+  }
+  if (!overlapsRect(px, py, bl.x, bl.y, mw, mh, AVOID_PAD)) {
+    return bl;
+  }
+  return { corner: 'hidden', x: tr.x, y: tr.y };
+}
 
 export type MinimapRenderInput = {
   mapConfig: BattlefieldConfig;
@@ -16,21 +74,45 @@ export type MinimapRenderInput = {
   turrets: readonly TurretActor[];
   enemyTurrets: readonly EnemyTurretActor[];
   units: readonly UnitActor[];
+  playerUnit: UnitActor | undefined;
   viewportWidth: number;
+  viewportHeight: number;
+  cameraScrollX: number;
+  cameraScrollY: number;
+  currentCorner: MinimapCorner;
   worldView: { x: number; y: number; width: number; height: number };
 };
 
-export function renderMinimap(g: Phaser.GameObjects.Graphics, input: MinimapRenderInput): void {
+export function renderMinimap(
+  g: Phaser.GameObjects.Graphics,
+  input: MinimapRenderInput,
+): MinimapCorner {
   g.clear();
   const { mapConfig } = input;
-  if (mapConfig.fixedCamera) return;
+  if (mapConfig.fixedCamera) return 'hidden';
 
   const maxH = 112;
   const scale = Math.min(MINIMAP_WIDTH / mapConfig.width, maxH / mapConfig.height);
   const mw = Math.round(mapConfig.width * scale);
   const mh = Math.round(mapConfig.height * scale);
-  const mx = input.viewportWidth - mw - MINIMAP_MARGIN;
-  const my = MINIMAP_TOP;
+
+  const playerScreenX = input.playerUnit ? input.playerUnit.zone.x - input.cameraScrollX : -9999;
+  const playerScreenY = input.playerUnit ? input.playerUnit.zone.y - input.cameraScrollY : -9999;
+
+  const placement = resolveMinimapPlacement({
+    viewportWidth: input.viewportWidth,
+    viewportHeight: input.viewportHeight,
+    mw,
+    mh,
+    playerScreenX,
+    playerScreenY,
+    currentCorner: input.currentCorner,
+  });
+
+  if (placement.corner === 'hidden') return 'hidden';
+
+  const mx = placement.x;
+  const my = placement.y;
   const sx = scale;
   const sy = scale;
 
@@ -143,4 +225,6 @@ export function renderMinimap(g: Phaser.GameObjects.Graphics, input: MinimapRend
     Math.min(mw, view.width * sx),
     Math.min(mh, view.height * sy),
   );
+
+  return placement.corner;
 }

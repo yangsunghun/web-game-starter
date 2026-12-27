@@ -76,6 +76,8 @@ export type BattleWorldState = {
   countdownRemainingMs: number;
   lastCountdownInt: number;
   goBannerTimerMs: number;
+  spawnFocusTimerMs: number;
+  minimapCorner: 'tr' | 'br' | 'bl' | 'hidden';
   squadOrder: SquadOrder;
   grenadesLeft: number;
   grenadeCooldownMs: number;
@@ -212,6 +214,8 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     countdownRemainingMs: 1350,
     lastCountdownInt: 3,
     goBannerTimerMs: 0,
+    spawnFocusTimerMs: 1800,
+    minimapCorner: 'tr',
     squadOrder: 'follow',
     grenadesLeft: throwableSpec.startCount,
     grenadeCooldownMs: 0,

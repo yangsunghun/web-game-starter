@@ -240,25 +240,71 @@ export type CountdownOverlayInput = {
   gfx: Phaser.GameObjects.Graphics;
   countdownText: Phaser.GameObjects.Text;
   countdownSubText: Phaser.GameObjects.Text;
+  spawnFocusLabel?: Phaser.GameObjects.Text;
   width: number;
   height: number;
   era: EraId;
   countdownRemainingMs: number;
   goBannerTimerMs: number;
+  spawnFocusTimerMs: number;
+  timeNowMs: number;
+  playerScreenX?: number;
+  playerScreenY?: number;
+  playerRadius?: number;
   waveBanner: string;
 };
+
+function drawPlayerFocusReticle(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  accent: number,
+  timeNowMs: number,
+  alpha: number,
+): void {
+  const pulse = (timeNowMs % 900) / 900;
+  const pingR = radius + 44 - pulse * 26;
+  const bob = Math.sin(timeNowMs * 0.01) * 4;
+
+  // Soft highlight halo
+  g.fillStyle(accent, 0.14 * alpha);
+  g.fillCircle(x, y, radius + 18);
+
+  // Contracting tactical radar ping ring
+  g.lineStyle(2.5, accent, (0.35 + pulse * 0.6) * alpha);
+  g.strokeCircle(x, y, pingR);
+
+  // Corner target brackets framing the player
+  const b = radius + 16;
+  const arm = 9;
+  g.lineStyle(2.8, accent, 0.95 * alpha);
+  g.lineBetween(x - b, y - b, x - b + arm, y - b);
+  g.lineBetween(x - b, y - b, x - b, y - b + arm);
+  g.lineBetween(x + b, y - b, x + b - arm, y - b);
+  g.lineBetween(x + b, y - b, x + b, y - b + arm);
+  g.lineBetween(x - b, y + b, x - b + arm, y + b);
+  g.lineBetween(x - b, y + b, x - b, y + b - arm);
+  g.lineBetween(x + b, y + b, x + b - arm, y + b);
+  g.lineBetween(x + b, y + b, x + b, y + b - arm);
+
+  // Bobbing downward arrow chevron above player
+  const tipY = y - radius - 14 + bob;
+  g.fillStyle(accent, 0.98 * alpha);
+  g.fillTriangle(x, tipY, x - 7, tipY - 10, x + 7, tipY - 10);
+}
 
 export function renderCountdownOverlay(input: CountdownOverlayInput): void {
   const g = input.gfx;
   g.clear();
   const cx = input.width / 2;
   const cy = input.height / 2 - 12;
+  const accent = input.era === 'future' ? 0x62f2ff : 0xf0c96e;
 
   if (input.countdownRemainingMs > 0) {
     const step = Math.max(1, Math.ceil(input.countdownRemainingMs / 450));
     const frac = (input.countdownRemainingMs % 450) / 450;
     const pulse = step === 3 && input.countdownRemainingMs >= 1350 ? 1 : frac;
-    const accent = input.era === 'future' ? 0x62f2ff : 0xf0c96e;
 
     g.fillStyle(0x090c08, 0.34);
     g.fillRect(0, 0, input.width, input.height);
@@ -278,10 +324,7 @@ export function renderCountdownOverlay(input: CountdownOverlayInput): void {
     input.countdownSubText.setVisible(true);
     input.countdownSubText.setText(input.waveBanner);
     input.countdownSubText.setAlpha(0.96);
-    return;
-  }
-
-  if (input.goBannerTimerMs > 0) {
+  } else if (input.goBannerTimerMs > 0) {
     const alpha = Math.min(1, input.goBannerTimerMs / 360);
     const expand = 1 - input.goBannerTimerMs / 520;
     g.lineStyle(5 * alpha, 0x72df96, alpha * 0.85);
@@ -294,9 +337,39 @@ export function renderCountdownOverlay(input: CountdownOverlayInput): void {
     input.countdownText.setColor('#72df96');
 
     input.countdownSubText.setVisible(false);
-    return;
+  } else {
+    input.countdownText.setVisible(false);
+    input.countdownSubText.setVisible(false);
   }
 
-  input.countdownText.setVisible(false);
-  input.countdownSubText.setVisible(false);
+  // Highlight player position during countdown and opening seconds of play
+  const showFocus =
+    (input.countdownRemainingMs > 0 || input.spawnFocusTimerMs > 0) &&
+    input.playerScreenX !== undefined &&
+    input.playerScreenY !== undefined;
+
+  if (showFocus) {
+    const focusAlpha =
+      input.countdownRemainingMs > 0 ? 1 : Math.min(1, input.spawnFocusTimerMs / 600);
+    const pr = input.playerRadius ?? 15;
+    drawPlayerFocusReticle(
+      g,
+      input.playerScreenX!,
+      input.playerScreenY!,
+      pr,
+      accent,
+      input.timeNowMs,
+      focusAlpha,
+    );
+    if (input.spawnFocusLabel) {
+      input.spawnFocusLabel.setVisible(true);
+      input.spawnFocusLabel.setPosition(
+        input.playerScreenX!,
+        Math.max(22, input.playerScreenY! - pr - 36),
+      );
+      input.spawnFocusLabel.setAlpha(focusAlpha);
+    }
+  } else if (input.spawnFocusLabel) {
+    input.spawnFocusLabel.setVisible(false);
+  }
 }

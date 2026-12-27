@@ -67,6 +67,7 @@ export class BattleScene extends Phaser.Scene {
   private countdownGfx!: Phaser.GameObjects.Graphics;
   private countdownText!: Phaser.GameObjects.Text;
   private countdownSubText!: Phaser.GameObjects.Text;
+  private spawnFocusLabel!: Phaser.GameObjects.Text;
 
   private keydownHandler?: (event: KeyboardEvent) => void;
   private readonly tempWorldPoint = new Phaser.Math.Vector2();
@@ -354,6 +355,18 @@ export class BattleScene extends Phaser.Scene {
       .setOrigin(0.5, 0.5)
       .setScrollFactor(0)
       .setDepth(21);
+    this.spawnFocusLabel = this.add
+      .text(0, 0, 'YOU', {
+        fontFamily: 'Pretendard, sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: this.startConfig.era === 'future' ? '#62f2ff' : '#fff0b8',
+        backgroundColor: '#0b0f0ae6',
+        padding: { x: 6, y: 2 },
+      })
+      .setOrigin(0.5, 0.5)
+      .setScrollFactor(0)
+      .setDepth(22);
   }
 
   private bindInputListeners(): void {
@@ -548,8 +561,9 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    if (w.goBannerTimerMs > 0) {
+    if (w.goBannerTimerMs > 0 || w.spawnFocusTimerMs > 0) {
       w.goBannerTimerMs = Math.max(0, w.goBannerTimerMs - dtMs);
+      w.spawnFocusTimerMs = Math.max(0, w.spawnFocusTimerMs - dtMs);
       this.renderCountdownOverlay();
     }
 
@@ -754,22 +768,29 @@ export class BattleScene extends Phaser.Scene {
 
   private renderCountdownOverlay(): void {
     const w = this.world;
+    const player = w.playerUnit;
     drawCountdownOverlay({
       gfx: this.countdownGfx,
       countdownText: this.countdownText,
       countdownSubText: this.countdownSubText,
+      spawnFocusLabel: this.spawnFocusLabel,
       width: this.scale.width,
       height: this.scale.height,
       era: this.startConfig.era,
       countdownRemainingMs: w.countdownRemainingMs,
       goBannerTimerMs: w.goBannerTimerMs,
+      spawnFocusTimerMs: w.spawnFocusTimerMs,
+      timeNowMs: this.time.now,
+      playerScreenX: player ? player.zone.x - this.cameras.main.scrollX : undefined,
+      playerScreenY: player ? player.zone.y - this.cameras.main.scrollY : undefined,
+      playerRadius: player?.radius,
       waveBanner: w.waveBanner,
     });
   }
 
   private renderMinimap(): void {
     const w = this.world;
-    drawMinimap(this.minimapGfx, {
+    w.minimapCorner = drawMinimap(this.minimapGfx, {
       mapConfig: w.mapConfig,
       coverRecords: w.coverRecords,
       captureActive: w.captureActive,
@@ -778,7 +799,12 @@ export class BattleScene extends Phaser.Scene {
       turrets: w.turrets,
       enemyTurrets: w.enemyTurrets,
       units: w.units,
+      playerUnit: w.playerUnit,
       viewportWidth: this.scale.width,
+      viewportHeight: this.scale.height,
+      cameraScrollX: this.cameras.main.scrollX,
+      cameraScrollY: this.cameras.main.scrollY,
+      currentCorner: w.minimapCorner,
       worldView: this.cameras.main.worldView,
     });
   }
