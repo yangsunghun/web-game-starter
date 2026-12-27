@@ -131,6 +131,15 @@ export type UnitActor = {
   hvt: boolean;
   awareness: AwarenessState;
   alive: boolean;
+  shieldHp: number;
+  maxShieldHp: number;
+  shieldRegenDelayMs: number;
+  dashCooldownMs: number;
+  dashRemainingMs: number;
+  telegraphMs: number;
+  telegraphTargetX: number;
+  telegraphTargetY: number;
+  cloaked: boolean;
 };
 
 export type EnemyTurretActor = {
@@ -165,6 +174,7 @@ export type MeleeSlash = {
   angle: number;
   lifeMs: number;
   maxLifeMs: number;
+  color?: number;
 };
 
 export type TurretActor = {

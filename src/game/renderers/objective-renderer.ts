@@ -167,6 +167,14 @@ export function renderObjectives(
         unit.zone.y - unit.radius - 16,
       );
     }
+
+    if (unit.telegraphMs > 0) {
+      const pulse = 0.55 + 0.45 * Math.sin(input.timeNowMs * 0.04);
+      g.lineStyle(2.2, 0xff2e2e, pulse);
+      g.lineBetween(unit.zone.x, unit.zone.y, unit.telegraphTargetX, unit.telegraphTargetY);
+      g.fillStyle(0xff5a4a, pulse);
+      g.fillCircle(unit.telegraphTargetX, unit.telegraphTargetY, 4.5);
+    }
   }
 
   if (input.meleeTarget && input.meleeCooldownMs <= 0) {

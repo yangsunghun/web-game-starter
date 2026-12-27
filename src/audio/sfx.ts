@@ -223,6 +223,23 @@ export class SoundEngine {
     this.playTone('triangle', 360, 120, 0.07, 0.07);
   }
 
+  playWarCry(): void {
+    if (this.muted) return;
+    this.playTone('sawtooth', 320, 520, 0.16, 0.085);
+    this.playNoiseBurst(0.14, 0.07, 'bandpass', 980, 460);
+  }
+
+  playLaserLock(): void {
+    if (this.muted) return;
+    this.playTone('sine', 1320, 1760, 0.11, 0.06);
+  }
+
+  playShieldRicochet(): void {
+    if (this.muted) return;
+    this.playTone('triangle', 1480, 620, 0.08, 0.075);
+    this.playNoiseBurst(0.05, 0.06, 'highpass', 2600, 1200);
+  }
+
   playAlert(): void {
     if (this.muted) return;
     this.playTone('sawtooth', 520, 820, 0.14, 0.09);

@@ -180,3 +180,75 @@ export function steerHomingAngle(
   const clamped = Math.max(-maxTurnRad, Math.min(maxTurnRad, diff));
   return currentAngle + clamped;
 }
+
+/**
+ * Returns true if an incoming hit from (attackerX, attackerY) strikes within the target's
+ * frontal ballistic shield arc centered on targetFacing.
+ */
+export function isBlockedByFrontalShield(
+  attackerX: number,
+  attackerY: number,
+  targetX: number,
+  targetY: number,
+  targetFacing: number,
+  shieldArcRad: number,
+  bypassShield = false,
+): boolean {
+  if (bypassShield || shieldArcRad <= 0) return false;
+  const incomingAngle = Math.atan2(attackerY - targetY, attackerX - targetX);
+  let diff = incomingAngle - targetFacing;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return Math.abs(diff) <= shieldArcRad / 2;
+}
+
+/**
+ * Advances personal energy shield regeneration after its hit delay expires.
+ */
+export function stepPersonalShield(
+  shieldHp: number,
+  maxShield: number,
+  regenDelayMs: number,
+  regenPerSec: number,
+  dtMs: number,
+): { shieldHp: number; regenDelayMs: number } {
+  if (maxShield <= 0 || dtMs <= 0) {
+    return { shieldHp: Math.max(0, shieldHp), regenDelayMs: Math.max(0, regenDelayMs) };
+  }
+  if (regenDelayMs > 0) {
+    return { shieldHp: Math.max(0, shieldHp), regenDelayMs: Math.max(0, regenDelayMs - dtMs) };
+  }
+  if (shieldHp >= maxShield) {
+    return { shieldHp: maxShield, regenDelayMs: 0 };
+  }
+  return {
+    shieldHp: Math.min(maxShield, shieldHp + (regenPerSec * dtMs) / 1000),
+    regenDelayMs: 0,
+  };
+}
+
+/**
+ * Applies damage against a personal energy shield. EMP hits strip the entire shield
+ * immediately and pass full damage through to hull HP.
+ */
+export function applyPersonalShieldDamage(
+  shieldHp: number,
+  damage: number,
+  isEmp: boolean,
+): { nextShieldHp: number; overflowDamage: number; shieldAbsorbed: number } {
+  const safeShield = Math.max(0, shieldHp);
+  const safeDamage = Math.max(0, damage);
+  if (isEmp) {
+    return {
+      nextShieldHp: 0,
+      overflowDamage: safeDamage,
+      shieldAbsorbed: safeShield,
+    };
+  }
+  const absorbed = Math.min(safeShield, safeDamage);
+  return {
+    nextShieldHp: safeShield - absorbed,
+    overflowDamage: safeDamage - absorbed,
+    shieldAbsorbed: absorbed,
+  };
+}

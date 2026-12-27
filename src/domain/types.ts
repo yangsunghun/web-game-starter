@@ -39,7 +39,20 @@ export type StageId =
   | 'ev-beach'
   | 'ev-defense';
 
-export type UnitRole = 'rifleman' | 'assault' | 'sniper' | 'heavy';
+export type UnitRole =
+  | 'rifleman'
+  | 'assault'
+  | 'sniper'
+  | 'heavy'
+  | 'katana_rusher'
+  | 'flamer'
+  | 'grenadier'
+  | 'riot_shield'
+  | 'laser_sniper'
+  | 'drone'
+  | 'cyber_blade'
+  | 'shield_heavy'
+  | 'spider_bot';
 export type SquadOrder = 'follow' | 'charge' | 'hold';
 
 export type CoverKind =
@@ -62,11 +75,19 @@ export type BattleTheater =
   | 'beach'
   | 'bunker'
   | 'artillery'
+  | 'bamboo_shrine'
+  | 'snow_railway'
   | 'fortress'
   | 'outpost'
+  | 'shrine_siege'
   | 'bridge'
   | 'urban_specops'
+  | 'subway_station'
+  | 'cargo_ship'
   | 'crossroad'
   | 'lab'
   | 'reactor'
-  | 'omega';
+  | 'orbital_dome'
+  | 'drone_factory'
+  | 'omega'
+  | 'omega_breach';

@@ -14,7 +14,12 @@ import {
   type SquadOrder,
   type UnitRole,
 } from '../../core/ai/squad-ai';
-import { stepBurn } from '../../core/combat/damage';
+import {
+  applyPersonalShieldDamage,
+  isBlockedByFrontalShield,
+  stepBurn,
+  stepPersonalShield,
+} from '../../core/combat/damage';
 import { getKillGold, purchaseUpgrade, type UpgradeId } from '../../core/modes/defense-economy';
 import type { PointOwner } from '../../core/modes/mode-engine';
 import type { UnitSpawn } from '../../domain/maps';
@@ -33,6 +38,11 @@ import { spawnSparks } from './fx-system';
 
 export function resolveUnitWeapon(world: BattleWorldState, role: UnitRole): WeaponId {
   if (role === 'heavy') return 'bazooka';
+  if (role === 'flamer') return 'flamethrower';
+  if (role === 'grenadier') return 'grenade_launcher';
+  if (role === 'laser_sniper') return 'dmr';
+  if (role === 'shield_heavy') return 'plasma_rifle';
+  if (role === 'riot_shield') return 'silenced_pistol';
   if (role === 'sniper') return world.startConfig.era === 'ww2' ? 'sniper' : 'dmr';
   if (role === 'assault') {
     return world.startConfig.era === 'future'
@@ -59,13 +69,25 @@ export function spawnUnit(
   opts?: { hvt?: boolean; facing?: number; patrol?: readonly { x: number; y: number }[] },
 ): UnitActor {
   const stats = ROLE_STATS[role];
-  const radius = isPlayer ? 15 : role === 'heavy' ? 19 : 14;
+  const radius = isPlayer
+    ? 15
+    : role === 'heavy' || role === 'shield_heavy'
+      ? 19
+      : role === 'spider_bot' || role === 'drone'
+        ? 12
+        : role === 'riot_shield'
+          ? 16
+          : 14;
   const baseMaxHp = isPlayer
     ? world.mapConfig.playerSpawn.hp
     : opts?.hvt
       ? Math.round(stats.maxHp * 0.85)
       : stats.maxHp;
   const maxHp = team === 'enemy' ? Math.round(baseMaxHp * world.difficulty.enemyHpMult) : baseMaxHp;
+  const maxShieldHp =
+    team === 'enemy' && stats.personalShieldMax
+      ? Math.round(stats.personalShieldMax * world.difficulty.enemyHpMult)
+      : (stats.personalShieldMax ?? 0);
   const { zone, body } = ctx.createUnitZone(x, y, radius);
 
   const initialAlert: AlertState =
@@ -101,6 +123,15 @@ export function spawnUnit(
     hvt: Boolean(opts?.hvt),
     awareness: createAwarenessState(initialAlert, baseFacing, opts?.patrol ?? []),
     alive: true,
+    shieldHp: maxShieldHp,
+    maxShieldHp,
+    shieldRegenDelayMs: 0,
+    dashCooldownMs: stats.dashCooldownMs ? 600 + Math.random() * 600 : 0,
+    dashRemainingMs: 0,
+    telegraphMs: 0,
+    telegraphTargetX: x,
+    telegraphTargetY: y,
+    cloaked: Boolean(stats.cloaked),
   };
   world.units.push(actor);
   return actor;
@@ -189,6 +220,7 @@ export function triggerMelee(world: BattleWorldState, ctx: BattleSystemContext):
       Math.cos(player.facing) * 140,
       Math.sin(player.facing) * 140,
       true,
+      { bypassShield: true },
     );
     spawnSparks(world, best.zone.x, best.zone.y, 0xffe49c, 10, 210);
     ctx.shakeCamera(90, 0.007);
@@ -297,8 +329,38 @@ export function applyUnitDamage(
   kbX: number,
   kbY: number,
   fromPlayerOrAlly: boolean,
+  opts?: { sourceX?: number; sourceY?: number; bypassShield?: boolean; isEmp?: boolean },
 ): void {
   if (!unit.alive || damage <= 0) return;
+
+  unit.cloaked = false;
+  const stats = ROLE_STATS[unit.role];
+
+  if (
+    stats.frontalShieldArcRad &&
+    opts?.sourceX !== undefined &&
+    opts?.sourceY !== undefined &&
+    isBlockedByFrontalShield(
+      opts.sourceX,
+      opts.sourceY,
+      unit.zone.x,
+      unit.zone.y,
+      unit.facing,
+      stats.frontalShieldArcRad,
+      Boolean(opts.bypassShield),
+    )
+  ) {
+    ctx.sound.playShieldRicochet();
+    spawnSparks(
+      world,
+      unit.zone.x + Math.cos(unit.facing) * 14,
+      unit.zone.y + Math.sin(unit.facing) * 14,
+      0xcfe4ff,
+      6,
+      180,
+    );
+    return;
+  }
 
   let finalDamage = damage;
   let isAmbush = false;
@@ -316,6 +378,16 @@ export function applyUnitDamage(
         investigateTimerMs: 6500,
       };
     }
+  }
+
+  if (unit.maxShieldHp > 0 && (unit.shieldHp > 0 || opts?.isEmp)) {
+    const shieldRes = applyPersonalShieldDamage(unit.shieldHp, finalDamage, Boolean(opts?.isEmp));
+    unit.shieldHp = shieldRes.nextShieldHp;
+    unit.shieldRegenDelayMs = opts?.isEmp ? 5500 : (stats.personalShieldRegenDelayMs ?? 3200);
+    if (shieldRes.shieldAbsorbed > 0) {
+      spawnSparks(world, unit.zone.x, unit.zone.y, 0x62f2ff, 6, 170);
+    }
+    finalDamage = shieldRes.overflowDamage;
   }
 
   unit.hp -= finalDamage;
@@ -356,15 +428,34 @@ export function applyUnitDamage(
     );
     ctx.addBloodDecal(unit.zone.x, unit.zone.y, unit.team === 'enemy' ? 0x5a1d19 : 0x26323a, 12);
 
+    if (stats.explodesOnDeath) {
+      const exp = stats.explodesOnDeath;
+      ctx.delayCall(40, () => {
+        ctx.triggerExplosion(
+          unit.zone.x,
+          unit.zone.y,
+          exp.radius,
+          exp.damage,
+          1.8,
+          220,
+          unit.role === 'flamer',
+        );
+      });
+    }
+
     if (unit.team === 'enemy') {
       world.kills += 1;
       world.score += unit.hvt
         ? 500
-        : unit.role === 'heavy'
+        : unit.role === 'heavy' || unit.role === 'shield_heavy'
           ? 300
-          : unit.role === 'sniper'
-            ? 160
-            : 120;
+          : unit.role === 'riot_shield' || unit.role === 'cyber_blade' || unit.role === 'flamer'
+            ? 200
+            : unit.role === 'sniper' || unit.role === 'laser_sniper' || unit.role === 'grenadier'
+              ? 170
+              : unit.role === 'katana_rusher'
+                ? 150
+                : 120;
       if (world.startConfig.mode === 'defense') {
         world.economy = {
           ...world.economy,
@@ -415,8 +506,22 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
 
     if (unit.stunRemainingMs > 0) {
       unit.stunRemainingMs = Math.max(0, unit.stunRemainingMs - dtMs);
+      unit.telegraphMs = 0;
       if (!unit.isPlayer) unit.body.setVelocity(0, 0);
       continue;
+    }
+
+    if (unit.maxShieldHp > 0) {
+      const statsForShield = ROLE_STATS[unit.role];
+      const nextShield = stepPersonalShield(
+        unit.shieldHp,
+        unit.maxShieldHp,
+        unit.shieldRegenDelayMs,
+        statsForShield.personalShieldRegenPerSec ?? 24,
+        dtMs,
+      );
+      unit.shieldHp = nextShield.shieldHp;
+      unit.shieldRegenDelayMs = nextShield.regenDelayMs;
     }
 
     if (unit.burnRemainingMs > 0) {
@@ -446,8 +551,10 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
     if (unit.isPlayer || !player) continue;
 
     const stats = ROLE_STATS[unit.role];
-    const wireSlow = isInBarbedWire(world, unit.zone.x, unit.zone.y) ? 0.52 : 1;
+    const wireSlow = !stats.flying && isInBarbedWire(world, unit.zone.x, unit.zone.y) ? 0.52 : 1;
     const speedMult = unit.team === 'enemy' ? world.difficulty.enemySpeedMult : 1;
+    if (unit.dashCooldownMs > 0) unit.dashCooldownMs = Math.max(0, unit.dashCooldownMs - dtMs);
+    if (unit.dashRemainingMs > 0) unit.dashRemainingMs = Math.max(0, unit.dashRemainingMs - dtMs);
 
     // Enemy awareness & patrol/investigate loop (stealth & assault modes)
     if (
@@ -599,13 +706,167 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
     }
 
     unit.facing = decision.aimAngle;
+    const targetList = unit.team === 'ally' ? aliveEnemies : enemyTargets;
+    let closestTarget: AITargetView | null = null;
+    let closestTargetDist = Number.POSITIVE_INFINITY;
+    for (const t of targetList) {
+      const d = Math.hypot(t.x - unit.zone.x, t.y - unit.zone.y);
+      if (d < closestTargetDist) {
+        closestTargetDist = d;
+        closestTarget = t;
+      }
+    }
+
+    if (stats.cloaked) {
+      if (unit.awareness.state === 'unaware') {
+        unit.cloaked = true;
+      } else if (closestTargetDist < 175 || unit.dashRemainingMs > 0) {
+        unit.cloaked = false;
+      }
+    }
+
+    // Laser sniper telegraph lock-on sequence
+    if (unit.telegraphMs > 0) {
+      unit.telegraphMs = Math.max(0, unit.telegraphMs - dtMs);
+      unit.body.setVelocity(0, 0);
+      if (closestTarget) {
+        unit.facing = Math.atan2(closestTarget.y - unit.zone.y, closestTarget.x - unit.zone.x);
+        unit.telegraphTargetX = closestTarget.x;
+        unit.telegraphTargetY = closestTarget.y;
+      }
+      if (unit.telegraphMs <= 0) {
+        const fireRateMult = unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1;
+        const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : 1;
+        unit.fireCooldownMs = (stats.fireIntervalMs / fireRateMult) * (0.9 + Math.random() * 0.2);
+        const mx = unit.zone.x + Math.cos(unit.facing) * (unit.radius + 16);
+        const my = unit.zone.y + Math.sin(unit.facing) * (unit.radius + 16);
+        unit.recoilOffset = 1;
+        world.projectiles.push({
+          team: unit.team,
+          kind: 'bullet',
+          x: mx,
+          y: my,
+          vx: Math.cos(unit.facing) * stats.bulletSpeed,
+          vy: Math.sin(unit.facing) * stats.bulletSpeed,
+          damage: Math.round(stats.damage * dmgMult),
+          radius: 3.5,
+          color: 0xff3b3b,
+          distanceTraveled: 0,
+          maxRange: stats.preferredRange + 280,
+          pierceLeft: 0,
+          hitIds: new Set<number>(),
+          coverDamageMultiplier: 0.9,
+          ignoresCover: false,
+          blastRadius: 0,
+          burnDps: 0,
+          burnDurationMs: 0,
+          knockback: 55,
+          trailTimerMs: 0,
+          homingTurnRate: 0,
+          overclocked: false,
+        });
+        world.muzzleFlashes.push({
+          x: mx,
+          y: my,
+          angle: unit.facing,
+          lifeMs: 65,
+          maxLifeMs: 65,
+          color: 0xff5a4a,
+          size: 12,
+        });
+      }
+      continue;
+    }
+
+    // Kamikaze drone / spider_bot detonation on proximity
+    if (stats.kamikaze && stats.explodesOnDeath && closestTarget) {
+      if (closestTargetDist <= unit.radius + 26) {
+        const exp = stats.explodesOnDeath;
+        unit.hp = 0;
+        unit.alive = false;
+        ctx.removeUnitZone(unit.zone);
+        ctx.triggerExplosion(unit.zone.x, unit.zone.y, exp.radius, exp.damage, 1.4, 200, false);
+        continue;
+      }
+    }
+
+    // Dash burst for melee rushers (katana_rusher, cyber_blade)
+    if (
+      stats.dashCooldownMs &&
+      stats.dashDurationMs &&
+      stats.dashSpeedMult &&
+      unit.dashCooldownMs <= 0 &&
+      closestTarget &&
+      closestTargetDist >= 55 &&
+      closestTargetDist <= 290
+    ) {
+      unit.dashRemainingMs = stats.dashDurationMs;
+      unit.dashCooldownMs = stats.dashCooldownMs;
+      if (unit.role === 'katana_rusher') ctx.sound.playWarCry();
+      else ctx.sound.playMelee();
+    }
+
+    const dashMult = unit.dashRemainingMs > 0 ? (stats.dashSpeedMult ?? 1) : 1;
     unit.body.setVelocity(
-      decision.moveX * stats.speed * speedMult * wireSlow,
-      decision.moveY * stats.speed * speedMult * wireSlow,
+      decision.moveX * stats.speed * speedMult * wireSlow * dashMult,
+      decision.moveY * stats.speed * speedMult * wireSlow * dashMult,
     );
 
     unit.fireCooldownMs -= dtMs;
+    if (stats.melee) {
+      if (closestTarget && unit.fireCooldownMs <= 0) {
+        const targetUnit =
+          closestTarget.id === -999
+            ? undefined
+            : world.units.find((u) => u.id === closestTarget.id && u.alive);
+        const targetRadius = targetUnit?.radius ?? 24;
+        if (closestTargetDist <= (stats.meleeRange ?? 34) + targetRadius) {
+          const fireRateMult = unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1;
+          const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : 1;
+          unit.fireCooldownMs = stats.fireIntervalMs / fireRateMult;
+          unit.recoilOffset = 1;
+          ctx.sound.playMelee();
+          world.meleeSlashes.push({
+            x: unit.zone.x,
+            y: unit.zone.y,
+            angle: unit.facing,
+            lifeMs: 180,
+            maxLifeMs: 180,
+            color: unit.role === 'cyber_blade' ? 0xe066ff : 0xff6b57,
+          });
+          if (targetUnit) {
+            applyUnitDamage(
+              world,
+              ctx,
+              targetUnit,
+              Math.round(stats.damage * dmgMult),
+              Math.cos(unit.facing) * 110,
+              Math.sin(unit.facing) * 110,
+              false,
+              { bypassShield: true },
+            );
+            spawnSparks(
+              world,
+              targetUnit.zone.x,
+              targetUnit.zone.y,
+              unit.role === 'cyber_blade' ? 0xe066ff : 0xff6b57,
+              6,
+              170,
+            );
+          }
+        }
+      }
+      continue;
+    }
+
     if (decision.shouldFire && unit.fireCooldownMs <= 0) {
+      if (stats.telegraphMs) {
+        unit.telegraphMs = stats.telegraphMs;
+        unit.telegraphTargetX = closestTarget?.x ?? unit.zone.x + Math.cos(unit.facing) * 260;
+        unit.telegraphTargetY = closestTarget?.y ?? unit.zone.y + Math.sin(unit.facing) * 260;
+        ctx.sound.playLaserLock();
+        continue;
+      }
       unit.recoilOffset = 0.85;
       const fireRateMult = unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1;
       const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : 1;
@@ -614,26 +875,45 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       const angle = unit.facing + jitter;
       const mx = unit.zone.x + Math.cos(angle) * (unit.radius + 14);
       const my = unit.zone.y + Math.sin(angle) * (unit.radius + 14);
+      const projKind = stats.projectileKind ?? (unit.role === 'heavy' ? 'rocket' : 'bullet');
+      const maxRange =
+        projKind === 'arc_grenade'
+          ? clamp(closestTargetDist, 120, 420)
+          : projKind === 'flame'
+            ? 190
+            : stats.preferredRange + 260;
 
       world.projectiles.push({
         team: unit.team,
-        kind: unit.role === 'heavy' ? 'rocket' : 'bullet',
+        kind: projKind,
         x: mx,
         y: my,
         vx: Math.cos(angle) * stats.bulletSpeed,
         vy: Math.sin(angle) * stats.bulletSpeed,
         damage: Math.round(stats.damage * dmgMult),
-        radius: unit.role === 'heavy' ? 6 : 3,
-        color: unit.team === 'ally' ? 0xffe08a : unit.role === 'heavy' ? 0xff5a45 : 0xff9a8a,
+        radius:
+          projKind === 'flame' ? 9 : unit.role === 'heavy' || projKind === 'arc_grenade' ? 6 : 3,
+        color:
+          unit.team === 'ally'
+            ? 0xffe08a
+            : projKind === 'flame'
+              ? 0xff7b29
+              : projKind === 'arc_grenade'
+                ? 0xffaa44
+                : unit.role === 'heavy'
+                  ? 0xff5a45
+                  : unit.role === 'shield_heavy'
+                    ? 0x62f2ff
+                    : 0xff9a8a,
         distanceTraveled: 0,
-        maxRange: stats.preferredRange + 260,
+        maxRange,
         pierceLeft: 0,
         hitIds: new Set<number>(),
-        coverDamageMultiplier: unit.role === 'heavy' ? 2.2 : 0.75,
-        ignoresCover: false,
+        coverDamageMultiplier: unit.role === 'heavy' || projKind === 'arc_grenade' ? 2.0 : 0.75,
+        ignoresCover: projKind === 'flame',
         blastRadius: stats.blastRadius ?? 0,
-        burnDps: 0,
-        burnDurationMs: 0,
+        burnDps: stats.burnDps ?? 0,
+        burnDurationMs: stats.burnDurationMs ?? 0,
         knockback: unit.role === 'heavy' ? 180 : 30,
         trailTimerMs: 0,
         homingTurnRate: 0,
@@ -646,7 +926,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         angle,
         lifeMs: 48,
         maxLifeMs: 48,
-        color: unit.team === 'ally' ? 0xffdf91 : 0xff9e7d,
+        color: unit.team === 'ally' ? 0xffdf91 : projKind === 'flame' ? 0xff9a33 : 0xff9e7d,
         size: unit.role === 'heavy' ? 13 : 8,
       });
     }

@@ -116,6 +116,15 @@ export type BattleSystemContext = {
   onDefeat: () => void;
   emitHud: () => void;
   finishBattle: (victory: boolean) => void;
+  triggerExplosion: (
+    x: number,
+    y: number,
+    radius: number,
+    maxDamage: number,
+    coverMultiplier: number,
+    knockback: number,
+    fromPlayerOrAlly: boolean,
+  ) => void;
   shakeCamera: (durationMs: number, intensity: number) => void;
   addScorchDecal: (x: number, y: number, radius: number) => void;
   addBloodDecal: (x: number, y: number, color: number, radius: number) => void;

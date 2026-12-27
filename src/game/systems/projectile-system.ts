@@ -179,6 +179,7 @@ export function fireRailgunBeam(
       Math.cos(angle) * weapon.knockback,
       Math.sin(angle) * weapon.knockback,
       true,
+      { bypassShield: true },
     );
     spawnSparks(world, unit.zone.x, unit.zone.y, 0x62f2ff, 8, 220);
   }
@@ -237,6 +238,7 @@ export function fireArcCannon(
     Math.cos(angle) * weapon.knockback,
     Math.sin(angle) * weapon.knockback,
     true,
+    { bypassShield: true },
   );
   spawnSparks(world, origin.zone.x, origin.zone.y, weapon.color, 7, 190);
 
@@ -258,7 +260,9 @@ export function fireArcCannon(
     const unit = world.units.find((u) => u.id === target.id && u.alive);
     if (!unit) continue;
     pushLightningBolt(world, prevX, prevY, unit.zone.x, unit.zone.y, weapon.color);
-    applyUnitDamage(world, ctx, unit, Math.round(scaledDamage * 0.78), 0, 0, true);
+    applyUnitDamage(world, ctx, unit, Math.round(scaledDamage * 0.78), 0, 0, true, {
+      bypassShield: true,
+    });
     spawnSparks(world, unit.zone.x, unit.zone.y, weapon.color, 6, 175);
     prevX = unit.zone.x;
     prevY = unit.zone.y;
@@ -512,6 +516,11 @@ export function updateProjectiles(
         nx * p.knockback,
         ny * p.knockback,
         p.team === 'ally',
+        {
+          sourceX: prevX,
+          sourceY: prevY,
+          bypassShield: p.kind === 'flame' || p.blastRadius > 0 || p.ignoresCover,
+        },
       );
       if (p.burnDps > 0 && p.burnDurationMs > 0) {
         unit.burnDps = Math.max(unit.burnDps, p.burnDps);
@@ -640,8 +649,16 @@ export function detonateThrowable(
       if (!unit.alive || unit.team !== 'enemy') continue;
       const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
       if (dist <= spec.blastRadius) {
+        unit.cloaked = false;
         unit.stunRemainingMs = Math.max(unit.stunRemainingMs, spec.stunMs);
-        applyUnitDamage(world, ctx, unit, spec.maxDamage, 0, 0, true);
+        const empDmg =
+          unit.role === 'drone' || unit.role === 'spider_bot'
+            ? Math.max(spec.maxDamage, unit.maxHp)
+            : spec.maxDamage;
+        applyUnitDamage(world, ctx, unit, empDmg, 0, 0, true, {
+          bypassShield: true,
+          isEmp: true,
+        });
       }
     }
     return;
@@ -664,8 +681,16 @@ export function detonateThrowable(
       if (!unit.alive || unit.team !== 'enemy') continue;
       const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
       if (dist <= spec.blastRadius) {
+        unit.cloaked = false;
         unit.stunRemainingMs = Math.max(unit.stunRemainingMs, spec.stunMs);
-        applyUnitDamage(world, ctx, unit, spec.maxDamage, 0, 0, true);
+        const empDmg =
+          unit.role === 'drone' || unit.role === 'spider_bot'
+            ? Math.max(spec.maxDamage, unit.maxHp)
+            : spec.maxDamage;
+        applyUnitDamage(world, ctx, unit, empDmg, 0, 0, true, {
+          bypassShield: true,
+          isEmp: true,
+        });
       }
     }
     return;
@@ -730,6 +755,7 @@ export function triggerExplosion(
       nx * knockback * falloff,
       ny * knockback * falloff,
       fromPlayerOrAlly,
+      { bypassShield: true },
     );
   }
 

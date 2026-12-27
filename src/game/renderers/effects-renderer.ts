@@ -158,7 +158,7 @@ export function renderEffects(g: Phaser.GameObjects.Graphics, input: EffectsRend
 
   for (const m of input.meleeSlashes) {
     const alpha = Math.max(0, m.lifeMs / m.maxLifeMs);
-    g.lineStyle(4.5 * alpha, 0xf2fff4, 0.95 * alpha);
+    g.lineStyle(4.5 * alpha, m.color ?? 0xf2fff4, 0.95 * alpha);
     g.beginPath();
     g.arc(m.x, m.y, 34, m.angle - 1.05, m.angle + 1.05);
     g.strokePath();

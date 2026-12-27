@@ -12,6 +12,24 @@ export type RoleStats = {
   spreadDeg: number;
   color: number;
   blastRadius?: number;
+  melee?: boolean;
+  meleeRange?: number;
+  zigzagAmp?: number;
+  dashCooldownMs?: number;
+  dashDurationMs?: number;
+  dashSpeedMult?: number;
+  cloaked?: boolean;
+  kamikaze?: boolean;
+  flying?: boolean;
+  frontalShieldArcRad?: number;
+  personalShieldMax?: number;
+  personalShieldRegenDelayMs?: number;
+  personalShieldRegenPerSec?: number;
+  telegraphMs?: number;
+  explodesOnDeath?: { radius: number; damage: number };
+  projectileKind?: 'bullet' | 'flame' | 'rocket' | 'arc_grenade';
+  burnDps?: number;
+  burnDurationMs?: number;
 };
 
 export const ROLE_STATS: Record<UnitRole, RoleStats> = {
@@ -55,6 +73,126 @@ export const ROLE_STATS: Record<UnitRole, RoleStats> = {
     spreadDeg: 4,
     color: 0xd95f43,
     blastRadius: 88,
+  },
+  katana_rusher: {
+    maxHp: 66,
+    speed: 146,
+    preferredRange: 34,
+    fireIntervalMs: 680,
+    bulletSpeed: 0,
+    damage: 28,
+    spreadDeg: 0,
+    color: 0xe65245,
+    melee: true,
+    meleeRange: 34,
+    zigzagAmp: 0.42,
+    dashCooldownMs: 2600,
+    dashDurationMs: 520,
+    dashSpeedMult: 1.55,
+  },
+  flamer: {
+    maxHp: 135,
+    speed: 82,
+    preferredRange: 135,
+    fireIntervalMs: 115,
+    bulletSpeed: 290,
+    damage: 7,
+    spreadDeg: 11,
+    color: 0xff7b29,
+    projectileKind: 'flame',
+    burnDps: 15,
+    burnDurationMs: 2400,
+    explodesOnDeath: { radius: 92, damage: 52 },
+  },
+  grenadier: {
+    maxHp: 90,
+    speed: 88,
+    preferredRange: 340,
+    fireIntervalMs: 2500,
+    bulletSpeed: 265,
+    damage: 30,
+    spreadDeg: 5,
+    color: 0xd98a3c,
+    blastRadius: 74,
+    projectileKind: 'arc_grenade',
+  },
+  riot_shield: {
+    maxHp: 120,
+    speed: 74,
+    preferredRange: 115,
+    fireIntervalMs: 680,
+    bulletSpeed: 410,
+    damage: 10,
+    spreadDeg: 6,
+    color: 0x5c7c99,
+    frontalShieldArcRad: (Math.PI * 2) / 3,
+  },
+  laser_sniper: {
+    maxHp: 62,
+    speed: 82,
+    preferredRange: 510,
+    fireIntervalMs: 2300,
+    bulletSpeed: 760,
+    damage: 34,
+    spreadDeg: 0.8,
+    color: 0xff3b3b,
+    telegraphMs: 900,
+  },
+  drone: {
+    maxHp: 44,
+    speed: 156,
+    preferredRange: 36,
+    fireIntervalMs: 900,
+    bulletSpeed: 0,
+    damage: 42,
+    spreadDeg: 0,
+    color: 0xff5a4a,
+    kamikaze: true,
+    flying: true,
+    explodesOnDeath: { radius: 80, damage: 42 },
+  },
+  cyber_blade: {
+    maxHp: 92,
+    speed: 158,
+    preferredRange: 38,
+    fireIntervalMs: 620,
+    bulletSpeed: 0,
+    damage: 34,
+    spreadDeg: 0,
+    color: 0xd94dff,
+    melee: true,
+    meleeRange: 38,
+    cloaked: true,
+    zigzagAmp: 0.3,
+    dashCooldownMs: 2200,
+    dashDurationMs: 420,
+    dashSpeedMult: 1.8,
+  },
+  shield_heavy: {
+    maxHp: 175,
+    speed: 76,
+    preferredRange: 310,
+    fireIntervalMs: 320,
+    bulletSpeed: 490,
+    damage: 11,
+    spreadDeg: 6,
+    color: 0x62f2ff,
+    personalShieldMax: 95,
+    personalShieldRegenDelayMs: 3200,
+    personalShieldRegenPerSec: 24,
+  },
+  spider_bot: {
+    maxHp: 34,
+    speed: 162,
+    preferredRange: 32,
+    fireIntervalMs: 800,
+    bulletSpeed: 0,
+    damage: 34,
+    spreadDeg: 0,
+    color: 0xff9233,
+    kamikaze: true,
+    zigzagAmp: 0.25,
+    explodesOnDeath: { radius: 68, damage: 34 },
   },
 };
 
@@ -142,8 +280,14 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
 
   if (bestTarget) {
     aimAngle = Math.atan2(bestTarget.y - unit.y, bestTarget.x - unit.x);
-    const maxFireRange = stats.preferredRange + 220;
-    shouldFire = bestHasLos && bestDist <= maxFireRange;
+    if (stats.melee || stats.kamikaze) {
+      shouldFire = bestHasLos && bestDist <= (stats.meleeRange ?? 36) + 20;
+    } else if (stats.projectileKind === 'arc_grenade') {
+      shouldFire = bestDist >= 110 && bestDist <= stats.preferredRange + 160;
+    } else {
+      const maxFireRange = stats.preferredRange + 220;
+      shouldFire = bestHasLos && bestDist <= maxFireRange;
+    }
   }
 
   if (unit.team === 'ally') {
@@ -179,7 +323,23 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
     }
   } else if (bestTarget) {
     // Enemy tactical movement
-    if (!bestHasLos || bestDist > stats.preferredRange * 1.1) {
+    if (stats.melee || stats.kamikaze) {
+      const nx = bestDist > 0.01 ? (bestTarget.x - unit.x) / bestDist : Math.cos(unit.facing);
+      const ny = bestDist > 0.01 ? (bestTarget.y - unit.y) / bestDist : Math.sin(unit.facing);
+      const amp = bestDist > 65 ? (stats.zigzagAmp ?? 0) : 0;
+      const wave =
+        amp > 0
+          ? Math.sin((unit.x + unit.y) * 0.02 + unit.id) * (unit.id % 2 === 0 ? 1 : -1) * amp
+          : 0;
+      desireX = nx - ny * wave;
+      desireY = ny + nx * wave;
+    } else if (stats.frontalShieldArcRad) {
+      // Riot shield units advance steadily while keeping shield oriented forward.
+      if (!bestHasLos || bestDist > stats.preferredRange) {
+        desireX = (bestTarget.x - unit.x) / bestDist;
+        desireY = (bestTarget.y - unit.y) / bestDist;
+      }
+    } else if (!bestHasLos || bestDist > stats.preferredRange * 1.1) {
       desireX = (bestTarget.x - unit.x) / bestDist;
       desireY = (bestTarget.y - unit.y) / bestDist;
     } else if (bestDist < stats.preferredRange * 0.55) {

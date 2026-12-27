@@ -18,6 +18,15 @@ const KILL_GOLD: Record<UnitRole, number> = {
   assault: 45,
   sniper: 60,
   heavy: 120,
+  katana_rusher: 50,
+  flamer: 85,
+  grenadier: 75,
+  riot_shield: 90,
+  laser_sniper: 80,
+  drone: 45,
+  cyber_blade: 95,
+  shield_heavy: 130,
+  spider_bot: 35,
 };
 
 export function createDefenseEconomy(startGold = 120): DefenseEconomyState {

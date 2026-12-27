@@ -23,6 +23,8 @@ export type SoldierRenderInput = {
   burning: boolean;
   stunned: boolean;
   hpRatio: number;
+  shieldRatio?: number;
+  cloaked?: boolean;
   showHpBar: boolean;
   timeMs: number;
 };
@@ -69,10 +71,79 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
   };
 
   const p = getSoldierPalette(u);
-  const scale = u.role === 'heavy' ? 1.2 : u.isPlayer ? 1.05 : 0.98;
+  const scale = u.role === 'heavy' || u.role === 'shield_heavy' ? 1.2 : u.isPlayer ? 1.05 : 0.98;
+  const bodyAlpha = u.cloaked && !u.hitFlash ? 0.26 : 1;
+
+  // Dedicated silhouettes for non-humanoid drones & spider bots
+  if (u.role === 'drone') {
+    const hover = Math.sin(u.timeMs * 0.012 + u.x * 0.1) * 2.5;
+    const dy = u.y + hover;
+    g.fillStyle(0x070a06, 0.34);
+    g.fillEllipse(u.x + 5, u.y + 11, 20, 14);
+    const arm = 10;
+    const spin = u.timeMs * 0.032;
+    g.lineStyle(2.4, 0x2a3136, 0.95);
+    for (let i = 0; i < 4; i += 1) {
+      const a = u.facing + Math.PI / 4 + (i * Math.PI) / 2;
+      const rx = u.x + Math.cos(a) * arm;
+      const ry = dy + Math.sin(a) * arm;
+      g.lineBetween(u.x, dy, rx, ry);
+      g.lineStyle(1.4, 0x9ab0bd, 0.55);
+      g.lineBetween(
+        rx - Math.cos(spin + i) * 5.5,
+        ry - Math.sin(spin + i) * 5.5,
+        rx + Math.cos(spin + i) * 5.5,
+        ry + Math.sin(spin + i) * 5.5,
+      );
+      g.lineStyle(2.4, 0x2a3136, 0.95);
+    }
+    g.fillStyle(u.hitFlash ? 0xffffff : 0x3b434a, 1);
+    g.fillCircle(u.x, dy, 7.5);
+    g.lineStyle(1.6, OUTLINE, 0.95);
+    g.strokeCircle(u.x, dy, 7.5);
+    g.fillStyle(0xff3b3b, 0.98);
+    g.fillCircle(u.x + cos * 3.8, dy + sin * 3.8, 2.5);
+    if (u.showHpBar) {
+      const bw = 24;
+      g.fillStyle(0x0c100c, 0.86);
+      g.fillRect(u.x - bw / 2 - 1, dy - 16, bw + 2, 5);
+      g.fillStyle(0xff6255, 1);
+      g.fillRect(u.x - bw / 2, dy - 15, bw * Math.max(0, Math.min(1, u.hpRatio)), 3);
+    }
+    return;
+  }
+
+  if (u.role === 'spider_bot') {
+    const legWiggle = Math.sin(u.timeMs * 0.025 + u.x * 0.1) * 2.2;
+    g.fillStyle(0x070a06, 0.42);
+    g.fillEllipse(u.x + 2, u.y + 4, 24, 18);
+    g.lineStyle(2.2, 0x232629, 0.95);
+    for (let side = -1; side <= 1; side += 2) {
+      for (let idx = -1; idx <= 1; idx += 1) {
+        const lx = idx * 4.5 + legWiggle * idx * side * 0.35;
+        const ly = side * 12.5;
+        g.lineBetween(tx(idx * 2, side * 4), ty(idx * 2, side * 4), tx(lx, ly), ty(lx, ly));
+      }
+    }
+    g.fillStyle(u.hitFlash ? 0xffffff : 0x2d3238, 1);
+    g.fillEllipse(u.x, u.y, 16, 13);
+    g.lineStyle(1.6, OUTLINE, 0.95);
+    g.strokeEllipse(u.x, u.y, 16, 13);
+    const pulse = 0.65 + 0.35 * Math.sin(u.timeMs * 0.022);
+    g.fillStyle(0xff8c2b, pulse);
+    g.fillCircle(tx(2, 0), ty(2, 0), 3.6);
+    if (u.showHpBar) {
+      const bw = 22;
+      g.fillStyle(0x0c100c, 0.86);
+      g.fillRect(u.x - bw / 2 - 1, u.y - 16, bw + 2, 5);
+      g.fillStyle(0xff6255, 1);
+      g.fillRect(u.x - bw / 2, u.y - 15, bw * Math.max(0, Math.min(1, u.hpRatio)), 3);
+    }
+    return;
+  }
 
   // 1. Ground contact shadow
-  g.fillStyle(0x070a06, 0.44);
+  g.fillStyle(0x070a06, 0.44 * bodyAlpha);
   g.fillEllipse(u.x + 4, u.y + 6, u.radius * 2.15, u.radius * 1.65);
 
   // 2. Player tactical indicator ring
@@ -223,7 +294,7 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
   );
 
   // Heavy role layered shoulder pauldrons
-  if (u.role === 'heavy') {
+  if (u.role === 'heavy' || u.role === 'shield_heavy') {
     poly(
       [
         [-4.5 * scale, -13.6 * scale],
@@ -232,6 +303,7 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
         [-4.5 * scale, -8.8 * scale],
       ],
       p.helmet,
+      bodyAlpha,
     );
     poly(
       [
@@ -241,7 +313,16 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
         [-4.5 * scale, 13.6 * scale],
       ],
       p.helmet,
+      bodyAlpha,
     );
+  }
+
+  // Grenadier chest grenade pouches
+  if (u.role === 'grenadier' && !u.hitFlash) {
+    for (const gy of [-4.2, 0, 4.2]) {
+      g.fillStyle(0x3a4a38, 1);
+      circle(3.8 * scale, gy * scale, 1.9 * scale);
+    }
   }
 
   // HVT gold officer epaulettes / VIP trim
@@ -294,8 +375,39 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
   circle(9 * scale + wShiftX, wShiftY + 0.6, 2.7 * scale);
   circle(14 * scale + wShiftX, wShiftY - 0.4, 2.5 * scale);
 
-  // 8. Detailed top-down weapon silhouette
-  drawTopDownWeapon(g, u, tx, ty, wShiftX, wShiftY, scale);
+  // 8. Detailed top-down weapon silhouette (or katana / cyber blade / riot shield)
+  if (u.role === 'katana_rusher') {
+    // Gleaming curved steel katana held forward-right
+    g.lineStyle(3.2, 0x261d14, 0.95);
+    line(4 + wShiftX, wShiftY + 1, 10 + wShiftX, wShiftY + 1.5);
+    g.lineStyle(1.8, 0xd4b054, 1);
+    line(10 + wShiftX, wShiftY - 2, 10 + wShiftX, wShiftY + 5);
+    g.lineStyle(2.8, 0xe8f0f5, 0.98);
+    line(10 + wShiftX, wShiftY + 1.2, 34 + wShiftX, wShiftY - 1.4);
+  } else if (u.role === 'cyber_blade') {
+    // Dual glowing violet phase blades
+    g.lineStyle(3.4, 0xd94dff, bodyAlpha * 0.65);
+    line(6, -10, 29, -6);
+    line(6, 10, 29, 6);
+    g.lineStyle(1.6, 0xf7e6ff, Math.max(0.45, bodyAlpha));
+    line(7, -10, 28, -6);
+    line(7, 10, 28, 6);
+  } else {
+    drawTopDownWeapon(g, u, tx, ty, wShiftX, wShiftY, scale);
+  }
+
+  // Frontal ballistic riot shield arc
+  if (u.role === 'riot_shield') {
+    const sr = u.radius + 5;
+    g.lineStyle(5.5, u.hitFlash ? 0xffffff : 0x222c36, 0.98);
+    g.beginPath();
+    g.arc(u.x, u.y, sr, u.facing - 1.0, u.facing + 1.0);
+    g.strokePath();
+    g.lineStyle(2.0, 0x89c4f4, 0.92);
+    g.beginPath();
+    g.arc(u.x, u.y, sr + 1.5, u.facing - 0.55, u.facing + 0.55);
+    g.strokePath();
+  }
 
   // 9. Era-, theater-, and HVT-specific headwear
   const headR = 7.4 * scale;
@@ -444,6 +556,29 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
     circle(headR * 0.55, 0, 1.8);
   }
 
+  // Katana rusher white hachimaki headband & crimson sun mark
+  if (u.role === 'katana_rusher' && !u.hitFlash) {
+    g.lineStyle(2.2, 0xf4f2eb, 0.96);
+    g.beginPath();
+    g.arc(tx(-0.5, 0), ty(-0.5, 0), headR * 0.96, u.facing - 1.15, u.facing + 1.15);
+    g.strokePath();
+    g.fillStyle(0xd92626, 0.98);
+    circle(headR * 0.72, 0, 1.9);
+  }
+
+  // Laser sniper glowing red targeting optic
+  if (u.role === 'laser_sniper' && !u.hitFlash) {
+    g.fillStyle(0xff2e2e, 1);
+    circle(headR * 0.85, 2.2, 2.0);
+  }
+
+  // Shield heavy regenerating cyan personal barrier
+  if (u.shieldRatio && u.shieldRatio > 0) {
+    const pulse = 0.5 + 0.5 * Math.sin(u.timeMs * 0.01);
+    g.lineStyle(2.6, 0x62f2ff, 0.42 + 0.25 * u.shieldRatio + pulse * 0.14);
+    g.strokeCircle(u.x, u.y, u.radius + 7);
+  }
+
   // 10. Status overlays
   if (u.burning) {
     const pulse = 0.5 + 0.5 * Math.sin(u.timeMs * 0.025);
@@ -461,9 +596,9 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
     g.fillCircle(u.x + Math.cos(spin + Math.PI) * sr, u.y + Math.sin(spin + Math.PI) * sr, 3);
   }
 
-  // 11. Beveled health bar
+  // 11. Beveled health bar (+ shield bar when active)
   if (u.showHpBar) {
-    const bw = u.isPlayer ? 36 : u.role === 'heavy' ? 38 : 30;
+    const bw = u.isPlayer ? 36 : u.role === 'heavy' || u.role === 'shield_heavy' ? 38 : 30;
     const bh = 4.5;
     const bx = u.x - bw / 2;
     const by = u.y - u.radius - 13;
@@ -473,6 +608,14 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
     g.fillRect(bx, by, bw * Math.max(0, Math.min(1, u.hpRatio)), bh);
     g.lineStyle(1, 0x3b4538, 0.85);
     g.strokeRect(bx - 1, by - 1, bw + 2, bh + 2);
+
+    if (u.shieldRatio && u.shieldRatio > 0) {
+      const sy = by - 5;
+      g.fillStyle(0x09161c, 0.88);
+      g.fillRect(bx - 1, sy - 1, bw + 2, 4);
+      g.fillStyle(0x62f2ff, 1);
+      g.fillRect(bx, sy, bw * Math.max(0, Math.min(1, u.shieldRatio)), 2.5);
+    }
   }
 }
 

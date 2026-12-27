@@ -20,6 +20,7 @@ import { updateVisualEffects } from './systems/fx-system';
 import { finishBattle, updateModeState } from './systems/mode-system';
 import {
   handlePlayerShot,
+  triggerExplosion as triggerExplosionAction,
   tryThrowGrenade,
   updateGrenades,
   updateProjectiles,
@@ -166,6 +167,18 @@ export class BattleScene extends Phaser.Scene {
       onDefeat: () => this.options.onDefeat(this.buildHudState()),
       emitHud: () => this.emitHud(),
       finishBattle: (victory) => finishBattle(this.world, this.ctx, victory),
+      triggerExplosion: (x, y, radius, maxDamage, coverMultiplier, knockback, fromPlayerOrAlly) =>
+        triggerExplosionAction(
+          this.world,
+          this.ctx,
+          x,
+          y,
+          radius,
+          maxDamage,
+          coverMultiplier,
+          knockback,
+          fromPlayerOrAlly,
+        ),
       shakeCamera: (durationMs, intensity) => this.cameras.main.shake(durationMs, intensity),
       addScorchDecal: (x, y, radius) => {
         this.decalGfx.fillStyle(0x161411, 0.55);
@@ -683,7 +696,13 @@ export class BattleScene extends Phaser.Scene {
         burning: unit.burnRemainingMs > 0,
         stunned: unit.stunRemainingMs > 0,
         hpRatio: unit.maxHp > 0 ? unit.hp / unit.maxHp : 0,
-        showHpBar: unit.hp < unit.maxHp || unit.role === 'heavy',
+        shieldRatio: unit.maxShieldHp > 0 ? unit.shieldHp / unit.maxShieldHp : 0,
+        cloaked: unit.cloaked,
+        showHpBar:
+          unit.hp < unit.maxHp ||
+          unit.shieldHp > 0 ||
+          unit.role === 'heavy' ||
+          unit.role === 'shield_heavy',
         timeMs,
       });
     }
