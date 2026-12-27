@@ -1,5 +1,6 @@
 import type { AppState } from '../app/store';
 import {
+  getAllowedWeaponsForEra,
   getStageById,
   getThrowableUnlockStage,
   getUnlockedThrowables,
@@ -120,18 +121,33 @@ export function renderLoadoutView(
     ui.throwableGrid.appendChild(btn);
   }
 
+  const filterBar = ui.filterTabs[0]?.parentElement;
+  if (filterBar) filterBar.hidden = !isArmoryOnly;
+
   for (const tab of ui.filterTabs) {
     const isActive = tab.dataset.armoryFilter === state.armoryFilter;
     tab.classList.toggle('active', isActive);
     tab.setAttribute('aria-selected', String(isActive));
   }
 
-  ui.armoryCount.textContent = `해금 ${unlockedWeapons.size} / ${WEAPONS.length}`;
+  const stageEra = currentStage.era;
+  const visibleWeapons = isArmoryOnly
+    ? state.armoryFilter === 'all'
+      ? WEAPONS
+      : WEAPONS.filter((w) => w.era === state.armoryFilter)
+    : WEAPONS.filter((w) => w.era === stageEra);
+  const allowedForStage = getAllowedWeaponsForEra(state.progress, stageEra);
+  const eraUnlockedCount = isArmoryOnly
+    ? unlockedWeapons.size
+    : visibleWeapons.filter((w) => unlockedWeapons.has(w.id)).length;
+
+  ui.armoryCount.textContent = isArmoryOnly
+    ? `해금 ${eraUnlockedCount} / ${WEAPONS.length}`
+    : `${ERA_BADGES[stageEra]} 전용 ${eraUnlockedCount} / ${visibleWeapons.length}`;
   ui.armoryGrid.innerHTML = '';
-  const visibleWeapons =
-    state.armoryFilter === 'all' ? WEAPONS : WEAPONS.filter((w) => w.era === state.armoryFilter);
   for (const weapon of visibleWeapons) {
     const unlocked = unlockedWeapons.has(weapon.id);
+    const selectable = !isArmoryOnly && !fixedKit && allowedForStage.has(weapon.id);
     const slotIdx = !isArmoryOnly && !fixedKit ? state.selectedLoadout.indexOf(weapon.id) : -1;
     const selected = slotIdx >= 0;
     const isNew = state.recentlyUnlocked.has(weapon.id);
@@ -142,7 +158,7 @@ export function renderLoadoutView(
     btn.type = 'button';
     btn.className = `armory-card${selected ? ' selected' : ''}${isFuture ? ' future' : ''}${unlocked ? '' : ' locked'}${isNew ? ' newly-unlocked' : ''}`;
     btn.dataset.armoryWeapon = weapon.id;
-    btn.disabled = !unlocked || isArmoryOnly || Boolean(fixedKit);
+    btn.disabled = !unlocked || isArmoryOnly || Boolean(fixedKit) || !selectable;
     btn.title = unlocked
       ? `${weapon.name}: ${weapon.description}`
       : `잠김 (STAGE ${reqStage?.code ?? '?'} 클리어 시 해금)`;
@@ -170,8 +186,13 @@ export function renderLoadoutView(
     btn.addEventListener(
       'click',
       () => {
-        if (!unlocked || isArmoryOnly || fixedKit) return;
-        const nextLoadout = toggleLoadoutWeapon(state.selectedLoadout, weapon.id, unlockedWeapons);
+        if (!unlocked || isArmoryOnly || fixedKit || !selectable) return;
+        const nextLoadout = toggleLoadoutWeapon(
+          state.selectedLoadout,
+          weapon.id,
+          allowedForStage,
+          stageEra,
+        );
         callbacks.onToggleWeapon(weapon.id, nextLoadout);
       },
       listenerOptions,

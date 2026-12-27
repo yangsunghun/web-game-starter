@@ -247,6 +247,19 @@ export class BattleScene extends Phaser.Scene {
         })
         .setOrigin(0.5, 0.5)
         .setDepth(6);
+    } else if (mapConfig.extractionZone) {
+      const ez = mapConfig.extractionZone;
+      this.add
+        .text(ez.x, ez.y - ez.radius - 16, 'EXFIL 탈출', {
+          fontFamily: 'Pretendard, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#5cff9a',
+          backgroundColor: '#0e1f16cc',
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0.5, 0.5)
+        .setDepth(6);
     } else if (mapConfig.dominationPoints) {
       for (const pt of mapConfig.dominationPoints) {
         this.add
@@ -649,6 +662,7 @@ export class BattleScene extends Phaser.Scene {
       captureActive: w.captureActive,
       captureContested: w.captureContested,
       captureProgress: w.captureProgress,
+      extractionActive: w.extractionActive,
       dominationState: w.dominationState,
       hqHp: w.hqHp,
       hqMaxHp: w.hqMaxHp,
@@ -759,6 +773,7 @@ export class BattleScene extends Phaser.Scene {
       mapConfig: w.mapConfig,
       coverRecords: w.coverRecords,
       captureActive: w.captureActive,
+      extractionActive: w.extractionActive,
       dominationState: w.dominationState,
       turrets: w.turrets,
       enemyTurrets: w.enemyTurrets,
@@ -798,6 +813,7 @@ export class BattleScene extends Phaser.Scene {
       hqMaxHp: w.hqMaxHp,
       hvtRemaining: countAliveHvts(w),
       hvtTotal: w.hvtTotal,
+      extractionActive: w.extractionActive,
       stealthAlert: getHighestAlertState(w),
       meleeReady: w.meleeCooldownMs <= 0,
       meleeInRange: Boolean(findClosestMeleeTarget(w)),

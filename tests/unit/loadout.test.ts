@@ -37,4 +37,23 @@ describe('loadout', () => {
     expect(validateLoadout(['railgun'], allowed)).toEqual(['rifle', 'smg']);
     expect(toggleLoadoutWeapon(['rifle', 'smg'], 'railgun', allowed)).toEqual(['rifle', 'smg']);
   });
+
+  it('시대 제한(era)을 지정하면 다른 시대 무기를 차단하고 해당 시대 기본 무기로 폴백한다', () => {
+    const ww2Allowed = new Set(['silenced_pistol', 'rifle', 'smg', 'assault_rifle'] as const);
+    expect(validateLoadout(['assault_rifle', 'plasma_rifle', 'rifle'], ww2Allowed, 'ww2')).toEqual([
+      'rifle',
+    ]);
+    expect(
+      validateLoadout(['assault_rifle', 'railgun'], new Set(['assault_rifle'] as const), 'modern'),
+    ).toEqual(['assault_rifle']);
+    expect(validateLoadout(['rifle', 'smg'], undefined, 'future')).toEqual(['plasma_rifle']);
+
+    const toggledCrossEra = toggleLoadoutWeapon(
+      ['silenced_pistol', 'rifle'],
+      'plasma_rifle',
+      undefined,
+      'ww2',
+    );
+    expect(toggledCrossEra).toEqual(['silenced_pistol', 'rifle']);
+  });
 });

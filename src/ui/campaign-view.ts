@@ -6,7 +6,6 @@ import {
   isCampaignUnlocked,
   isStageUnlocked,
 } from '../core/campaign/progression';
-import { GAME_MODES } from '../core/modes/mode-engine';
 import { COVER_ART_URL, ERA_ART_URLS } from '../domain/art-assets';
 import { DEFAULT_STAGE_DIFFICULTY, getMapForStage } from '../domain/maps';
 import type { CampaignTabId, StageId } from '../domain/types';
@@ -55,7 +54,7 @@ export function renderCampaignView(
     ui.campaignBannerYear.textContent = 'SPECIAL EVENT';
     ui.campaignClearLabel.textContent = `${tabCleared} / ${EVENT_STAGES.length} CLEARED`;
     ui.campaignBannerTitle.textContent = 'EVENT OPS';
-    ui.campaignBannerSub.textContent = '해변 상륙, 사방 방어, 신사 항전, 보안 돌파 (상시 개방)';
+    ui.campaignBannerSub.textContent = '시대별 상시 개방 이벤트 전장 (6)';
     ui.campaignClearFill.style.width = `${Math.round((tabCleared / EVENT_STAGES.length) * 100)}%`;
   } else {
     const activeCamp = CAMPAIGNS.find((c) => c.id === state.selectedTab) ?? CAMPAIGNS[0]!;
@@ -72,7 +71,6 @@ export function renderCampaignView(
   for (const stage of tabStages) {
     const unlocked = isStageUnlocked(stage.id, state.progress);
     const cleared = state.progress.clearedStages.includes(stage.id);
-    const modeMeta = GAME_MODES.find((m) => m.id === stage.mode) ?? GAME_MODES[0]!;
     const bestScore = state.progress.stageBestScores[stage.id] ?? 0;
     const diff =
       getMapForStage(stage.id, stage.mode, stage.era).difficulty ?? DEFAULT_STAGE_DIFFICULTY;
@@ -97,7 +95,6 @@ export function renderCampaignView(
         ${getModeIconSvg(stage.mode)}
         <div class="stage-title-block">
           <strong>${stage.title}</strong>
-          <small>${modeMeta.name} | ${stage.subtitle}</small>
         </div>
       </div>
       <div class="stage-rewards"></div>

@@ -88,6 +88,7 @@ export type BattleHudState = {
   domination: DominationHud | null;
   hvtRemaining: number;
   hvtTotal: number;
+  extractionActive: boolean;
   stealthAlert: AlertState;
   meleeReady: boolean;
   meleeInRange: boolean;

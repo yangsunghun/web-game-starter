@@ -51,44 +51,58 @@ const STEALTH_IDS = [
   'ww2-3',
   'ww2-4',
   'ww2-5',
+  'ww2-6',
+  'ww2-7',
+  'ww2-8',
+  'ww2-9',
+  'ww2-10',
   'mod-1',
   'mod-2',
   'mod-3',
   'mod-4',
+  'mod-5',
+  'mod-6',
+  'mod-7',
+  'mod-8',
+  'mod-9',
   'fut-1',
   'fut-2',
   'fut-3',
   'fut-4',
+  'fut-5',
+  'fut-6',
+  'fut-7',
+  'fut-8',
+  'fut-9',
 ] as const;
 
-describe('19 unique stage maps (15 campaign + 4 event)', () => {
-  it('모든 19개 스테이지는 고유한 전용 맵, theater, TerrainZone을 가진다', () => {
+describe('36 unique stage maps (30 campaign + 6 event)', () => {
+  it('모든 36개 스테이지는 고유한 전용 맵과 TerrainZone을 가지며 19종 theater를 모두 사용한다', () => {
     const instances = new Set<BattlefieldConfig>();
     const theaters = new Set<string>();
     for (const stage of ALL_STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
-      expect(instances.has(map)).toBe(false);
+      expect(instances.has(map), `${stage.id} duplicate map`).toBe(false);
       instances.add(map);
-      expect(theaters.has(map.theater)).toBe(false);
       theaters.add(map.theater);
-      expect(map.zones?.length ?? 0).toBeGreaterThan(0);
+      expect(map.zones?.length ?? 0, `${stage.id} zones`).toBeGreaterThan(0);
     }
-    expect(instances.size).toBe(19);
+    expect(instances.size).toBe(36);
     expect(theaters.size).toBe(19);
   });
 
-  it('고정 화면(fixedCamera) 맵 5종은 정확히 960x580 크기이다', () => {
-    const fixedIds = ['ww2-1', 'ev-defense', 'ev-shrine', 'mod-5', 'fut-1'] as const;
+  it('고정 화면(fixedCamera) 맵 6종은 정확히 960x580 크기이다', () => {
+    const fixedIds = ['ww2-1', 'ev-defense', 'ev-shrine', 'ev-metro', 'mod-10', 'fut-1'] as const;
     for (const id of fixedIds) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
-      expect(map.fixedCamera).toBe(true);
-      expect(map.width).toBe(960);
-      expect(map.height).toBe(580);
+      expect(map.fixedCamera, id).toBe(true);
+      expect(map.width, id).toBe(960);
+      expect(map.height, id).toBe(580);
     }
   });
 
-  it('모든 스폰, 거점, HQ, 증원 좌표는 맵 경계 안에 존재한다', () => {
+  it('모든 스폰, 탈출 지점, 거점, HQ, 증원 좌표는 맵 경계 안에 존재한다', () => {
     for (const stage of ALL_STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       const check = (x: number, y: number, label: string) => {
@@ -106,19 +120,27 @@ describe('19 unique stage maps (15 campaign + 4 event)', () => {
       for (const t of map.enemyTurrets ?? []) check(t.x, t.y, 'enemyTurret');
       if (map.hq) check(map.hq.x, map.hq.y, 'hq');
       if (map.captureZone) check(map.captureZone.x, map.captureZone.y, 'captureZone');
+      if (map.extractionZone) check(map.extractionZone.x, map.extractionZone.y, 'extractionZone');
       for (const pt of map.dominationPoints ?? []) check(pt.x, pt.y, `dom-${pt.id}`);
       for (const p of map.allyReinforcePoints ?? []) check(p.x, p.y, 'allyReinforce');
       for (const p of map.enemyReinforcePoints ?? []) check(p.x, p.y, 'enemyReinforce');
     }
   });
 
-  it('모든 맵의 스폰, 순찰 웨이포인트, 터렛은 이동 차단 구조물과 겹치지 않는다', () => {
+  it('모든 맵의 스폰, 탈출 지점, 순찰 웨이포인트, 터렛은 이동 차단 구조물과 겹치지 않는다', () => {
     for (const stage of ALL_STAGES) {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(
         overlapsBlockingCover(map, map.playerSpawn.x, map.playerSpawn.y, 16),
         `${stage.id} playerSpawn (${map.playerSpawn.x},${map.playerSpawn.y})`,
       ).toBeNull();
+
+      if (map.extractionZone) {
+        expect(
+          overlapsBlockingCover(map, map.extractionZone.x, map.extractionZone.y, 16),
+          `${stage.id} extractionZone (${map.extractionZone.x},${map.extractionZone.y})`,
+        ).toBeNull();
+      }
 
       for (const a of map.allies) {
         expect(
@@ -149,7 +171,7 @@ describe('19 unique stage maps (15 campaign + 4 event)', () => {
     }
   });
 
-  it('잠입 암살(SPEC-OPS) 맵 13종은 HVT 2명 이상과 스케일된 탐지 거리 기준 시작 프레임 0 LOS 차단을 보장한다', () => {
+  it('잠입 암살(SPEC-OPS) 맵 28종은 탈출 지점(extractionZone), HVT 2명 이상, 프레임 0 LOS 차단을 보장한다', () => {
     for (const id of STEALTH_IDS) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
@@ -158,6 +180,7 @@ describe('19 unique stage maps (15 campaign + 4 event)', () => {
       const enemies = map.waves[0] ?? [];
       const hvtCount = enemies.filter((e) => e.hvt).length;
       const detectMult = map.difficulty?.enemyDetectMult ?? 1;
+      expect(map.extractionZone, `${id} extractionZone defined`).toBeDefined();
       expect(hvtCount, `${id} HVT count`).toBeGreaterThanOrEqual(2);
       expect(map.allies, `${id} solo allies`).toHaveLength(0);
 
@@ -178,7 +201,7 @@ describe('19 unique stage maps (15 campaign + 4 event)', () => {
     }
   });
 
-  it('잠입 암살 맵 13종은 스폰 구역 다양성(최소 5곳 이상)을 가진다', () => {
+  it('잠입 암살 맵 28종은 스폰 구역 다양성(최소 5곳 이상)을 가진다', () => {
     const regions = new Set<string>();
     for (const id of STEALTH_IDS) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
@@ -192,7 +215,7 @@ describe('19 unique stage maps (15 campaign + 4 event)', () => {
     expect(regions.size).toBeGreaterThanOrEqual(5);
   });
 
-  it('잠입 암살 스테이지 13종은 진행 순서대로 난이도(위협 지수, 티어)가 상승한다', () => {
+  it('잠입 암살 스테이지 28종은 진행 순서대로 난이도(위협 지수, 티어)가 상승한다', () => {
     let prevThreat = 0;
     let prevTier = 0;
     for (const id of STEALTH_IDS) {

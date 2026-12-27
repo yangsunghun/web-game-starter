@@ -92,6 +92,7 @@ export type BattleWorldState = {
   captureProgress: number;
   captureActive: boolean;
   captureContested: boolean;
+  extractionActive: boolean;
   hqHp: number;
   hqMaxHp: number;
   hqHitFlashMs: number;
@@ -227,6 +228,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     captureProgress: 0,
     captureActive: false,
     captureContested: false,
+    extractionActive: false,
     hqHp: mapConfig.hq?.maxHp ?? 0,
     hqMaxHp: mapConfig.hq?.maxHp ?? 0,
     hqHitFlashMs: 0,

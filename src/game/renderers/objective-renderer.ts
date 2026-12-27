@@ -12,6 +12,7 @@ export type ObjectivesRenderInput = {
   captureActive: boolean;
   captureContested: boolean;
   captureProgress: number;
+  extractionActive: boolean;
   dominationState: DominationState | null;
   hqHp: number;
   hqMaxHp: number;
@@ -56,6 +57,38 @@ export function renderObjectives(
         -Math.PI / 2 + input.captureProgress * Math.PI * 2,
       );
       g.strokePath();
+    }
+  }
+
+  if (mapConfig.extractionZone) {
+    const ez = mapConfig.extractionZone;
+    const pulse = 0.5 + 0.5 * Math.sin(input.timeNowMs * 0.009);
+    const active = input.extractionActive;
+    g.fillStyle(active ? 0x5cff9a : 0x4b9968, active ? 0.14 + pulse * 0.1 : 0.06);
+    g.fillCircle(ez.x, ez.y, ez.radius);
+    g.lineStyle(active ? 3.5 : 2.2, active ? 0x5cff9a : 0x4b9968, active ? 0.95 : 0.42);
+    g.strokeCircle(ez.x, ez.y, ez.radius);
+    if (active) {
+      g.lineStyle(2.2, 0x9effc2, 0.75 * (1 - pulse * 0.4));
+      g.strokeCircle(ez.x, ez.y, Math.max(12, ez.radius * (0.35 + pulse * 0.55)));
+      if (input.playerUnit?.alive) {
+        const px = input.playerUnit.zone.x;
+        const py = input.playerUnit.zone.y;
+        const dist = Math.hypot(ez.x - px, ez.y - py);
+        if (dist > ez.radius + 36) {
+          const ang = Math.atan2(ez.y - py, ez.x - px);
+          const ax = px + Math.cos(ang) * (input.playerUnit.radius + 26);
+          const ay = py + Math.sin(ang) * (input.playerUnit.radius + 26);
+          const tx = ax + Math.cos(ang) * 12;
+          const ty = ay + Math.sin(ang) * 12;
+          const lx = ax + Math.cos(ang + 2.4) * 9;
+          const ly = ay + Math.sin(ang + 2.4) * 9;
+          const rx = ax + Math.cos(ang - 2.4) * 9;
+          const ry = ay + Math.sin(ang - 2.4) * 9;
+          g.fillStyle(0x5cff9a, 0.95);
+          g.fillTriangle(tx, ty, lx, ly, rx, ry);
+        }
+      }
     }
   }
 

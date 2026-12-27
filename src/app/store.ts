@@ -1,9 +1,9 @@
 import {
   createCampaignStorage,
+  getAllowedWeaponsForEra,
   getNextPlayableStageId,
+  getStageById,
   getUnlockedThrowables,
-  getUnlockedWeapons,
-  STARTER_WEAPONS,
   type CampaignProgress,
   type CampaignTabId,
   type StageId,
@@ -23,6 +23,7 @@ export type AppState = {
   selectedTab: CampaignTabId;
   selectedStageId: StageId;
   selectedThrowable: ThrowableId;
+  selectedLoadoutByEra: Record<EraId, WeaponId[]>;
   selectedLoadout: WeaponId[];
   armoryFilter: 'all' | EraId;
   recentlyUnlocked: Set<WeaponId>;
@@ -32,23 +33,50 @@ export type AppState = {
 export function createAppStore() {
   const storage = createCampaignStorage();
   const initialProgress = storage.read();
+  const initialStageId = getNextPlayableStageId(initialProgress);
+  const initialEra = getStageById(initialStageId).era;
+
+  const selectedLoadoutByEra: Record<EraId, WeaponId[]> = {
+    ww2: validateLoadout(
+      ['silenced_pistol', 'rifle'],
+      getAllowedWeaponsForEra(initialProgress, 'ww2'),
+      'ww2',
+    ),
+    modern: validateLoadout(
+      ['assault_rifle'],
+      getAllowedWeaponsForEra(initialProgress, 'modern'),
+      'modern',
+    ),
+    future: validateLoadout(
+      ['plasma_rifle'],
+      getAllowedWeaponsForEra(initialProgress, 'future'),
+      'future',
+    ),
+  };
+
   const state: AppState = {
     progress: initialProgress,
     playState: 'briefing',
     briefingView: 'title',
     selectedTab: 'ww2',
-    selectedStageId: getNextPlayableStageId(initialProgress),
+    selectedStageId: initialStageId,
     selectedThrowable: 'frag',
-    selectedLoadout: validateLoadout(STARTER_WEAPONS, getUnlockedWeapons(initialProgress)),
+    selectedLoadoutByEra,
+    selectedLoadout: selectedLoadoutByEra[initialEra],
     armoryFilter: 'all',
     recentlyUnlocked: new Set<WeaponId>(),
     pendingNextStageId: null,
   };
 
   function syncSelectionToUnlocks() {
-    const unlockedWeapons = getUnlockedWeapons(state.progress);
+    const stage = getStageById(state.selectedStageId);
+    const era = stage.era;
+    for (const e of ['ww2', 'modern', 'future'] as const) {
+      const allowed = getAllowedWeaponsForEra(state.progress, e);
+      state.selectedLoadoutByEra[e] = validateLoadout(state.selectedLoadoutByEra[e], allowed, e);
+    }
+    state.selectedLoadout = state.selectedLoadoutByEra[era];
     const unlockedThrowables = getUnlockedThrowables(state.progress);
-    state.selectedLoadout = validateLoadout(state.selectedLoadout, unlockedWeapons);
     if (!unlockedThrowables.has(state.selectedThrowable)) {
       state.selectedThrowable = 'frag';
     }

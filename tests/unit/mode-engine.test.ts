@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createDominationState,
+  isInsideExtractionZone,
   stepCaptureZone,
   stepDominationState,
 } from '../../src/core/modes/mode-engine';
@@ -72,5 +73,13 @@ describe('domination mode', () => {
       5000,
     );
     expect(win.winner).toBe('ally');
+  });
+
+  it('isInsideExtractionZone은 탈출 지점 반경 내외를 정확히 판정한다', () => {
+    const zone = { x: 200, y: 150, radius: 50 };
+    expect(isInsideExtractionZone(200, 150, zone)).toBe(true);
+    expect(isInsideExtractionZone(250, 150, zone)).toBe(true);
+    expect(isInsideExtractionZone(251, 150, zone)).toBe(false);
+    expect(isInsideExtractionZone(240, 240, zone)).toBe(false);
   });
 });

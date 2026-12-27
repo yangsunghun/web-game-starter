@@ -1,6 +1,10 @@
 import type { UnitRole } from '../../core/ai/squad-ai';
 import { WAVE_CLEAR_BONUS_GOLD } from '../../core/modes/defense-economy';
-import { stepCaptureZone, stepDominationState } from '../../core/modes/mode-engine';
+import {
+  isInsideExtractionZone,
+  stepCaptureZone,
+  stepDominationState,
+} from '../../core/modes/mode-engine';
 import {
   countAlive,
   countAliveHvts,
@@ -41,8 +45,28 @@ export function updateModeState(
   if (world.startConfig.mode === 'stealth') {
     const hvtLeft = countAliveHvts(world);
     if (hvtLeft === 0) {
-      if (world.alertCount === 0) world.score += 600; // Ghost bonus!
-      finishBattle(world, ctx, true);
+      const exfil = world.mapConfig.extractionZone;
+      if (!exfil) {
+        if (world.alertCount === 0) world.score += 600; // Ghost bonus!
+        finishBattle(world, ctx, true);
+        return;
+      }
+      if (!world.extractionActive) {
+        world.extractionActive = true;
+        world.waveBanner = '표적 제거 완료! 탈출 지점(EXFIL)으로 이동하세요';
+        world.waveBannerTimerMs = 4200;
+        ctx.sound.playAmbush();
+        ctx.onAnnounce(world.waveBanner);
+        ctx.emitHud();
+      }
+      if (
+        world.playerUnit?.alive &&
+        isInsideExtractionZone(world.playerUnit.zone.x, world.playerUnit.zone.y, exfil)
+      ) {
+        if (world.alertCount === 0) world.score += 600; // Ghost bonus!
+        world.score += 200; // Exfil bonus!
+        finishBattle(world, ctx, true);
+      }
     }
     return;
   }

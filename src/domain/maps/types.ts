@@ -51,6 +51,12 @@ export type CaptureZoneConfig = {
   radius: number;
 };
 
+export type ExtractionZoneConfig = {
+  x: number;
+  y: number;
+  radius: number;
+};
+
 export type HqConfig = {
   x: number;
   y: number;
@@ -117,6 +123,7 @@ export type BattlefieldConfig = {
   covers: readonly CoverPlacement[];
   waves: readonly (readonly UnitSpawn[])[];
   captureZone?: CaptureZoneConfig;
+  extractionZone?: ExtractionZoneConfig;
   hq?: HqConfig;
   turretPads?: readonly TurretPad[];
   enemyTurrets?: readonly EnemyTurretConfig[];

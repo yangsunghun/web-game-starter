@@ -5,6 +5,7 @@ import {
   createCampaignStorage,
   createEmptyProgress,
   EVENT_STAGES,
+  getAllowedWeaponsForEra,
   getNextPlayableStageId,
   getThrowableUnlockStage,
   getUnlockedThrowables,
@@ -18,14 +19,14 @@ import {
   STARTER_THROWABLES,
   STARTER_WEAPONS,
 } from '../../src/core/campaign/progression';
-import { THROWABLES, WEAPONS } from '../../src/domain/weapons';
+import { getWeaponById, STEALTH_KITS, THROWABLES, WEAPONS } from '../../src/domain/weapons';
 
 describe('campaign progression', () => {
-  it('시작 무기 + 15개 메인 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {
+  it('시작 무기 + 30개 메인 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {
     const weaponSeen = new Set<string>(STARTER_WEAPONS);
     for (const stage of STAGES) {
       for (const wid of stage.rewardWeapons) {
-        expect(weaponSeen.has(wid)).toBe(false);
+        expect(weaponSeen.has(wid), wid).toBe(false);
         weaponSeen.add(wid);
       }
     }
@@ -37,7 +38,7 @@ describe('campaign progression', () => {
     const throwSeen = new Set<string>(STARTER_THROWABLES);
     for (const stage of STAGES) {
       for (const tid of stage.rewardThrowables) {
-        expect(throwSeen.has(tid)).toBe(false);
+        expect(throwSeen.has(tid), tid).toBe(false);
         throwSeen.add(tid);
       }
     }
@@ -51,21 +52,39 @@ describe('campaign progression', () => {
     expect(getWeaponUnlockStage('rifle')).toBeNull();
     expect(getWeaponUnlockStage('smg')?.code).toBe('1-1');
     expect(getWeaponUnlockStage('shotgun')?.code).toBe('1-2');
-    expect(getWeaponUnlockStage('railgun')?.code).toBe('3-5');
+    expect(getWeaponUnlockStage('assault_rifle')?.code).toBe('1-10');
+    expect(getWeaponUnlockStage('plasma_rifle')?.code).toBe('2-10');
+    expect(getWeaponUnlockStage('railgun')?.code).toBe('3-8');
     expect(getThrowableUnlockStage('frag')).toBeNull();
     expect(getThrowableUnlockStage('flashbang')?.code).toBe('2-2');
     expect(getThrowableUnlockStage('emp')?.code).toBe('3-1');
   });
 
-  it('메인 스테이지 대부분(13/15)은 단독 암살(stealth)이며 이벤트 스테이지 4종은 항상 개방된다', () => {
+  it('모든 시대 고정 키트와 시대별 허용 무기는 해당 시대 무기만 포함한다', () => {
+    for (const era of ['ww2', 'modern', 'future'] as const) {
+      for (const wid of STEALTH_KITS[era].weapons) {
+        expect(getWeaponById(wid).era, `${era} kit ${wid}`).toBe(era);
+      }
+      const allowed = getAllowedWeaponsForEra(createEmptyProgress(), era);
+      expect(allowed.size).toBeGreaterThan(0);
+      for (const wid of allowed) {
+        expect(getWeaponById(wid).era, `${era} allowed ${wid}`).toBe(era);
+      }
+    }
+  });
+
+  it('메인 스테이지 대부분(28/30)은 단독 암살(stealth)이며 이벤트 스테이지 6종은 항상 개방된다', () => {
     const stealthCount = STAGES.filter((s) => s.mode === 'stealth').length;
-    expect(stealthCount).toBe(13);
+    expect(stealthCount).toBe(28);
+    expect(STAGES.length).toBe(30);
 
     const progress = createEmptyProgress();
     expect(EVENT_STAGES.map((s) => s.id)).toEqual([
       'ev-beach',
       'ev-defense',
       'ev-shrine',
+      'ev-metro',
+      'ev-convoy',
       'ev-omega',
     ]);
     for (const ev of EVENT_STAGES) {
@@ -103,22 +122,39 @@ describe('campaign progression', () => {
     expect(replay.newlyUnlockedThrowables).toEqual([]);
     expect(replay.nextProgress.stageBestScores['ww2-1']).toBe(800);
 
-    // Clearing ww2-2..ww2-5 unlocks Modern campaign
-    for (const id of ['ww2-2', 'ww2-3', 'ww2-4'] as const) {
-      progress = recordStageClear(progress, id, 600).nextProgress;
+    // Clearing ww2-2..ww2-10 unlocks Modern campaign & assault_rifle
+    for (let i = 2; i <= 9; i += 1) {
+      progress = recordStageClear(
+        progress,
+        `ww2-${i}` as (typeof STAGES)[number]['id'],
+        600,
+      ).nextProgress;
       expect(isCampaignUnlocked('modern', progress)).toBe(false);
     }
-    progress = recordStageClear(progress, 'ww2-5', 900).nextProgress;
+    const w10 = recordStageClear(progress, 'ww2-10', 900);
+    progress = w10.nextProgress;
+    expect(w10.newlyUnlockedWeapons).toEqual(['assault_rifle']);
     expect(isCampaignUnlocked('modern', progress)).toBe(true);
     expect(isCampaignUnlocked('future', progress)).toBe(false);
 
-    // Clearing mod-1 unlocks assault_rifle; mod-2 unlocks flashbang
-    const m1 = recordStageClear(progress, 'mod-1', 700);
-    expect(m1.newlyUnlockedWeapons).toEqual(['assault_rifle']);
-    const m2 = recordStageClear(m1.nextProgress, 'mod-2', 750);
+    // Clearing mod-2 unlocks flashbang; mod-10 unlocks plasma_rifle & Future campaign
+    progress = recordStageClear(progress, 'mod-1', 700).nextProgress;
+    const m2 = recordStageClear(progress, 'mod-2', 750);
     expect(m2.newlyUnlockedThrowables).toEqual(['flashbang']);
     expect(getUnlockedThrowables(m2.nextProgress).has('flashbang')).toBe(true);
     expect(getUnlockedWeapons(m2.nextProgress).has('assault_rifle')).toBe(true);
+    progress = m2.nextProgress;
+    for (let i = 3; i <= 9; i += 1) {
+      progress = recordStageClear(
+        progress,
+        `mod-${i}` as (typeof STAGES)[number]['id'],
+        700,
+      ).nextProgress;
+      expect(isCampaignUnlocked('future', progress)).toBe(false);
+    }
+    const m10 = recordStageClear(progress, 'mod-10', 950);
+    expect(m10.newlyUnlockedWeapons).toEqual(['plasma_rifle']);
+    expect(isCampaignUnlocked('future', m10.nextProgress)).toBe(true);
   });
 
   it('recordStageScore는 미클리어 상태에서도 최고 점수만 저장한다', () => {

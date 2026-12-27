@@ -11,6 +11,7 @@ export type MinimapRenderInput = {
   mapConfig: BattlefieldConfig;
   coverRecords: readonly CoverRecord[];
   captureActive: boolean;
+  extractionActive: boolean;
   dominationState: DominationState | null;
   turrets: readonly TurretActor[];
   enemyTurrets: readonly EnemyTurretActor[];
@@ -77,6 +78,13 @@ export function renderMinimap(g: Phaser.GameObjects.Graphics, input: MinimapRend
     const cz = mapConfig.captureZone;
     g.lineStyle(1.5, input.captureActive ? 0x62f2ff : 0x7ea3ac, 0.9);
     g.strokeCircle(mx + cz.x * sx, my + cz.y * sy, cz.radius * sx);
+  }
+  if (mapConfig.extractionZone) {
+    const ez = mapConfig.extractionZone;
+    g.fillStyle(0x5cff9a, input.extractionActive ? 0.55 : 0.22);
+    g.fillCircle(mx + ez.x * sx, my + ez.y * sy, Math.max(3.5, ez.radius * sx));
+    g.lineStyle(input.extractionActive ? 2.2 : 1.2, 0x5cff9a, input.extractionActive ? 1 : 0.55);
+    g.strokeCircle(mx + ez.x * sx, my + ez.y * sy, Math.max(4, ez.radius * sx));
   }
   if (input.dominationState) {
     for (const pt of input.dominationState.points) {

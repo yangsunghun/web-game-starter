@@ -158,8 +158,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin-top: auto;
-  margin-bottom: auto;
+  margin-top: 4px;
+  margin-bottom: 12px;
 }
 
 .stage-card {

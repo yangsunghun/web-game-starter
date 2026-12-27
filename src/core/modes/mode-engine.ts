@@ -47,6 +47,14 @@ export type CaptureStepResult = {
   captured: boolean;
 };
 
+export function isInsideExtractionZone(
+  x: number,
+  y: number,
+  zone: { x: number; y: number; radius: number },
+): boolean {
+  return Math.hypot(x - zone.x, y - zone.y) <= zone.radius;
+}
+
 export function stepCaptureZone(
   progress: number,
   alliesInside: number,

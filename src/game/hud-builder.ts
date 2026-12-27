@@ -35,6 +35,7 @@ export type HudBuildInput = {
   hqMaxHp: number;
   hvtRemaining: number;
   hvtTotal: number;
+  extractionActive: boolean;
   stealthAlert: AlertState;
   meleeReady: boolean;
   meleeInRange: boolean;
@@ -146,6 +147,7 @@ export function buildHudState(input: HudBuildInput): BattleHudState {
       : null,
     hvtRemaining: input.hvtRemaining,
     hvtTotal: input.hvtTotal,
+    extractionActive: input.extractionActive,
     stealthAlert: input.stealthAlert,
     meleeReady: input.meleeReady,
     meleeInRange: input.meleeInRange,

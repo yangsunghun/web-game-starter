@@ -84,7 +84,9 @@ export function createHudView(
       ui.stealthStatus.textContent = alertLabel;
       ui.stealthStatus.classList.toggle('suspicious', hud.stealthAlert === 'suspicious');
       ui.stealthStatus.classList.toggle('alert', hud.stealthAlert === 'alert');
-      ui.objectiveStatus.textContent = `HVT ${hud.hvtRemaining}/${hud.hvtTotal}`;
+      ui.objectiveStatus.textContent = hud.extractionActive
+        ? 'EXFIL 탈출 이동'
+        : `HVT ${hud.hvtRemaining}/${hud.hvtTotal}`;
     } else if (hud.mode === 'defense') {
       ui.stealthStatus.hidden = true;
       ui.objectiveStatus.textContent = `HQ ${hud.hqHp}/${hud.hqMaxHp} | WAVE ${hud.wave}/${hud.totalWaves}`;

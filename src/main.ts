@@ -1,14 +1,15 @@
 import { createAppStore, type BriefingView, type PlayState } from './app/store';
 import { SoundEngine } from './audio/sfx';
 import {
+  getAllowedWeaponsForEra,
   getNextPlayableStageId,
   getStageById,
   getUnlockedThrowables,
   getUnlockedWeapons,
   recordStageClear,
   recordStageScore,
-  STARTER_WEAPONS,
 } from './core/campaign/progression';
+import { getWeaponById } from './domain/weapons';
 import { DirectionInput } from './core/direction-input';
 import { MAX_LOADOUT_SLOTS, validateLoadout } from './core/loadout/loadout';
 import { COVER_ART_URL } from './domain/art-assets';
@@ -123,6 +124,8 @@ function renderBriefing() {
       },
       onToggleWeapon: (id, nextLoadout) => {
         state.recentlyUnlocked.delete(id);
+        const stageEra = getStageById(state.selectedStageId).era;
+        state.selectedLoadoutByEra[stageEra] = nextLoadout;
         state.selectedLoadout = nextLoadout;
         renderBriefing();
       },
@@ -141,7 +144,7 @@ function setState(next: PlayState, detail = '') {
 async function ensureGameAndStart(): Promise<void> {
   syncSelectionToUnlocks();
   const stage = getStageById(state.selectedStageId);
-  const unlockedWeapons = getUnlockedWeapons(state.progress);
+  const allowedForStage = getAllowedWeaponsForEra(state.progress, stage.era);
   const unlockedThrowables = getUnlockedThrowables(state.progress);
   const fixedKit = stage.fixedKit;
   const config: BattleStartConfig = {
@@ -150,7 +153,7 @@ async function ensureGameAndStart(): Promise<void> {
     era: stage.era,
     weaponIds: fixedKit
       ? fixedKit.weapons
-      : validateLoadout(state.selectedLoadout, unlockedWeapons),
+      : validateLoadout(state.selectedLoadout, allowedForStage, stage.era),
     throwableId: fixedKit
       ? fixedKit.throwable
       : unlockedThrowables.has(state.selectedThrowable)
@@ -216,11 +219,10 @@ async function ensureGameAndStart(): Promise<void> {
           if (result.newlyUnlockedWeapons.length > 0) {
             for (const wid of result.newlyUnlockedWeapons) {
               state.recentlyUnlocked.add(wid);
-              if (
-                state.selectedLoadout.length < MAX_LOADOUT_SLOTS &&
-                !state.selectedLoadout.includes(wid)
-              ) {
-                state.selectedLoadout = [...state.selectedLoadout, wid];
+              const wEra = getWeaponById(wid).era;
+              const eraList = state.selectedLoadoutByEra[wEra];
+              if (eraList.length < MAX_LOADOUT_SLOTS && !eraList.includes(wid)) {
+                state.selectedLoadoutByEra[wEra] = [...eraList, wid];
               }
             }
           }
@@ -350,7 +352,22 @@ ui.resetProgress.addEventListener(
     state.selectedTab = 'ww2';
     state.selectedStageId = 'ww2-1';
     state.selectedThrowable = 'frag';
-    state.selectedLoadout = validateLoadout(STARTER_WEAPONS, getUnlockedWeapons(state.progress));
+    state.selectedLoadoutByEra.ww2 = validateLoadout(
+      ['silenced_pistol', 'rifle'],
+      getUnlockedWeapons(state.progress),
+      'ww2',
+    );
+    state.selectedLoadoutByEra.modern = validateLoadout(
+      ['assault_rifle'],
+      getAllowedWeaponsForEra(state.progress, 'modern'),
+      'modern',
+    );
+    state.selectedLoadoutByEra.future = validateLoadout(
+      ['plasma_rifle'],
+      getAllowedWeaponsForEra(state.progress, 'future'),
+      'future',
+    );
+    state.selectedLoadout = state.selectedLoadoutByEra.ww2;
     renderBriefing();
   },
   listenerOptions,

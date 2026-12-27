@@ -561,9 +561,19 @@ export function getWeaponNoiseRadius(weapon: WeaponSpec): number {
 export const STEALTH_KITS: Record<EraId, { weapons: readonly WeaponId[]; throwable: ThrowableId }> =
   {
     ww2: { weapons: ['silenced_pistol', 'sniper'], throwable: 'frag' },
-    modern: { weapons: ['silenced_pistol', 'silenced_smg'], throwable: 'flashbang' },
-    future: { weapons: ['silenced_pistol', 'railgun'], throwable: 'emp' },
+    modern: { weapons: ['silenced_smg', 'dmr'], throwable: 'flashbang' },
+    future: { weapons: ['plasma_rifle', 'railgun'], throwable: 'emp' },
   };
+
+export const ERA_FALLBACK_WEAPONS: Record<EraId, readonly WeaponId[]> = {
+  ww2: ['silenced_pistol', 'rifle'],
+  modern: ['assault_rifle'],
+  future: ['plasma_rifle'],
+};
+
+export function getWeaponsByEra(era: EraId): WeaponSpec[] {
+  return WEAPONS.filter((w) => w.era === era);
+}
 
 export const MELEE_SPEC = {
   range: 56,
