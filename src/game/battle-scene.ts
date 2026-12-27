@@ -355,7 +355,13 @@ export class BattleScene extends Phaser.Scene {
         this.startConfig.era === 'future' && placement.kind === 'sandbag'
           ? 'energy_barrier'
           : placement.kind;
-      const entity = createCoverEntity(this.world.nextId++, { ...placement, kind });
+      const isDefenseBarricade =
+        this.startConfig.mode === 'defense' && placement.kind === 'sandbag';
+      const entity = createCoverEntity(
+        this.world.nextId++,
+        { ...placement, kind },
+        isDefenseBarricade ? { indestructible: true } : undefined,
+      );
       const zone = this.add.zone(entity.x, entity.y, entity.width, entity.height);
       if (entity.stats.blocksMovement) {
         this.physics.add.existing(zone, true);

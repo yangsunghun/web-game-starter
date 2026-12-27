@@ -159,8 +159,15 @@ export type CoverEntity = {
   stats: CoverStats;
 };
 
-export function createCoverEntity(id: number, placement: CoverPlacementInput): CoverEntity {
-  const stats = COVER_STATS[placement.kind];
+export function createCoverEntity(
+  id: number,
+  placement: CoverPlacementInput,
+  opts?: { indestructible?: boolean },
+): CoverEntity {
+  const baseStats = COVER_STATS[placement.kind];
+  const stats: CoverStats = opts?.indestructible
+    ? { ...baseStats, destructible: false, maxHp: Number.POSITIVE_INFINITY }
+    : baseStats;
   return {
     id,
     kind: placement.kind,

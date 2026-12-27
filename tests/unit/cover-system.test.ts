@@ -98,4 +98,18 @@ describe('cover-system', () => {
       expect(prop.stats.destructible).toBe(false);
     }
   });
+
+  it('indestructible 옵션이 지정된 모래주머니 바리케이드는 파괴되지 않는다', () => {
+    const barricade = createCoverEntity(
+      9,
+      { kind: 'sandbag', x: 300, y: 200, width: 24, height: 92 },
+      { indestructible: true },
+    );
+    expect(barricade.stats.destructible).toBe(false);
+    expect(barricade.maxHp).toBe(Number.POSITIVE_INFINITY);
+    const res = damageCover(barricade, 999, 3);
+    expect(res.appliedDamage).toBe(0);
+    expect(res.destroyed).toBe(false);
+    expect(barricade.destroyed).toBe(false);
+  });
 });

@@ -55,18 +55,31 @@ export function renderEffects(g: Phaser.GameObjects.Graphics, input: EffectsRend
       g.fillCircle(p.x, p.y - lift, p.radius);
     } else if (p.kind === 'rocket' || p.kind === 'homing') {
       const col = p.kind === 'homing' ? 0xff9ef8 : 0xffbe5c;
+      const travel = Math.max(0, p.distanceTraveled);
+      const streakExtra = Math.min(26, travel * 0.06);
+      const outerLen = 24 + streakExtra;
+      const coreLen = 16 + streakExtra * 0.72;
       g.lineStyle(p.kind === 'homing' ? 8 : 10, col, 0.28);
-      g.lineBetween(p.x - nx * 24, p.y - ny * 24, p.x, p.y);
+      g.lineBetween(p.x - nx * outerLen, p.y - ny * outerLen, p.x, p.y);
       g.lineStyle(p.kind === 'homing' ? 3.5 : 4.2, col, 0.92);
-      g.lineBetween(p.x - nx * 16, p.y - ny * 16, p.x, p.y);
+      g.lineBetween(p.x - nx * coreLen, p.y - ny * coreLen, p.x, p.y);
       g.fillStyle(0xffffff, 0.96);
       g.fillCircle(p.x, p.y, p.radius * 0.9);
     } else {
-      const tailLen = p.kind === 'pellet' ? 11 : p.overclocked ? 26 : 19;
-      g.lineStyle(p.kind === 'pellet' ? 4.5 : p.overclocked ? 8 : 6, p.color, 0.28);
+      const travel = Math.max(0, p.distanceTraveled);
+      const baseLen = p.kind === 'pellet' ? 7 : p.overclocked ? 16 : 11;
+      const maxStretch = p.kind === 'pellet' ? 24 : p.overclocked ? 64 : 52;
+      const stretchRate = p.kind === 'pellet' ? 0.085 : p.overclocked ? 0.14 : 0.12;
+      const tailLen = Math.min(
+        travel + baseLen,
+        baseLen + Math.min(maxStretch, travel * stretchRate),
+      );
+      g.lineStyle(p.kind === 'pellet' ? 4.2 : p.overclocked ? 7.8 : 5.8, p.color, 0.22);
       g.lineBetween(p.x - nx * tailLen, p.y - ny * tailLen, p.x, p.y);
-      g.lineStyle(p.kind === 'pellet' ? 2 : p.overclocked ? 3.4 : 2.5, p.color, 0.95);
-      g.lineBetween(p.x - nx * tailLen * 0.85, p.y - ny * tailLen * 0.85, p.x, p.y);
+      g.lineStyle(p.kind === 'pellet' ? 2.2 : p.overclocked ? 3.4 : 2.6, p.color, 0.88);
+      g.lineBetween(p.x - nx * tailLen * 0.72, p.y - ny * tailLen * 0.72, p.x, p.y);
+      g.lineStyle(p.kind === 'pellet' ? 1.3 : p.overclocked ? 2.0 : 1.5, 0xfff8dc, 0.96);
+      g.lineBetween(p.x - nx * tailLen * 0.28, p.y - ny * tailLen * 0.28, p.x, p.y);
       g.fillStyle(0xffffff, 0.98);
       g.fillCircle(p.x, p.y, p.radius * 0.65);
     }

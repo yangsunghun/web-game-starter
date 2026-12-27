@@ -289,6 +289,7 @@ let cachedMapSignature = '';
 function buildMapSignature(mapConfig: BattlefieldConfig, era: EraId, scale: number): string {
   return [
     era,
+    mapConfig.mode,
     mapConfig.theater,
     mapConfig.width,
     mapConfig.height,
@@ -1006,7 +1007,10 @@ export function drawBattlefieldMarkings(
     const c = mapConfig.covers[i]!;
     if (c.kind === 'water_block') continue;
     const effectiveKind = era === 'future' && c.kind === 'sandbag' ? 'energy_barrier' : c.kind;
-    if (COVER_STATS[effectiveKind].destructible) continue;
+    const isIndestructible =
+      !COVER_STATS[effectiveKind].destructible ||
+      (mapConfig.mode === 'defense' && c.kind === 'sandbag');
+    if (!isIndestructible) continue;
     drawCoverToContext(
       ctx,
       effectiveKind,
