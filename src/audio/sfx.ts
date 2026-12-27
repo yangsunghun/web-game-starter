@@ -1,9 +1,27 @@
 import type { WeaponId } from '../domain/types';
+import { SFX_URLS, type SfxKey } from './sfx-manifest';
+
+type SampleOptions = {
+  volume?: number;
+  rate?: number;
+  rateJitter?: number;
+  filterType?: BiquadFilterType;
+  filterFreq?: number;
+  minIntervalMs?: number;
+};
+
+const MAX_ACTIVE_VOICES = 20;
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
   private muted = false;
   private noiseBuffer: AudioBuffer | null = null;
+  private readonly buffers = new Map<SfxKey, AudioBuffer>();
+  private readonly lastPlayedMs = new Map<SfxKey, number>();
+  private preloadStarted = false;
+  private activeVoices = 0;
 
   isMuted(): boolean {
     return this.muted;
@@ -11,16 +29,21 @@ export class SoundEngine {
 
   setMuted(muted: boolean): void {
     this.muted = muted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(muted ? 0 : 0.85, this.ctx.currentTime);
+    }
   }
 
   unlock(): void {
     if (this.muted) return;
     const context = this.ensureContext();
-    if (context && context.state === 'suspended') {
+    if (!context) return;
+    if (context.state === 'suspended') {
       void context.resume().catch(() => {
         // Ignore autoplay rejection errors gracefully.
       });
     }
+    this.preloadSamples(context);
   }
 
   private ensureContext(): AudioContext | null {
@@ -32,11 +55,43 @@ export class SoundEngine {
       if (!AudioCtor) return null;
       try {
         this.ctx = new AudioCtor();
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
+        compressor.knee.setValueAtTime(16, this.ctx.currentTime);
+        compressor.ratio.setValueAtTime(4, this.ctx.currentTime);
+        compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
+        compressor.release.setValueAtTime(0.14, this.ctx.currentTime);
+        const master = this.ctx.createGain();
+        master.gain.setValueAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime);
+        compressor.connect(master).connect(this.ctx.destination);
+        this.compressor = compressor;
+        this.masterGain = master;
       } catch {
         return null;
       }
     }
     return this.ctx;
+  }
+
+  private getOutputNode(ctx: AudioContext): AudioNode {
+    return this.compressor ?? ctx.destination;
+  }
+
+  private preloadSamples(ctx: AudioContext): void {
+    if (this.preloadStarted || typeof fetch !== 'function') return;
+    this.preloadStarted = true;
+    const entries = Object.entries(SFX_URLS) as [SfxKey, string][];
+    for (const [key, url] of entries) {
+      void fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((buf) => (buf ? ctx.decodeAudioData(buf) : null))
+        .then((decoded) => {
+          if (decoded) this.buffers.set(key, decoded);
+        })
+        .catch(() => {
+          // Gracefully fall back to procedural synthesis if a sample cannot decode.
+        });
+    }
   }
 
   private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
@@ -49,6 +104,54 @@ export class SoundEngine {
     }
     this.noiseBuffer = buffer;
     return buffer;
+  }
+
+  private playSample(key: SfxKey, opts: SampleOptions = {}): boolean {
+    if (this.muted) return false;
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return false;
+    const buffer = this.buffers.get(key);
+    if (!buffer) return false;
+
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const minInterval = opts.minIntervalMs ?? 0;
+    if (minInterval > 0) {
+      const prev = this.lastPlayedMs.get(key) ?? -Infinity;
+      if (nowMs - prev < minInterval) return true;
+    }
+    if (this.activeVoices >= MAX_ACTIVE_VOICES) return true;
+
+    this.lastPlayedMs.set(key, nowMs);
+    this.activeVoices += 1;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const jitter = opts.rateJitter ? (Math.random() * 2 - 1) * opts.rateJitter : 0;
+    src.playbackRate.setValueAtTime(Math.max(0.3, (opts.rate ?? 1) + jitter), ctx.currentTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(opts.volume ?? 0.5, ctx.currentTime);
+
+    const dest = this.getOutputNode(ctx);
+    if (opts.filterFreq && opts.filterType) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = opts.filterType;
+      filter.frequency.setValueAtTime(opts.filterFreq, ctx.currentTime);
+      src.connect(filter).connect(gain).connect(dest);
+    } else {
+      src.connect(gain).connect(dest);
+    }
+
+    src.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+    };
+    try {
+      src.start(ctx.currentTime);
+      return true;
+    } catch {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+      return false;
+    }
   }
 
   private playNoiseBurst(
@@ -70,7 +173,7 @@ export class SoundEngine {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.getOutputNode(ctx));
     src.start(now);
     src.stop(now + durationSec + 0.02);
   }
@@ -92,7 +195,7 @@ export class SoundEngine {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.getOutputNode(ctx));
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
   }
@@ -101,65 +204,184 @@ export class SoundEngine {
     if (this.muted) return;
     switch (weaponId) {
       case 'rifle':
+        if (this.playSample('rifle', { volume: 0.44, rate: 1.0, rateJitter: 0.05 })) return;
         this.playNoiseBurst(0.14, 0.16, 'bandpass', 1900, 320);
         this.playTone('triangle', 220, 65, 0.12, 0.14);
         break;
       case 'smg':
+        if (
+          this.playSample('mg', {
+            volume: 0.28,
+            rate: 1.18,
+            rateJitter: 0.06,
+            filterType: 'highpass',
+            filterFreq: 380,
+            minIntervalMs: 32,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.055, 0.09, 'highpass', 1300, 460);
         this.playTone('square', 280, 95, 0.045, 0.05);
         break;
       case 'mg42':
+        if (
+          this.playSample('mg', {
+            volume: 0.34,
+            rate: 0.94,
+            rateJitter: 0.05,
+            minIntervalMs: 30,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.06, 0.1, 'bandpass', 1650, 420);
         this.playTone('sawtooth', 240, 82, 0.045, 0.06);
         break;
       case 'sniper':
+        if (
+          this.playSample('rifle', {
+            volume: 0.56,
+            rate: 0.82,
+            rateJitter: 0.03,
+            filterType: 'lowpass',
+            filterFreq: 4200,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.24, 0.24, 'bandpass', 2200, 260);
         this.playTone('triangle', 190, 45, 0.22, 0.18);
         break;
       case 'assault_rifle':
+        if (
+          this.playSample('rifle', {
+            volume: 0.36,
+            rate: 1.15,
+            rateJitter: 0.05,
+            minIntervalMs: 36,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.08, 0.11, 'bandpass', 1500, 380);
         this.playTone('triangle', 240, 78, 0.065, 0.08);
         break;
       case 'dmr':
+        if (this.playSample('rifle', { volume: 0.48, rate: 0.93, rateJitter: 0.035 })) return;
         this.playNoiseBurst(0.16, 0.17, 'bandpass', 2000, 300);
         this.playTone('triangle', 210, 58, 0.14, 0.13);
         break;
       case 'grenade_launcher':
+        if (
+          this.playSample('launcher', {
+            volume: 0.48,
+            rate: 1.05,
+            rateJitter: 0.04,
+            filterType: 'lowpass',
+            filterFreq: 1100,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.19, 0.16, 'lowpass', 720, 140);
         this.playTone('sine', 150, 48, 0.18, 0.16);
         break;
       case 'plasma_rifle':
+        if (
+          this.playSample('plasma', {
+            volume: 0.34,
+            rate: 1.0,
+            rateJitter: 0.06,
+            minIntervalMs: 40,
+          })
+        ) {
+          return;
+        }
         this.playTone('sawtooth', 720, 210, 0.09, 0.085);
         this.playTone('sine', 1100, 420, 0.07, 0.05);
         break;
       case 'arc_cannon':
+        if (
+          this.playSample('emp', {
+            volume: 0.38,
+            rate: 1.48,
+            rateJitter: 0.07,
+            filterType: 'highpass',
+            filterFreq: 680,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.18, 0.15, 'highpass', 3200, 820);
         this.playTone('sawtooth', 1200, 180, 0.16, 0.11);
         break;
       case 'smart_launcher':
+        if (this.playSample('launcher', { volume: 0.44, rate: 1.25, rateJitter: 0.05 })) return;
         this.playNoiseBurst(0.22, 0.14, 'bandpass', 1200, 420);
         this.playTone('triangle', 480, 180, 0.2, 0.09);
         break;
       case 'silenced_pistol':
+        if (
+          this.playSample('pistol', {
+            volume: 0.2,
+            rate: 1.22,
+            rateJitter: 0.05,
+            filterType: 'lowpass',
+            filterFreq: 950,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.055, 0.075, 'bandpass', 950, 260);
         this.playTone('sine', 260, 88, 0.05, 0.055);
         break;
       case 'silenced_smg':
+        if (
+          this.playSample('pistol', {
+            volume: 0.18,
+            rate: 1.38,
+            rateJitter: 0.06,
+            filterType: 'lowpass',
+            filterFreq: 1050,
+            minIntervalMs: 36,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.04, 0.055, 'bandpass', 1050, 310);
         this.playTone('triangle', 220, 90, 0.035, 0.035);
         break;
       case 'shotgun':
+        if (this.playSample('shotgun', { volume: 0.56, rate: 1.0, rateJitter: 0.04 })) {
+          setTimeout(() => {
+            this.playSample('shotgun_cock', { volume: 0.22, rate: 1.05, rateJitter: 0.03 });
+          }, 190);
+          return;
+        }
         this.playNoiseBurst(0.22, 0.22, 'lowpass', 2400, 180);
         this.playTone('sawtooth', 160, 42, 0.18, 0.16);
         break;
       case 'flamethrower':
+        if (
+          this.playSample('flamethrower', {
+            volume: 0.18,
+            rate: 1.05,
+            rateJitter: 0.08,
+            minIntervalMs: 55,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.08, 0.055, 'bandpass', 620, 260);
         break;
       case 'bazooka':
+        if (this.playSample('launcher', { volume: 0.58, rate: 0.78, rateJitter: 0.04 })) return;
         this.playNoiseBurst(0.28, 0.18, 'bandpass', 850, 210);
         this.playTone('sawtooth', 130, 52, 0.25, 0.12);
         break;
       case 'railgun':
+        if (this.playSample('railgun', { volume: 0.52, rate: 0.96, rateJitter: 0.03 })) return;
         this.playTone('sawtooth', 980, 110, 0.28, 0.16);
         this.playTone('sine', 1650, 320, 0.24, 0.1);
         this.playNoiseBurst(0.16, 0.1, 'highpass', 2600, 700);
@@ -170,6 +392,17 @@ export class SoundEngine {
   playExplosion(scale = 1): void {
     if (this.muted) return;
     const clamped = Math.max(0.5, Math.min(1.5, scale));
+    const key: SfxKey = clamped < 0.85 ? 'explosion_mini' : 'explosion';
+    const rate = Math.max(0.68, Math.min(1.22, 1.15 - clamped * 0.22));
+    if (this.playSample(key, { volume: 0.62, rate, rateJitter: 0.05, minIntervalMs: 45 })) {
+      this.playSample('explosion_crunch', {
+        volume: 0.28,
+        rate: rate * 0.95,
+        rateJitter: 0.06,
+        minIntervalMs: 55,
+      });
+      return;
+    }
     this.playNoiseBurst(0.45 * clamped, 0.26, 'lowpass', 920, 95);
     this.playTone('sine', 120, 28, 0.36 * clamped, 0.24);
   }
@@ -177,48 +410,114 @@ export class SoundEngine {
   playHit(isCover = false): void {
     if (this.muted) return;
     if (isCover) {
+      if (
+        this.playSample('hit_cover', {
+          volume: 0.24,
+          rate: 1.0,
+          rateJitter: 0.1,
+          minIntervalMs: 35,
+        })
+      ) {
+        return;
+      }
       this.playNoiseBurst(0.045, 0.06, 'bandpass', 1100, 420);
     } else {
+      if (
+        this.playSample('hit_enemy', {
+          volume: 0.24,
+          rate: 1.05,
+          rateJitter: 0.1,
+          minIntervalMs: 35,
+        })
+      ) {
+        return;
+      }
       this.playTone('triangle', 420, 180, 0.04, 0.05);
     }
   }
 
   playReload(): void {
     if (this.muted) return;
+    if (
+      this.playSample('reload', { volume: 0.36, rate: 1.0, rateJitter: 0.04, minIntervalMs: 80 })
+    ) {
+      return;
+    }
+    if (this.playSample('reload_clipload', { volume: 0.34, rate: 1.0, rateJitter: 0.04 })) return;
     this.playTone('square', 320, 480, 0.07, 0.05);
   }
 
   playGrenadeBounce(): void {
     if (this.muted) return;
+    if (
+      this.playSample('grenade_bounce', {
+        volume: 0.24,
+        rate: 1.15,
+        rateJitter: 0.12,
+        minIntervalMs: 45,
+      })
+    ) {
+      return;
+    }
     this.playTone('triangle', 360, 210, 0.05, 0.05);
   }
 
   playPurchase(): void {
     if (this.muted) return;
-    this.playTone('triangle', 520, 680, 0.09, 0.09);
-    setTimeout(() => this.playTone('triangle', 680, 920, 0.12, 0.09), 75);
+    this.playSample('reload_clipload', { volume: 0.22, rate: 1.25 });
+    this.playTone('triangle', 520, 680, 0.09, 0.08);
+    setTimeout(() => this.playTone('triangle', 680, 920, 0.12, 0.08), 75);
   }
 
   playTurretFire(): void {
     if (this.muted) return;
+    if (
+      this.playSample('mg', {
+        volume: 0.16,
+        rate: 1.35,
+        rateJitter: 0.06,
+        filterType: 'highpass',
+        filterFreq: 520,
+        minIntervalMs: 45,
+      })
+    ) {
+      return;
+    }
     this.playNoiseBurst(0.04, 0.045, 'highpass', 1800, 600);
     this.playTone('square', 340, 120, 0.035, 0.03);
   }
 
   playEmp(): void {
     if (this.muted) return;
+    if (this.playSample('emp', { volume: 0.54, rate: 0.88, rateJitter: 0.03 })) return;
     this.playTone('sine', 1400, 95, 0.42, 0.18);
     this.playNoiseBurst(0.32, 0.14, 'bandpass', 2400, 320);
   }
 
   playFlashbang(): void {
     if (this.muted) return;
+    if (
+      this.playSample('explosion_crunch', {
+        volume: 0.44,
+        rate: 1.4,
+        filterType: 'highpass',
+        filterFreq: 950,
+      })
+    ) {
+      this.playTone('sine', 2100, 1400, 0.28, 0.06);
+      return;
+    }
     this.playNoiseBurst(0.26, 0.2, 'highpass', 2200, 600);
     this.playTone('sine', 1900, 1200, 0.24, 0.09);
   }
 
   playMelee(): void {
     if (this.muted) return;
+    if (
+      this.playSample('melee', { volume: 0.42, rate: 1.0, rateJitter: 0.08, minIntervalMs: 60 })
+    ) {
+      return;
+    }
     this.playNoiseBurst(0.09, 0.13, 'bandpass', 2400, 520);
     this.playTone('triangle', 360, 120, 0.07, 0.07);
   }
@@ -231,23 +530,36 @@ export class SoundEngine {
 
   playLaserLock(): void {
     if (this.muted) return;
+    if (this.playSample('alert', { volume: 0.22, rate: 1.35, minIntervalMs: 120 })) return;
     this.playTone('sine', 1320, 1760, 0.11, 0.06);
   }
 
   playShieldRicochet(): void {
     if (this.muted) return;
+    if (
+      this.playSample('ricochet', {
+        volume: 0.34,
+        rate: 1.12,
+        rateJitter: 0.12,
+        minIntervalMs: 35,
+      })
+    ) {
+      return;
+    }
     this.playTone('triangle', 1480, 620, 0.08, 0.075);
     this.playNoiseBurst(0.05, 0.06, 'highpass', 2600, 1200);
   }
 
   playAlert(): void {
     if (this.muted) return;
+    if (this.playSample('alert', { volume: 0.32, rate: 0.95, minIntervalMs: 140 })) return;
     this.playTone('sawtooth', 520, 820, 0.14, 0.09);
     setTimeout(() => this.playTone('sawtooth', 780, 980, 0.16, 0.08), 110);
   }
 
   playAmbush(): void {
     if (this.muted) return;
+    this.playSample('ricochet', { volume: 0.18, rate: 1.45 });
     this.playTone('triangle', 680, 1140, 0.09, 0.09);
   }
 

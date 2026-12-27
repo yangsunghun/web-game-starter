@@ -1,0 +1,127 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SoundEngine } from '../../src/audio/sfx';
+import { SFX_URLS } from '../../src/audio/sfx-manifest';
+
+const originalAudioContext = (globalThis as { AudioContext?: unknown }).AudioContext;
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  if (originalAudioContext === undefined) {
+    delete (globalThis as { AudioContext?: unknown }).AudioContext;
+  } else {
+    (globalThis as { AudioContext?: unknown }).AudioContext = originalAudioContext;
+  }
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+describe('SoundEngine and SFX manifest', () => {
+  it('모든 효과음 키에 비어 있지 않은 URL이 매핑되어 있다', () => {
+    const entries = Object.entries(SFX_URLS);
+    expect(entries.length).toBeGreaterThanOrEqual(20);
+    for (const [key, url] of entries) {
+      expect(key.length).toBeGreaterThan(0);
+      expect(typeof url).toBe('string');
+      expect(url.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('AudioContext가 없는 환경에서도 음소거와 모든 효과음 메서드가 안전하게 동작한다', () => {
+    delete (globalThis as { AudioContext?: unknown }).AudioContext;
+    const engine = new SoundEngine();
+
+    expect(engine.isMuted()).toBe(false);
+    engine.setMuted(true);
+    expect(engine.isMuted()).toBe(true);
+    engine.setMuted(false);
+
+    expect(() => {
+      engine.unlock();
+      engine.playWeaponFire('rifle');
+      engine.playWeaponFire('shotgun');
+      engine.playWeaponFire('plasma_rifle');
+      engine.playExplosion(1.2);
+      engine.playHit(true);
+      engine.playHit(false);
+      engine.playReload();
+      engine.playGrenadeBounce();
+      engine.playPurchase();
+      engine.playTurretFire();
+      engine.playEmp();
+      engine.playFlashbang();
+      engine.playMelee();
+      engine.playWarCry();
+      engine.playLaserLock();
+      engine.playShieldRicochet();
+      engine.playAlert();
+      engine.playAmbush();
+      engine.playCountdownTick(3);
+      engine.playCountdownGo();
+      engine.playVictory();
+      engine.playDefeat();
+    }).not.toThrow();
+  });
+
+  it('디코딩된 샘플이 준비되면 버퍼 소스를 재생하고 음소거 및 쓰로틀을 준수한다', async () => {
+    const started: string[] = [];
+    const mockNode = {
+      connect() {
+        return mockNode;
+      },
+      gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+      threshold: { setValueAtTime: vi.fn() },
+      knee: { setValueAtTime: vi.fn() },
+      ratio: { setValueAtTime: vi.fn() },
+      attack: { setValueAtTime: vi.fn() },
+      release: { setValueAtTime: vi.fn() },
+      frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+      type: 'lowpass',
+    };
+
+    class MockAudioContext {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 22050;
+      destination = mockNode;
+      createDynamicsCompressor = () => mockNode;
+      createGain = () => mockNode;
+      createBiquadFilter = () => mockNode;
+      createBufferSource = () => ({
+        buffer: null as unknown,
+        playbackRate: { setValueAtTime: vi.fn() },
+        onended: null as (() => void) | null,
+        connect: () => mockNode,
+        start: () => {
+          started.push('sample');
+        },
+        stop: vi.fn(),
+      });
+      createOscillator = () => ({
+        ...mockNode,
+        start: vi.fn(),
+        stop: vi.fn(),
+      });
+      createBuffer = () => ({ getChannelData: () => new Float32Array(10) });
+      resume = () => Promise.resolve();
+      decodeAudioData = () => Promise.resolve({ duration: 0.2 } as AudioBuffer);
+    }
+
+    (globalThis as { AudioContext?: unknown }).AudioContext = MockAudioContext;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+    }) as unknown as typeof fetch;
+
+    const engine = new SoundEngine();
+    engine.unlock();
+    await new Promise((r) => setTimeout(r, 20));
+
+    engine.playWeaponFire('mg42');
+    engine.playWeaponFire('mg42'); // throttled within 30ms
+    expect(started.length).toBe(1);
+
+    engine.setMuted(true);
+    engine.playWeaponFire('rifle');
+    expect(started.length).toBe(1);
+  });
+});
