@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
-import { ERA_THEMES } from '../../data/eras';
-import type { BattlefieldConfig } from '../../data/maps';
-import type { EraId } from '../../data/weapons';
+import { ERA_THEMES } from '../../domain/eras';
+import type { BattlefieldConfig } from '../../domain/maps';
+import type { EraId } from '../../domain/types';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;

@@ -1,0 +1,633 @@
+/* ==================== FULL-VIEWPORT BATTLE + 4-CORNER FLOATING HUD ==================== */
+.workspace {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0c100b;
+}
+
+.viewport {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  background: #0c100b;
+  overflow: hidden;
+}
+
+.game {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.game canvas {
+  display: block;
+}
+
+/* Translucent floating HUD panels */
+.hud-corner {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  display: grid;
+  gap: 5px;
+}
+
+.hud-corner button,
+.hud-corner .weapon-bar,
+.hud-corner .order-group,
+.hud-corner .upgrade-grid {
+  pointer-events: auto;
+}
+
+/* Top-Left: Mission + Armored HP */
+.hud-tl {
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  padding: 7px 10px;
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  box-shadow: 0 4px 14px #00000099;
+  max-width: min(360px, 56vw);
+}
+
+.hud-mission-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hud-mode-name {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #ebe8d8;
+}
+
+.hud-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hp-ic {
+  color: var(--ok);
+  display: inline-flex;
+}
+
+.hp-track {
+  position: relative;
+  flex: 1;
+  min-width: 90px;
+  height: 11px;
+  background: #090c08;
+  border: 1px solid var(--line-hi);
+  overflow: hidden;
+}
+
+.hp-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 19%, #0d100caa 19% 20%);
+}
+
+.hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4db46b, #87e49e);
+  transition: width 120ms ease;
+}
+
+.hp-fill.low {
+  background: linear-gradient(90deg, #c94639, #f07667);
+}
+
+.hp-num {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: #f4f2e6;
+  white-space: nowrap;
+}
+
+.objective-line {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* Top-Center: Telemetry Pills + Domination Bar */
+.hud-tc {
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  justify-items: center;
+  max-width: min(460px, 48vw);
+}
+
+.hud-stats-cluster {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  color: var(--muted);
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+}
+
+.stat-pill strong {
+  color: #f2f0e4;
+  font-weight: 900;
+}
+
+.stat-pill.danger {
+  color: var(--danger);
+}
+
+.stat-pill.ok,
+.stat-pill.ok strong {
+  color: var(--ok);
+}
+
+.stat-pill.accent,
+.stat-pill.accent strong {
+  color: var(--accent);
+}
+
+.domination-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  min-width: 280px;
+}
+
+.dom-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.dom-side.ally {
+  color: var(--ok);
+}
+
+.dom-side.enemy {
+  color: var(--danger);
+}
+
+.dom-track {
+  flex: 1;
+  height: 7px;
+  background: #0a0d09;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.dom-side.ally .dom-fill {
+  height: 100%;
+  background: var(--ok);
+}
+
+.dom-side.enemy .dom-fill {
+  height: 100%;
+  background: var(--danger);
+  margin-left: auto;
+}
+
+.dom-points {
+  display: flex;
+  gap: 4px;
+}
+
+.dom-point {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #4e5948;
+  background: #0c100b;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  font-size: 0.72rem;
+}
+
+.dom-point.ally {
+  border-color: var(--ok);
+  background: #1b3824;
+  color: #dcffe6;
+}
+
+.dom-point.enemy {
+  border-color: var(--danger);
+  background: #421f1c;
+  color: #ffd9d4;
+}
+
+.dom-point.contested {
+  border-color: var(--accent);
+  background: #3d341c;
+  color: #fff0be;
+}
+
+/* Bottom-Left: Weapon Art Showcase + 1-4 Hotbar */
+.hud-bl {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  justify-items: start;
+}
+
+.active-weapon-dock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border: 1px solid var(--line-hi);
+  border-left: 3px solid var(--accent);
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 14px #000000aa;
+}
+
+.active-weapon-icon {
+  width: 112px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f130e;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.active-weapon-icon .weapon-art {
+  width: 100%;
+  height: 100%;
+}
+
+.active-weapon-meta {
+  display: grid;
+  gap: 3px;
+}
+
+.active-weapon-meta strong {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84rem;
+  color: #fff6dc;
+  white-space: nowrap;
+}
+
+.ammo-badge {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--accent);
+  background: #0a0e09;
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+  justify-self: start;
+}
+
+.ammo-badge.heat {
+  border-color: var(--future);
+  color: var(--future);
+}
+
+.ammo-badge.overheated {
+  border-color: var(--danger);
+  color: #ff9f94;
+}
+
+.weapon-bar {
+  display: flex;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.weapon-slot {
+  width: 96px;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  color: #cfd2c1;
+  cursor: pointer;
+}
+
+.weapon-slot:hover {
+  border-color: var(--line-hi);
+}
+
+.weapon-slot.active {
+  border-color: var(--accent);
+  background: #1a2117e8;
+  color: #fff6dc;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.weapon-slot.future.active {
+  border-color: var(--future);
+  box-shadow: inset 0 2px 0 var(--future);
+}
+
+.weapon-slot.overheated {
+  border-color: var(--danger);
+}
+
+.slot-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+}
+
+.slot-key {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.64rem;
+  font-weight: 900;
+  color: var(--accent);
+}
+
+.slot-icon .weapon-art {
+  width: 66px;
+  height: 24px;
+}
+
+.slot-name {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.64rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.slot-meter {
+  width: 100%;
+  height: 2.5px;
+  background: #0a0d09;
+  overflow: hidden;
+}
+
+.slot-meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* Bottom-Center: Floating Defense Shop */
+.hud-bc {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 8px;
+  border: 1px solid var(--line-hi);
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  justify-items: center;
+}
+
+.shop-status {
+  display: flex;
+  gap: 6px;
+}
+
+.shop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: var(--accent);
+  background: #0c100b;
+  border: 1px solid var(--line);
+  padding: 2px 7px;
+}
+
+.upgrade-grid {
+  display: flex;
+  gap: 4px;
+}
+
+.upgrade-btn {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  background: #0c100be8;
+  color: #f0edd8;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.upgrade-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.upgrade-btn strong {
+  font-size: 0.68rem;
+}
+
+.upgrade-btn span {
+  font-size: 0.66rem;
+  color: var(--accent);
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.upgrade-btn small {
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+
+/* Bottom-Right: Tactical Actions & Squad Orders */
+.hud-br {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  justify-items: end;
+}
+
+.tactical-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.melee-btn.ready-hit {
+  border-color: var(--ok);
+  color: #d9ffe5;
+  background: #143620e8;
+  box-shadow: 0 0 12px #72df9666;
+}
+
+.grenade-btn .throwable-icon .throwable-svg {
+  width: 16px;
+  height: 16px;
+}
+
+.count-pip {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #0a0d09;
+  border: 1px solid var(--line);
+  padding: 0 4px;
+  color: var(--accent);
+}
+
+.order-group {
+  display: flex;
+  gap: 4px;
+}
+
+.order-btn {
+  min-height: 28px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.order-btn.active {
+  border-color: var(--ok);
+  background: #142a1be8;
+  color: #e4ffec;
+}
+
+/* ==================== OVERLAY MESSAGES ==================== */
+.message {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  background: #090c08e8;
+  backdrop-filter: blur(4px);
+}
+
+.message strong {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+
+.message p {
+  margin: 0;
+  color: var(--muted);
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84rem;
+}
+
+.message p:empty {
+  display: none;
+}
+
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.unlock-strip {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 10px 14px;
+  border: 1px solid #4f8c60;
+  background: #122417e8;
+}
+
+.unlock-strip-title {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: var(--ok);
+}
+
+.unlock-strip-items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.unlock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--ok);
+  background: #0f130e;
+  color: #e9ffef;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.unlock-chip .weapon-art {
+  width: 72px;
+  height: 30px;
+}
+
+.unlock-chip .throwable-svg {
+  width: 16px;
+  height: 16px;
+}

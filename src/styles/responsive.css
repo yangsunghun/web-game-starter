@@ -1,0 +1,138 @@
+/* ==================== RESPONSIVE (MOBILE 390×844 SAFE!) ==================== */
+@media (max-width: 960px) {
+  .title-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+    margin-bottom: 0;
+  }
+  .title-overlay {
+    overflow-y: auto;
+  }
+  .armory-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hud-tc {
+    top: 112px;
+    left: 6px;
+    transform: none;
+    max-width: calc(100vw - 12px);
+    justify-items: start;
+  }
+  .hud-stats-cluster {
+    justify-content: flex-start;
+  }
+  .domination-bar {
+    min-width: 240px;
+  }
+}
+
+@media (max-width: 720px) {
+  .title-overlay {
+    padding: 46px 14px 20px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .title-top-row {
+    padding-right: 0;
+  }
+  .title-main-block {
+    gap: 10px;
+  }
+  .ew-logo {
+    font-size: 2.35rem;
+  }
+  .ew-hero-play,
+  .ew-menu-list {
+    max-width: none;
+  }
+  .title-era-panel {
+    padding: 10px;
+  }
+  .title-camp-card {
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 6px;
+  }
+  .title-camp-thumb {
+    width: 78px;
+    height: 48px;
+  }
+  .title-camp-state {
+    padding: 3px 7px;
+    font-size: 0.64rem;
+  }
+  .subview-bar {
+    padding-right: 10px;
+    margin-top: 38px;
+  }
+  .stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  .loadout-shell {
+    overflow-y: auto;
+  }
+  .loadout-slots-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dossier-thumb {
+    display: none;
+  }
+  .armory-rack {
+    overflow: visible;
+    flex: none;
+  }
+  .armory-grid {
+    overflow-y: visible;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hud-tl {
+    top: 44px;
+    left: 6px;
+    max-width: calc(100vw - 12px);
+    padding: 5px 8px;
+  }
+  .hud-bl {
+    left: 6px;
+    bottom: 62px;
+    max-width: calc(100vw - 12px);
+  }
+  .active-weapon-icon {
+    width: 74px;
+    height: 30px;
+  }
+  .weapon-slot {
+    width: 78px;
+    padding: 3px 5px;
+  }
+  .slot-icon .weapon-art {
+    width: 52px;
+    height: 18px;
+  }
+  .hud-bc {
+    bottom: 132px;
+    max-width: calc(100vw - 12px);
+    overflow-x: auto;
+  }
+  .hud-br {
+    right: 6px;
+    bottom: 8px;
+    left: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .order-btn {
+    padding: 2px 6px;
+    font-size: 0.64rem;
+  }
+  .floating-storage-status {
+    display: none;
+  }
+}

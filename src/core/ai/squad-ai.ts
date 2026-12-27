@@ -1,5 +1,6 @@
-export type SquadOrder = 'follow' | 'charge' | 'hold';
-export type UnitRole = 'rifleman' | 'assault' | 'sniper' | 'heavy';
+import type { SquadOrder, UnitRole } from '../../domain/types';
+
+export type { SquadOrder, UnitRole };
 
 export type RoleStats = {
   maxHp: number;

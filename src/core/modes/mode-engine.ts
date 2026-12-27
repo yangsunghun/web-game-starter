@@ -1,4 +1,6 @@
-export type GameModeId = 'stealth' | 'assault' | 'defense' | 'domination';
+import type { GameModeId, PointOwner } from '../../domain/types';
+
+export type { GameModeId, PointOwner };
 
 export type ModeMeta = {
   id: GameModeId;
@@ -77,7 +79,7 @@ export function stepCaptureZone(
   return { progress: 0, contested: false, captured: false };
 }
 
-export type PointOwner = 'neutral' | 'ally' | 'enemy';
+// PointOwner re-exported from domain/types
 
 export type DominationPointState = {
   id: string;

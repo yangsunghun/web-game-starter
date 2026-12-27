@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { CoverEntity } from '../../core/cover/cover-system';
-import type { EraTheme } from '../../data/eras';
-import type { EraId } from '../../data/weapons';
+import type { EraTheme } from '../../domain/eras';
+import type { EraId } from '../../domain/types';
 
 export type CoverRecordView = {
   entity: CoverEntity;

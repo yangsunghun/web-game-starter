@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WeaponController } from '../../src/core/weapons/weapon-controller';
-import { getWeaponById, WEAPONS } from '../../src/data/weapons';
+import { getWeaponById, WEAPONS } from '../../src/domain/weapons';
 
 const idle = { held: false, justPressed: false, justReleased: false };
 const press = { held: true, justPressed: true, justReleased: false };

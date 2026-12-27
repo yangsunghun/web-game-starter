@@ -1,20 +1,15 @@
-import { STEALTH_KITS, type EraId, type ThrowableId, type WeaponId } from '../../data/weapons';
-import type { GameModeId } from '../modes/mode-engine';
+import type {
+  CampaignId,
+  CampaignTabId,
+  EraId,
+  GameModeId,
+  StageId,
+  ThrowableId,
+  WeaponId,
+} from '../../domain/types';
+import { STEALTH_KITS } from '../../domain/weapons';
 
-export type CampaignId = EraId;
-export type CampaignTabId = CampaignId | 'event';
-export type StageId =
-  | 'ww2-1'
-  | 'ww2-2'
-  | 'ww2-3'
-  | 'mod-1'
-  | 'mod-2'
-  | 'mod-3'
-  | 'fut-1'
-  | 'fut-2'
-  | 'fut-3'
-  | 'ev-beach'
-  | 'ev-defense';
+export type { CampaignId, CampaignTabId, StageId };
 
 export type CampaignSpec = {
   id: CampaignId;

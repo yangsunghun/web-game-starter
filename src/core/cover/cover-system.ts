@@ -1,15 +1,6 @@
-export type CoverKind =
-  | 'sandbag'
-  | 'crate'
-  | 'barrel'
-  | 'wall'
-  | 'energy_barrier'
-  | 'wire'
-  | 'car'
-  | 'water_block'
-  | 'hedgehog'
-  | 'wreck'
-  | 'reactor';
+import type { CoverKind } from '../../domain/types';
+
+export type { CoverKind };
 
 export type CoverStats = {
   maxHp: number;

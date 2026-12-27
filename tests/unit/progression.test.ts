@@ -18,7 +18,7 @@ import {
   STARTER_THROWABLES,
   STARTER_WEAPONS,
 } from '../../src/core/campaign/progression';
-import { THROWABLES, WEAPONS } from '../../src/data/weapons';
+import { THROWABLES, WEAPONS } from '../../src/domain/weapons';
 
 describe('campaign progression', () => {
   it('시작 무기 + 9개 메인 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {

@@ -1,4 +1,4 @@
-import type { WeaponId } from '../data/weapons';
+import type { WeaponId } from '../domain/types';
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;

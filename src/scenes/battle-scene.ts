@@ -25,6 +25,7 @@ import {
   steerHomingAngle,
   stepBurn,
 } from '../core/combat/damage';
+import { hasLineOfSight as checkLineOfSight } from '../core/combat/los';
 import {
   applyEmpToCover,
   createCoverEntity,
@@ -54,14 +55,14 @@ import {
 } from '../core/modes/mode-engine';
 import { WeaponController } from '../core/weapons/weapon-controller';
 import type { StageId } from '../core/campaign/progression';
-import { ERA_THEMES, type EraTheme } from '../data/eras';
+import { ERA_THEMES, type EraTheme } from '../domain/eras';
 import {
   DEFAULT_STAGE_DIFFICULTY,
   getMapForStage,
   type BattlefieldConfig,
   type StageDifficulty,
   type UnitSpawn,
-} from '../data/maps';
+} from '../domain/maps';
 import {
   getThrowableById,
   getWeaponById,
@@ -72,7 +73,7 @@ import {
   type ThrowableSpec,
   type WeaponId,
   type WeaponSpec,
-} from '../data/weapons';
+} from '../domain/weapons';
 import { drawTacticalCover } from './renderers/cover-renderer';
 import { drawBattlefieldMarkings } from './renderers/ground-textures';
 import { drawTacticalSoldier } from './renderers/soldier-renderer';
@@ -1746,12 +1747,20 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private hasLineOfSight(x1: number, y1: number, x2: number, y2: number): boolean {
-    for (const record of this.coverRecords) {
-      const c = record.entity;
-      if (c.destroyed || !c.stats.blocksBullets) continue;
-      if (segmentIntersectsRect(x1, y1, x2, y2, c)) return false;
-    }
-    return true;
+    return checkLineOfSight(
+      this.coverRecords.map((r) => ({
+        x: r.entity.x,
+        y: r.entity.y,
+        width: r.entity.width,
+        height: r.entity.height,
+        blocksBullets: r.entity.stats.blocksBullets,
+        destroyed: r.entity.destroyed,
+      })),
+      x1,
+      y1,
+      x2,
+      y2,
+    );
   }
 
   private updateTurrets(dtMs: number): void {

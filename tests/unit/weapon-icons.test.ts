@@ -1,23 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { THROWABLES, WEAPONS } from '../../src/data/weapons';
+import { WEAPON_ART_URLS } from '../../src/domain/art-assets';
+import { THROWABLES, WEAPONS } from '../../src/domain/weapons';
 import {
   getHudIconSvg,
   getModeIconSvg,
   getOrderIconSvg,
   getThrowableIconSvg,
-  getWeaponIconSvg,
   getWeaponStatBars,
   type HudIconKind,
-} from '../../src/ui/weapon-icons';
+} from '../../src/ui/icons';
 
-describe('weapon-icons', () => {
-  it('모든 16종 무기가 유효한 인라인 SVG 마크업과 0..100 스탯 바를 반환한다', () => {
+describe('icons and weapon art metadata', () => {
+  it('모든 16종 무기가 아트워크 URL과 0..100 스탯 바를 제공한다', () => {
     expect(WEAPONS).toHaveLength(16);
     for (const weapon of WEAPONS) {
-      const svg = getWeaponIconSvg(weapon.id);
-      expect(svg).toContain('<svg');
-      expect(svg).toContain('</svg>');
-      expect(svg).toContain('viewBox="0 0 64 24"');
+      expect(typeof WEAPON_ART_URLS[weapon.id]).toBe('string');
+      expect(WEAPON_ART_URLS[weapon.id].length).toBeGreaterThan(0);
 
       const bars = getWeaponStatBars(weapon);
       expect(bars.power).toBeGreaterThanOrEqual(0);

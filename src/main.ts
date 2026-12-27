@@ -28,9 +28,9 @@ import { DirectionInput } from './core/direction-input';
 import { MAX_LOADOUT_SLOTS, toggleLoadoutWeapon, validateLoadout } from './core/loadout/loadout';
 import type { UpgradeId } from './core/modes/defense-economy';
 import { GAME_MODES } from './core/modes/mode-engine';
-import { COVER_ART_URL, ERA_ART_URLS, WEAPON_ART_URLS } from './data/art-assets';
-import { ERA_THEMES } from './data/eras';
-import { DEFAULT_STAGE_DIFFICULTY, getMapForStage } from './data/maps';
+import { COVER_ART_URL, ERA_ART_URLS, WEAPON_ART_URLS } from './domain/art-assets';
+import { ERA_THEMES } from './domain/eras';
+import { DEFAULT_STAGE_DIFFICULTY, getMapForStage } from './domain/maps';
 import {
   getThrowableById,
   getWeaponById,
@@ -39,7 +39,7 @@ import {
   type EraId,
   type ThrowableId,
   type WeaponId,
-} from './data/weapons';
+} from './domain/weapons';
 import { BattleScene, type BattleHudState } from './scenes/battle-scene';
 import {
   getHudIconSvg,
@@ -48,7 +48,7 @@ import {
   getThrowableIconSvg,
   getWeaponStatBars,
   type HudIconKind,
-} from './ui/weapon-icons';
+} from './ui/icons';
 
 type PlayState =
   'briefing' | 'loading' | 'countdown' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';

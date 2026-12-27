@@ -18,7 +18,7 @@ import silencedSmgUrl from '../assets/weapons/silenced_smg.jpg';
 import smartLauncherUrl from '../assets/weapons/smart_launcher.svg';
 import smgUrl from '../assets/weapons/smg.jpg';
 import sniperUrl from '../assets/weapons/sniper.jpg';
-import type { EraId, WeaponId } from './weapons';
+import type { EraId, WeaponId } from './types';
 
 export const COVER_ART_URL = coverArtUrl;
 

@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_LOADOUT,
-  LOADOUT_PRESETS,
   MAX_LOADOUT_SLOTS,
   toggleLoadoutWeapon,
   validateLoadout,
 } from '../../src/core/loadout/loadout';
 
 describe('loadout', () => {
-  it('모든 프리셋은 중복 없이 유효한 4개 슬롯으로 구성된다', () => {
-    for (const preset of LOADOUT_PRESETS) {
-      expect(preset.weapons).toHaveLength(MAX_LOADOUT_SLOTS);
-      expect(validateLoadout(preset.weapons)).toEqual(preset.weapons);
-    }
+  it('기본 로드아웃은 중복 없이 유효한 4개 슬롯으로 구성된다', () => {
+    expect(DEFAULT_LOADOUT).toHaveLength(MAX_LOADOUT_SLOTS);
+    expect(validateLoadout(DEFAULT_LOADOUT)).toEqual(DEFAULT_LOADOUT);
   });
 
   it('validateLoadout은 중복을 제거하고 빈 배열은 기본 로드아웃으로 복구한다', () => {

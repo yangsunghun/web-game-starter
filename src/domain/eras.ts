@@ -1,4 +1,4 @@
-import type { EraId } from './weapons';
+import type { EraId } from './types';
 
 export type EraTheme = {
   id: EraId;

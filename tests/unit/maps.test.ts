@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { getRoleDetectRange } from '../../src/core/ai/awareness';
 import { ROLE_STATS } from '../../src/core/ai/squad-ai';
 import { ALL_STAGES } from '../../src/core/campaign/progression';
-import { segmentIntersectsRect } from '../../src/core/combat/damage';
+import { hasLineOfSight } from '../../src/core/combat/los';
 import { COVER_STATS } from '../../src/core/cover/cover-system';
-import { getMapForStage, type BattlefieldConfig } from '../../src/data/maps';
+import { getMapForStage, type BattlefieldConfig } from '../../src/domain/maps';
 
 function hasClearLos(
   map: BattlefieldConfig,
@@ -13,11 +13,19 @@ function hasClearLos(
   x2: number,
   y2: number,
 ): boolean {
-  for (const c of map.covers) {
-    if (!COVER_STATS[c.kind].blocksBullets) continue;
-    if (segmentIntersectsRect(x1, y1, x2, y2, c)) return false;
-  }
-  return true;
+  return hasLineOfSight(
+    map.covers.map((c) => ({
+      x: c.x,
+      y: c.y,
+      width: c.width,
+      height: c.height,
+      blocksBullets: COVER_STATS[c.kind].blocksBullets,
+    })),
+    x1,
+    y1,
+    x2,
+    y2,
+  );
 }
 
 function overlapsBlockingCover(

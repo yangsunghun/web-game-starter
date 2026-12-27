@@ -1,4 +1,4 @@
-import type { WeaponSpec } from '../../data/weapons';
+import type { WeaponSpec } from '../../domain/weapons';
 
 export type WeaponSlotState = {
   weapon: WeaponSpec;

@@ -1,25 +1,6 @@
-export type EraId = 'ww2' | 'modern' | 'future';
-export type WeaponId =
-  | 'rifle'
-  | 'smg'
-  | 'mg42'
-  | 'shotgun'
-  | 'sniper'
-  | 'flamethrower'
-  | 'bazooka'
-  | 'assault_rifle'
-  | 'dmr'
-  | 'grenade_launcher'
-  | 'plasma_rifle'
-  | 'arc_cannon'
-  | 'smart_launcher'
-  | 'railgun'
-  | 'silenced_pistol'
-  | 'silenced_smg';
-export type ThrowableId = 'frag' | 'flashbang' | 'emp';
-export type FireMode = 'semi' | 'auto' | 'stream' | 'charge';
-export type ProjectileKind =
-  'bullet' | 'pellet' | 'flame' | 'rocket' | 'rail' | 'arc_grenade' | 'arc' | 'homing';
+import type { EraId, FireMode, ProjectileKind, ThrowableId, WeaponId } from './types';
+
+export type { EraId, FireMode, ProjectileKind, ThrowableId, WeaponId };
 
 export type WeaponSpec = {
   id: WeaponId;
@@ -680,19 +661,6 @@ export function getThrowableById(id: ThrowableId): ThrowableSpec {
   if (!found) throw new Error(`알 수 없는 투척 무기 ID: ${id}`);
   return found;
 }
-
-export const GRENADE_SPEC = {
-  startCount: 4,
-  maxCount: 6,
-  fuseMs: 1100,
-  throwSpeed: 320,
-  drag: 2.3,
-  blastRadius: 125,
-  maxDamage: 115,
-  coverDamageMultiplier: 2.8,
-  knockback: 280,
-  cooldownMs: 550,
-} as const;
 
 export function getWeaponById(id: WeaponId): WeaponSpec {
   const found = WEAPONS.find((weapon) => weapon.id === id);

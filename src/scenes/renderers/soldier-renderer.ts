@@ -1,7 +1,5 @@
 import type Phaser from 'phaser';
-import type { UnitRole } from '../../core/ai/squad-ai';
-import type { BattleTheater } from '../../data/maps';
-import type { EraId, WeaponId } from '../../data/weapons';
+import type { BattleTheater, EraId, UnitRole, WeaponId } from '../../domain/types';
 
 export type SoldierRenderInput = {
   x: number;
