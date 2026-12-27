@@ -7,9 +7,10 @@ import {
   getUnlockedThrowables,
   getUnlockedWeapons,
   recordBattleOutcome,
+  recordDialogueCompletion,
 } from './core/campaign/progression';
 import { getAchievementById } from './domain/achievements';
-import { getDebriefForStage } from './domain/dialogue';
+import { getBriefingForStage, getDebriefForStage, NPC_PROFILES } from './domain/dialogue';
 import { getWeaponById } from './domain/weapons';
 import { DirectionInput } from './core/direction-input';
 import { MAX_LOADOUT_SLOTS, validateLoadout } from './core/loadout/loadout';
@@ -18,10 +19,12 @@ import type { EraId, SquadOrder } from './domain/types';
 import type { BattleHost } from './game/game-host';
 import type { BattleStartConfig } from './game/types';
 import { renderCampaignView } from './ui/campaign-view';
+import { createDialogueController } from './ui/dialogue-view';
 import { queryUiElements } from './ui/dom';
 import { createHudView } from './ui/hud-view';
 import { getHudIconSvg, getOrderIconSvg, type HudIconKind } from './ui/icons';
 import { renderLoadoutView } from './ui/loadout-view';
+import { renderLoungeView } from './ui/lounge-view';
 import { renderRecordsView } from './ui/records-view';
 import { renderTitleView } from './ui/title-view';
 import { showToast } from './ui/toast';
@@ -45,6 +48,29 @@ let launchToken = 0;
 const hudView = createHudView(ui, listenerOptions, (id) => {
   if (state.playState !== 'playing' || !host) return;
   host.buyUpgrade(id);
+});
+
+const dialogueController = createDialogueController(ui, listenerOptions, (payload) => {
+  const res = recordDialogueCompletion(
+    state.progress,
+    payload.sceneId,
+    payload.trustDeltas,
+    payload.flagsSet,
+  );
+  state.progress = storage.save(res.nextProgress);
+  for (const ch of res.trustChanges) {
+    const profile = NPC_PROFILES[ch.npcId];
+    showToast(ui.toastStack, {
+      eyebrow: 'TRUST UPDATE',
+      title: `${profile.name} ${profile.rank}`,
+      detail: `신뢰도 ${ch.delta > 0 ? `+${ch.delta}` : ch.delta} (현재 ${ch.newValue})`,
+      variant: 'trust',
+    });
+  }
+  notifyAchievements(res.newlyUnlockedAchievements);
+  if (state.playState === 'briefing') {
+    renderBriefing();
+  }
 });
 
 function getStorageText(): string {
@@ -107,6 +133,7 @@ function renderBriefing() {
   ui.viewCampaign.hidden = view !== 'campaign';
   ui.viewLoadout.hidden = view !== 'loadout' && view !== 'armory';
   ui.viewRecords.hidden = view !== 'records';
+  ui.viewLounge.hidden = view !== 'lounge';
 
   const activeEra: EraId =
     view === 'loadout'
@@ -137,6 +164,16 @@ function renderBriefing() {
     renderRecordsView(ui, state, listenerOptions, (category) => {
       state.recordsFilter = category;
       renderBriefing();
+    });
+  } else if (view === 'lounge') {
+    renderLoungeView(ui, state, listenerOptions, {
+      onSelectNpc: (npcId) => {
+        state.selectedNpcId = npcId;
+        renderBriefing();
+      },
+      onPlayScene: (scene) => {
+        dialogueController.open(scene, state.progress);
+      },
     });
   } else {
     renderLoadoutView(ui, state, listenerOptions, {
@@ -348,11 +385,31 @@ ui.menuEvents.addEventListener(
   listenerOptions,
 );
 ui.menuRecords.addEventListener('click', () => setBriefingView('records'), listenerOptions);
+ui.menuLounge.addEventListener('click', () => setBriefingView('lounge'), listenerOptions);
 ui.campaignBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
 ui.campaignArmoryBtn.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
 ui.campaignRecordsBtn.addEventListener('click', () => setBriefingView('records'), listenerOptions);
+ui.campaignLoungeBtn.addEventListener('click', () => setBriefingView('lounge'), listenerOptions);
 ui.recordsBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
 ui.recordsToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
+ui.loungeBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
+ui.loungeToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
+ui.loadoutBriefingBtn.addEventListener(
+  'click',
+  () => {
+    const scene = getBriefingForStage(state.selectedStageId);
+    if (scene) dialogueController.open(scene, state.progress);
+  },
+  listenerOptions,
+);
+ui.messageDebrief.addEventListener(
+  'click',
+  () => {
+    const scene = getDebriefForStage(state.selectedStageId);
+    if (scene) dialogueController.open(scene, state.progress);
+  },
+  listenerOptions,
+);
 ui.armoryToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
 ui.loadoutBack.addEventListener(
   'click',
@@ -382,6 +439,8 @@ ui.resetProgress.addEventListener(
     state.recentlyUnlocked.clear();
     state.selectedTab = 'ww2';
     state.selectedStageId = 'ww2-1';
+    state.selectedNpcId = 'elena';
+    state.recordsFilter = 'all';
     state.selectedThrowable = 'frag';
     state.selectedLoadoutByEra.ww2 = validateLoadout(
       ['silenced_pistol', 'rifle'],
@@ -508,6 +567,7 @@ window.addEventListener(
     ) {
       return;
     }
+    if (dialogueController.handleKeyDown(event)) return;
     if (
       (state.playState === 'playing' || state.playState === 'paused') &&
       (event.code === 'KeyP' || event.code === 'Escape')

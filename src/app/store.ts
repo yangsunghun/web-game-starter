@@ -10,12 +10,13 @@ import {
 } from '../core/campaign/progression';
 import { validateLoadout } from '../core/loadout/loadout';
 import type { AchievementCategory } from '../domain/achievements';
+import type { NpcId } from '../domain/dialogue';
 import type { EraId, ThrowableId, WeaponId } from '../domain/types';
 
 export type PlayState =
   'briefing' | 'loading' | 'countdown' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
 
-export type BriefingView = 'title' | 'campaign' | 'loadout' | 'armory' | 'records';
+export type BriefingView = 'title' | 'campaign' | 'loadout' | 'armory' | 'records' | 'lounge';
 
 export type AppState = {
   progress: CampaignProgress;
@@ -28,6 +29,7 @@ export type AppState = {
   selectedLoadout: WeaponId[];
   armoryFilter: 'all' | EraId;
   recordsFilter: 'all' | AchievementCategory;
+  selectedNpcId: NpcId;
   recentlyUnlocked: Set<WeaponId>;
   pendingNextStageId: StageId | null;
 };
@@ -67,6 +69,7 @@ export function createAppStore() {
     selectedLoadout: selectedLoadoutByEra[initialEra],
     armoryFilter: 'all',
     recordsFilter: 'all',
+    selectedNpcId: 'elena',
     recentlyUnlocked: new Set<WeaponId>(),
     pendingNextStageId: null,
   };

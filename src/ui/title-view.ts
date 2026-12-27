@@ -11,6 +11,7 @@ import {
 } from '../core/campaign/progression';
 import { ERA_ART_URLS } from '../domain/art-assets';
 import { ACHIEVEMENTS } from '../domain/achievements';
+import { DIALOGUE_SCENES } from '../domain/dialogue';
 import type { CampaignTabId, EraId } from '../domain/types';
 import { WEAPONS } from '../domain/weapons';
 import type { UiElements } from './dom';
@@ -37,6 +38,7 @@ export function renderTitleView(
   ui.menuDeploySub.textContent = `${nextStage.code} ${nextStage.title}`;
   ui.menuArmorySub.textContent = `${unlockedWeapons.size} / ${WEAPONS.length} 해금`;
   ui.menuRecordsSub.textContent = `${state.progress.unlockedAchievements.length} / ${ACHIEVEMENTS.length} 훈장`;
+  ui.menuLoungeSub.textContent = `${state.progress.seenDialogues.length} / ${DIALOGUE_SCENES.length} 열람`;
 
   ui.titleCampaigns.innerHTML = '';
   for (const camp of CAMPAIGNS) {

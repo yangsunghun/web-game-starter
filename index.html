@@ -83,6 +83,10 @@
                     <span>임무 및 훈장</span>
                     <small id="menu-records-sub">0 / 20 훈장</small>
                   </button>
+                  <button type="button" id="menu-lounge" class="ew-menu-row">
+                    <span>작전실 브리핑</span>
+                    <small id="menu-lounge-sub">지휘부 통신</small>
+                  </button>
                 </nav>
               </div>
 
@@ -116,6 +120,7 @@
                 aria-label="캠페인 선택"
               ></div>
               <div class="subview-actions">
+                <button type="button" id="campaign-lounge-btn" class="btn secondary">작전실</button>
                 <button type="button" id="campaign-records-btn" class="btn secondary">훈장</button>
                 <button type="button" id="campaign-armory-btn" class="btn secondary">ARMORY</button>
                 <button type="button" id="reset-progress" class="btn secondary danger-ghost">
@@ -238,6 +243,46 @@
               aria-label="훈장 분류"
             ></div>
             <div id="records-grid" class="records-grid" role="group" aria-label="훈장 목록"></div>
+          </div>
+        </div>
+
+        <!-- VIEW 6: COMMAND ROOM NPC LOUNGE -->
+        <div id="view-lounge" class="briefing-view view-lounge" hidden>
+          <div class="lounge-shell">
+            <div class="subview-bar">
+              <button type="button" id="lounge-back" class="btn secondary">TITLE</button>
+              <div class="records-title-block">
+                <strong>COMMAND ROOM 작전실</strong>
+                <span>지휘부 요원 브리핑 및 신뢰도 기록</span>
+              </div>
+              <div class="subview-actions">
+                <button type="button" id="lounge-to-campaign" class="btn primary">작전 선택</button>
+              </div>
+            </div>
+
+            <div class="lounge-layout">
+              <aside
+                id="lounge-roster"
+                class="lounge-roster"
+                role="group"
+                aria-label="지휘부 요원 목록"
+              ></aside>
+              <section id="lounge-detail" class="lounge-detail" aria-label="요원 상세 정보">
+                <div id="lounge-portrait" class="lounge-portrait-frame"></div>
+                <div class="lounge-info">
+                  <div>
+                    <span id="lounge-callsign" class="lounge-callsign"></span>
+                    <h2 id="lounge-name" class="lounge-name"></h2>
+                    <p id="lounge-bio" class="lounge-bio"></p>
+                  </div>
+                  <div class="lounge-trust-box">
+                    <span id="lounge-trust-level">신뢰도 Lv.1</span>
+                    <div class="trust-bar"><span id="lounge-trust-fill"></span></div>
+                  </div>
+                  <div id="lounge-scenes" class="lounge-scenes"></div>
+                </div>
+              </section>
+            </div>
           </div>
         </div>
 
@@ -440,6 +485,60 @@
           </div>
         </div>
       </section>
+
+      <!-- FULL-SCREEN VISUAL NOVEL DIALOGUE OVERLAY -->
+      <div
+        id="dialogue-overlay"
+        class="dialogue-overlay"
+        data-backdrop="command"
+        role="dialog"
+        aria-modal="true"
+        aria-label="작전 대화"
+        hidden
+      >
+        <div class="dialogue-topbar">
+          <strong id="dialogue-scene-title" class="dialogue-scene-title"></strong>
+          <div class="dialogue-controls">
+            <button type="button" id="dialogue-log-btn" class="dialogue-ctrl-btn">LOG</button>
+            <button
+              type="button"
+              id="dialogue-auto-btn"
+              class="dialogue-ctrl-btn"
+              aria-pressed="false"
+            >
+              AUTO
+            </button>
+            <button type="button" id="dialogue-skip-btn" class="dialogue-ctrl-btn">SKIP</button>
+          </div>
+        </div>
+
+        <div class="dialogue-stage">
+          <div id="dialogue-portrait-left" class="dialogue-portrait left" hidden></div>
+          <div id="dialogue-portrait-right" class="dialogue-portrait right" hidden></div>
+        </div>
+
+        <div id="dialogue-choices" class="dialogue-choices" hidden></div>
+
+        <div id="dialogue-box" class="dialogue-box" role="button" tabindex="0">
+          <div class="dialogue-speaker-row">
+            <strong id="dialogue-speaker" class="dialogue-speaker"></strong>
+            <span id="dialogue-speaker-rank" class="dialogue-speaker-rank"></span>
+            <span id="dialogue-speaker-trust" class="dialogue-speaker-trust" hidden></span>
+          </div>
+          <p id="dialogue-text" class="dialogue-text"></p>
+          <span id="dialogue-next-indicator" class="dialogue-next-indicator" hidden>계속 ▶</span>
+        </div>
+
+        <div id="dialogue-log-modal" class="dialogue-log-modal" hidden>
+          <div class="dialogue-log-panel">
+            <div class="dialogue-log-head">
+              <strong>통신 기록 LOG</strong>
+              <button type="button" id="dialogue-log-close" class="btn secondary">닫기</button>
+            </div>
+            <div id="dialogue-log-list" class="dialogue-log-list"></div>
+          </div>
+        </div>
+      </div>
 
       <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
       <p id="announcement" class="sr-only" role="status"></p>

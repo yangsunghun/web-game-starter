@@ -324,3 +324,76 @@ test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시
   await page.waitForTimeout(1600);
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
 });
+
+test('작전실 비주얼 노벨 대화, 선택지 분기, 로그, 신뢰도 및 훈장 영속화가 정상 동작한다', async ({
+  page,
+}) => {
+  await page.locator('#menu-lounge').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'lounge');
+  await expect(page.locator('#lounge-roster [data-npc-card]')).toHaveCount(5);
+
+  const loungeFits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(loungeFits).toBe(true);
+
+  await expect(page.locator('[data-dialogue-scene="trust-elena-2"]')).toBeDisabled();
+  await page.locator('[data-dialogue-scene="lounge-elena-1"]').click();
+  await expect(page.locator('#dialogue-overlay')).toBeVisible();
+  await expect(page.locator('#dialogue-portrait-left .npc-portrait-svg')).toBeVisible();
+
+  // Finish typing node 1, advance to node 2, then reveal choices
+  await page.locator('#dialogue-box').click();
+  await page.locator('#dialogue-box').click();
+  await page.locator('#dialogue-box').click();
+  await expect(page.locator('#dialogue-choices')).toBeVisible();
+  await page.locator('[data-choice-id="c2"]').click();
+
+  // Open communication log and verify chosen response is recorded
+  await page.locator('#dialogue-log-btn').click();
+  await expect(page.locator('#dialogue-log-modal')).toBeVisible();
+  await expect(page.locator('#dialogue-log-list')).toContainText('생환');
+  await page.locator('#dialogue-log-close').click();
+  await expect(page.locator('#dialogue-log-modal')).toBeHidden();
+
+  // Finish dialogue (typing already completed when LOG opened, so one click advances past final line)
+  await page.locator('#dialogue-box').click();
+  await expect(page.locator('#dialogue-overlay')).toBeHidden();
+  await expect(page.locator('#lounge-trust-level')).toContainText('Lv.2');
+  await expect(page.locator('[data-dialogue-scene="trust-elena-2"]')).toBeEnabled();
+
+  // Verify persistence across reload
+  await page.reload();
+  await page.locator('#menu-lounge').click();
+  await expect(page.locator('#lounge-trust-level')).toContainText('Lv.2');
+
+  await page.locator('#lounge-back').click();
+  await page.locator('#menu-records').click();
+  await expect(page.locator('[data-achievement="command_briefing"]')).toHaveClass(/unlocked/);
+});
+
+test('임무 및 훈장 갤러리 필터링과 출격 준비 브리핑 오버레이가 정상 동작한다', async ({ page }) => {
+  await page.locator('#menu-records').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'records');
+  await expect(page.locator('#records-grid [data-achievement]')).toHaveCount(20);
+
+  const recordsFits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(recordsFits).toBe(true);
+
+  await page.locator('[data-records-filter="command"]').click();
+  await expect(page.locator('#records-grid [data-achievement]')).toHaveCount(2);
+
+  await page.locator('#records-to-campaign').click();
+  await page.locator('[data-stage="ww2-1"]').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
+  await expect(page.locator('#dossier-missions .mission-chip')).toHaveCount(3);
+
+  await page.locator('#loadout-briefing-btn').click();
+  await expect(page.locator('#dialogue-overlay')).toBeVisible();
+  await expect(page.locator('#dialogue-scene-title')).toContainText('1-1 참호 벙커');
+  await page.locator('#dialogue-skip-btn').click();
+  await expect(page.locator('#dialogue-overlay')).toBeHidden();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
+});
