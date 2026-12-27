@@ -63,15 +63,10 @@
                 <div class="ew-logo-rule" aria-hidden="true"></div>
 
                 <div class="ew-primary-actions">
-                  <button type="button" id="menu-deploy" class="ew-hero-play">
-                    <span class="ew-plate-tag">DEPLOY</span>
-                    <strong id="menu-deploy-label">출격하기</strong>
-                    <small id="menu-deploy-sub">1-1 참호 벙커 잠입 암살</small>
-                  </button>
-
-                  <button type="button" id="menu-campaign" class="ew-secondary-play">
-                    <strong>작전 지도</strong>
-                    <small>캠페인, 특수 이벤트</small>
+                  <button type="button" id="menu-campaign" class="ew-hero-play">
+                    <span class="ew-plate-tag">START OPERATION</span>
+                    <strong>작전 시작</strong>
+                    <small>시대별 전선 및 특수 작전 진입</small>
                   </button>
                 </div>
               </div>
@@ -103,6 +98,34 @@
           </div>
         </div>
 
+        <!-- VIEW 1.5: THEATER / ERA SELECTION -->
+        <div id="view-theater" class="briefing-view view-theater" hidden>
+          <img id="theater-backdrop-img" class="full-bg-img campaign-backdrop" alt="" />
+          <div class="campaign-backdrop-scrim" aria-hidden="true"></div>
+
+          <div class="theater-shell">
+            <div class="subview-bar">
+              <button type="button" id="theater-back" class="btn secondary">TITLE</button>
+              <div class="theater-bar-title">THEATER OF OPERATIONS | 전선 선택</div>
+              <div class="subview-actions">
+                <button type="button" id="theater-lounge-btn" class="btn secondary">작전실</button>
+                <button type="button" id="theater-records-btn" class="btn secondary">훈장</button>
+                <button type="button" id="theater-armory-btn" class="btn secondary">ARMORY</button>
+              </div>
+            </div>
+
+            <div class="theater-head">
+              <div>
+                <span class="theater-eyebrow">SELECT OPERATION THEATER</span>
+                <h2>작전 전선 선택</h2>
+              </div>
+              <div id="theater-summary" class="theater-summary"></div>
+            </div>
+
+            <div id="theater-grid" class="theater-grid" role="group" aria-label="전선 선택"></div>
+          </div>
+        </div>
+
         <!-- VIEW 2: FULL-BLEED WAR-TABLE CAMPAIGN SELECT -->
         <div id="view-campaign" class="briefing-view view-campaign" hidden>
           <img id="campaign-banner-img" class="full-bg-img campaign-backdrop" alt="" />
@@ -110,7 +133,7 @@
 
           <div class="campaign-shell">
             <div class="subview-bar">
-              <button type="button" id="campaign-back" class="btn secondary">TITLE</button>
+              <button type="button" id="campaign-back" class="btn secondary">전선 선택</button>
               <div
                 id="campaign-tabs"
                 class="campaign-tabs"

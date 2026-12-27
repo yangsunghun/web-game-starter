@@ -1,4 +1,13 @@
 /* ==================== RESPONSIVE (MOBILE 390x844 SAFE!) ==================== */
+@media (max-width: 1020px) {
+  .theater-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .theater-card {
+    min-height: 260px;
+  }
+}
+
 @media (max-width: 960px) {
   .title-footer-row {
     flex-direction: column;
@@ -78,6 +87,16 @@
   .subview-bar {
     padding-right: 10px;
     margin-top: 38px;
+  }
+  .theater-bar-title {
+    display: none;
+  }
+  .theater-grid {
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+  }
+  .theater-card {
+    min-height: 196px;
   }
   .campaign-shell {
     overflow-y: auto;

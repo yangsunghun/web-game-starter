@@ -28,6 +28,7 @@ import { getHudIconSvg, getOrderIconSvg, type HudIconKind } from './ui/icons';
 import { renderLoadoutView } from './ui/loadout-view';
 import { renderLoungeView } from './ui/lounge-view';
 import { renderRecordsView } from './ui/records-view';
+import { renderTheaterView } from './ui/theater-view';
 import { renderTitleView } from './ui/title-view';
 import { showToast } from './ui/toast';
 
@@ -95,6 +96,7 @@ function updateStorageMessage() {
 
 function initStaticIcons() {
   ui.coverArtImg.src = COVER_ART_URL;
+  ui.theaterBackdropImg.src = COVER_ART_URL;
   ui.muteIcon.innerHTML = getHudIconSvg('sound_on');
 
   document.querySelectorAll<HTMLElement>('[data-hud-icon]').forEach((el) => {
@@ -138,6 +140,7 @@ function renderBriefing() {
 
   ui.briefing.dataset.briefingView = view;
   ui.viewTitle.hidden = view !== 'title';
+  ui.viewTheater.hidden = view !== 'theater';
   ui.viewCampaign.hidden = view !== 'campaign';
   ui.viewLoadout.hidden = view !== 'loadout' && view !== 'armory';
   ui.viewRecords.hidden = view !== 'records';
@@ -153,6 +156,21 @@ function renderBriefing() {
 
   if (view === 'title') {
     renderTitleView(ui, state);
+  } else if (view === 'theater') {
+    renderTheaterView(ui, state, listenerOptions, {
+      onSelectTheater: (tab) => {
+        state.selectedTab = tab;
+        const tabStages = getStagesByTab(tab);
+        const nextId = getNextPlayableStageId(state.progress);
+        if (tab !== 'event' && tabStages.some((s) => s.id === nextId)) {
+          state.selectedStageId = nextId;
+        } else {
+          const firstUnlocked = tabStages.find((s) => isStageUnlocked(s.id, state.progress));
+          if (firstUnlocked) state.selectedStageId = firstUnlocked.id;
+        }
+        setBriefingView('campaign');
+      },
+    });
   } else if (view === 'campaign') {
     renderCampaignView(ui, state, listenerOptions, {
       onSelectTab: (tab) => {
@@ -367,37 +385,23 @@ function restart() {
 }
 
 // Navigation wiring
-ui.menuCampaign.addEventListener(
-  'click',
-  () => {
-    state.selectedTab = getStageById(getNextPlayableStageId(state.progress)).campaignId;
-    setBriefingView('campaign');
-  },
-  listenerOptions,
-);
-
-ui.menuDeploy.addEventListener(
-  'click',
-  () => {
-    const nextId = getNextPlayableStageId(state.progress);
-    state.selectedStageId = nextId;
-    state.selectedTab = getStageById(nextId).campaignId;
-    setBriefingView('loadout');
-  },
-  listenerOptions,
-);
+ui.menuCampaign.addEventListener('click', () => setBriefingView('theater'), listenerOptions);
+ui.theaterBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
+ui.theaterArmoryBtn.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
+ui.theaterRecordsBtn.addEventListener('click', () => setBriefingView('records'), listenerOptions);
+ui.theaterLoungeBtn.addEventListener('click', () => setBriefingView('lounge'), listenerOptions);
 
 ui.menuArmory.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
 ui.menuRecords.addEventListener('click', () => setBriefingView('records'), listenerOptions);
 ui.menuLounge.addEventListener('click', () => setBriefingView('lounge'), listenerOptions);
-ui.campaignBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
+ui.campaignBack.addEventListener('click', () => setBriefingView('theater'), listenerOptions);
 ui.campaignArmoryBtn.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
 ui.campaignRecordsBtn.addEventListener('click', () => setBriefingView('records'), listenerOptions);
 ui.campaignLoungeBtn.addEventListener('click', () => setBriefingView('lounge'), listenerOptions);
 ui.recordsBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
-ui.recordsToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
+ui.recordsToCampaign.addEventListener('click', () => setBriefingView('theater'), listenerOptions);
 ui.loungeBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
-ui.loungeToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
+ui.loungeToCampaign.addEventListener('click', () => setBriefingView('theater'), listenerOptions);
 ui.loadoutBriefingBtn.addEventListener(
   'click',
   () => {
@@ -420,7 +424,7 @@ ui.messageDebrief.addEventListener(
   },
   listenerOptions,
 );
-ui.armoryToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
+ui.armoryToCampaign.addEventListener('click', () => setBriefingView('theater'), listenerOptions);
 ui.loadoutBack.addEventListener(
   'click',
   () => setBriefingView(state.briefingView === 'armory' ? 'title' : 'campaign'),

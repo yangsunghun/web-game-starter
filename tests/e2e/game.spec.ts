@@ -2,6 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 const CAMPAIGN_KEY = 'web-game:endless-war:campaign:v1';
 
+async function openTheater(page: Page, theater: 'ww2' | 'modern' | 'future' | 'event') {
+  await page.locator('#menu-campaign').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'theater');
+  await page.locator(`[data-theater="${theater}"]`).click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
+}
+
 async function deployFromLoadout(page: Page) {
   await page.locator('#start-battle').click();
   await expect(page.locator('#dialogue-overlay')).toBeVisible();
@@ -66,7 +73,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
   expect(titleFits).toBe(true);
 
   await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/30 | ARSENAL 2/16');
-  await expect(page.locator('#menu-deploy')).toBeVisible();
+  await expect(page.locator('#menu-deploy')).toHaveCount(0);
   await expect(page.locator('#menu-campaign')).toBeVisible();
   await expect(page.locator('#menu-armory')).toBeVisible();
   await expect(page.locator('#menu-lounge')).toBeVisible();
@@ -95,6 +102,20 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
     )
     .toBe(true);
 
+  // Verify theater selection intermediate step (WWII & EVENT unlocked, Modern & Future locked)
+  await page.locator('#menu-campaign').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'theater');
+  await expect(page.locator('[data-theater="ww2"]')).toBeEnabled();
+  await expect(page.locator('[data-theater="event"]')).toBeEnabled();
+  await expect(page.locator('[data-theater="modern"]')).toBeDisabled();
+  await expect(page.locator('[data-theater="future"]')).toBeDisabled();
+  const theaterFits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(theaterFits).toBe(true);
+  await page.locator('#theater-back').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'title');
+
   // Verify armory shows all 16 weapons
   await page.locator('#menu-armory').click();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'armory');
@@ -107,8 +128,7 @@ test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 
   page,
   isMobile,
 }) => {
-  await page.locator('#menu-campaign').click();
-  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
+  await openTheater(page, 'ww2');
   await expect(page.locator('[data-stage="ww2-1"]')).toBeEnabled();
   await expect(page.locator('[data-stage="ww2-2"]')).toBeDisabled();
   // Stage title cards have no subtitle <small> description
@@ -181,9 +201,7 @@ test('신규 저장 상태에서도 EVENT OPS 6종이 상시 개방되고 정상
   page,
   isMobile,
 }) => {
-  await page.locator('#menu-campaign').click();
-  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
-  await page.locator('[data-campaign-tab="event"]').click();
+  await openTheater(page, 'event');
   for (const id of ['ev-beach', 'ev-defense', 'ev-shrine', 'ev-metro', 'ev-convoy', 'ev-omega']) {
     await expect(page.locator(`[data-stage="${id}"]`)).toBeEnabled();
   }
@@ -239,8 +257,7 @@ test('전체 캠페인 해금 시 현대 고정 키트(MP5SD)와 근미래 점�
   await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 30/30 | ARSENAL 16/16');
 
   // Modern 2-2 Fixed-Kit Stealth Spec-Ops (strictly Modern weapons: HK MP5SD + Mk14 EBR)
-  await page.locator('#menu-campaign').click();
-  await page.locator('[data-campaign-tab="modern"]').click();
+  await openTheater(page, 'modern');
   await page.locator('[data-stage="mod-2"]').click();
   await page.locator('#campaign-loadout-btn').click();
   await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
@@ -284,7 +301,9 @@ test('일시정지, 스테이지 목록 복귀 및 저장소 차단 폴백이 �
   page,
   isMobile,
 }) => {
-  await page.locator('#menu-deploy').click();
+  await openTheater(page, 'ww2');
+  await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#campaign-loadout-btn').click();
   await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
@@ -316,7 +335,9 @@ test('일시정지, 스테이지 목록 복귀 및 저장소 차단 폴백이 �
 test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시 검은 화면이나 상태 납치가 발생하지 않는다', async ({
   page,
 }) => {
-  await page.locator('#menu-deploy').click();
+  await openTheater(page, 'ww2');
+  await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#campaign-loadout-btn').click();
   await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
@@ -428,9 +449,11 @@ test('임무 및 훈장 갤러리 필터링과 출격 준비 브리핑 오버레
   await expect(page.locator('#records-grid [data-achievement]')).toHaveCount(2);
 
   await page.locator('#records-to-campaign').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'theater');
+  await page.locator('[data-theater="event"]').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
 
   // Verify era-matched zero-choice briefings on Modern & Future event stages
-  await page.locator('[data-campaign-tab="event"]').click();
   await page.locator('[data-stage="ev-metro"]').click();
   await page.locator('#campaign-loadout-btn').click();
   await page.locator('#loadout-briefing-btn').click();

@@ -2,6 +2,7 @@
 @import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/title.css';
+@import './styles/theater.css';
 @import './styles/campaign.css';
 @import './styles/loadout.css';
 @import './styles/hud.css';

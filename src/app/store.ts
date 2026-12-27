@@ -16,7 +16,8 @@ import type { EraId, ThrowableId, WeaponId } from '../domain/types';
 export type PlayState =
   'briefing' | 'loading' | 'countdown' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
 
-export type BriefingView = 'title' | 'campaign' | 'loadout' | 'armory' | 'records' | 'lounge';
+export type BriefingView =
+  'title' | 'theater' | 'campaign' | 'loadout' | 'armory' | 'records' | 'lounge';
 
 export type AppState = {
   progress: CampaignProgress;

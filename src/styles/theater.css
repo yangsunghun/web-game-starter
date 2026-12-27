@@ -1,0 +1,316 @@
+/* ---- VIEW 1.5: THEATER / ERA SELECTION ---- */
+.view-theater {
+  background: #090b08;
+}
+
+.theater-shell {
+  position: relative;
+  z-index: 2;
+  width: min(1280px, 100%);
+  height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.theater-bar-title {
+  font-family: 'Pretendard', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.theater-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 6px 14px;
+  border-left: 4px solid var(--accent);
+  background: linear-gradient(90deg, #070906df 0%, #07090655 70%, transparent 100%);
+}
+
+.theater-eyebrow {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+}
+
+.theater-head h2 {
+  margin: 2px 0 0;
+  font-size: clamp(1.4rem, 2.8vw, 2rem);
+  font-weight: 900;
+  color: #fff6dc;
+  letter-spacing: 0.03em;
+}
+
+.theater-summary {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #d9d4b8;
+  padding: 6px 12px;
+  border: 1px solid var(--line-hi);
+  background: var(--metal-plate);
+  clip-path: var(--chamfer-sm);
+}
+
+.theater-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.theater-card {
+  position: relative;
+  display: flex;
+  min-height: 360px;
+  padding: 0;
+  border: 1px solid var(--line-hi);
+  background: #0b0e0a;
+  color: #f3efdc;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  clip-path: var(--chamfer-md);
+  box-shadow:
+    inset 0 1px 0 #ffffff1c,
+    0 18px 40px #000000d8;
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.theater-card[data-theater='future'] {
+  --card-accent: #62f2ff;
+}
+
+.theater-card.event-theater {
+  --card-accent: #e06b4f;
+  border-color: #8c4b3a;
+}
+
+.theater-card.active-front {
+  border-color: var(--accent);
+}
+
+.theater-card.cleared {
+  border-color: #4f8c60;
+}
+
+.theater-card:hover:not(:disabled) {
+  transform: translateY(-4px);
+  border-color: var(--card-accent, var(--accent));
+  box-shadow:
+    inset 0 1px 0 #ffffff2a,
+    0 24px 48px #000000ee;
+}
+
+.theater-card:hover:not(:disabled) .theater-card-bg {
+  transform: scale(1.05);
+  filter: brightness(0.76) saturate(1.05);
+}
+
+.theater-card.locked {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.theater-card.locked .theater-card-bg {
+  filter: grayscale(0.95) brightness(0.28);
+}
+
+.theater-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.56) saturate(0.92);
+  transition:
+    transform 240ms ease,
+    filter 240ms ease;
+}
+
+.theater-card-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #070a06d0 0%, #070a0648 34%, #050705d8 74%, #040604f8 100%);
+}
+
+.theater-card-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+}
+
+.theater-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.theater-year {
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--card-accent, var(--accent));
+}
+
+.theater-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--line-hi);
+  background: #0c100bd9;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #dcd8c3;
+}
+
+.theater-status.active {
+  color: #14180d;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.theater-status.ready {
+  color: var(--card-accent, var(--accent));
+  border-color: var(--card-accent, var(--accent));
+}
+
+.theater-status.event {
+  color: #ffd6c4;
+  background: #3d2119;
+  border-color: var(--event);
+}
+
+.theater-status.cleared {
+  color: var(--ok);
+  border-color: #4f8c60;
+  background: #122618;
+}
+
+.theater-status.lock {
+  color: var(--muted);
+}
+
+.theater-card-mid {
+  margin-top: auto;
+  display: grid;
+  gap: 8px;
+}
+
+.theater-card-title {
+  margin: 0;
+  font-size: clamp(1.32rem, 2vw, 1.65rem);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #fff8e2;
+  text-shadow: 0 3px 14px #000;
+}
+
+.theater-card-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: #d6d4c3;
+}
+
+.theater-next-op {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid #d9b56c66;
+  border-left: 3px solid var(--card-accent, var(--accent));
+  background: #0a0d08dc;
+}
+
+.theater-next-op span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--card-accent, var(--accent));
+}
+
+.theater-next-op strong {
+  font-size: 0.8rem;
+  color: #fff6dc;
+}
+
+.theater-card-foot {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff24;
+}
+
+.theater-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Pretendard', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #cfd3c0;
+}
+
+.theater-progress-track {
+  height: 5px;
+  background: #0c100bcc;
+  border: 1px solid var(--line-hi);
+  overflow: hidden;
+}
+
+.theater-progress-track > span {
+  display: block;
+  height: 100%;
+  background: var(--card-accent, var(--accent));
+  transition: width 220ms ease;
+}
+
+.theater-action-row {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 20px;
+}
+
+.theater-enter {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--card-accent, var(--accent));
+}
+
+.theater-lock-hint {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #a9ad9b;
+}

@@ -164,51 +164,6 @@
   color: #242113;
 }
 
-/* Secondary gunmetal steel trigger plate */
-.ew-secondary-play {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 18px 12px 22px;
-  border: 1px solid var(--line-hi);
-  border-left: 4px solid var(--accent);
-  background: var(--metal-plate);
-  color: #f4f0dc;
-  text-align: left;
-  cursor: pointer;
-  clip-path: var(--chamfer-sm);
-  box-shadow: var(--bevel-out);
-  transition:
-    transform 110ms ease,
-    border-color 110ms ease,
-    background 110ms ease;
-}
-
-.ew-secondary-play:hover {
-  background: var(--metal-plate-hi);
-  border-color: var(--accent);
-  transform: translateX(3px);
-}
-
-.ew-secondary-play:active {
-  transform: translateX(1px) translateY(1px);
-}
-
-.ew-secondary-play strong {
-  font-size: 1rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-}
-
-.ew-secondary-play small {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #a9b29a;
-}
-
 /* Bottom-right engraved steel 3-switch facility dock */
 .title-facility-dock {
   display: flex;
