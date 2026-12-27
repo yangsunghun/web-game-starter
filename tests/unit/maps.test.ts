@@ -230,4 +230,22 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
     }
     expect(prevTier).toBe(5);
   });
+
+  it('디펜스 맵 3종은 서쪽 HQ를 기준으로 모든 웨이브의 적이 동쪽 단일 방향에서 접근한다', () => {
+    const defenseIds = ['ev-defense', 'ev-shrine', 'ev-metro'] as const;
+    for (const id of defenseIds) {
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      expect(map.hq, `${id} hq`).toBeDefined();
+      expect(map.hq!.x, `${id} hq west`).toBeLessThan(map.width * 0.25);
+      expect(map.waves.length, `${id} wave count`).toBe(5);
+      for (const wave of map.waves) {
+        for (const enemy of wave) {
+          expect(enemy.x, `${id} enemy east spawn (${enemy.x},${enemy.y})`).toBeGreaterThanOrEqual(
+            map.width * 0.85,
+          );
+        }
+      }
+    }
+  });
 });

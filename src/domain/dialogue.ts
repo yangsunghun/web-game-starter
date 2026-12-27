@@ -534,7 +534,7 @@ export const DIALOGUE_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'serious',
         leftNpc: { id: 'elena', expression: 'serious' },
         activeSide: 'left',
-        text: '특수 이벤트 작전은 캠페인 진행도와 무관하게 상시 개방된다. 대규모 상륙전과 사방 방어전이 준비되어 있다.',
+        text: '특수 이벤트 작전은 캠페인 진행도와 무관하게 상시 개방된다. 대규모 상륙전과 거점 방어전이 준비되어 있다.',
         nextNodeId: 'n2',
       },
       {

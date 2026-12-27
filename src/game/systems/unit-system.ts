@@ -272,7 +272,15 @@ export function buyUpgrade(
       const hq = world.mapConfig.hq ?? { x: 180, y: 480 };
       const role: UnitRole = Math.random() > 0.45 ? 'assault' : 'rifleman';
       const offsetY = (Math.random() - 0.5) * 200;
-      spawnUnit(world, ctx, 'ally', role, hq.x + 110, clamp(hq.y + offsetY, 120, 840), false);
+      spawnUnit(
+        world,
+        ctx,
+        'ally',
+        role,
+        hq.x + 110,
+        clamp(hq.y + offsetY, 90, world.mapConfig.height - 90),
+        false,
+      );
       ctx.onAnnounce('아군 증원 병력이 본부 앞에 배치되었습니다.');
       break;
     }

@@ -437,7 +437,7 @@ export const EVENT_STAGES: readonly StageSpec[] = [
     id: 'ev-defense',
     campaignId: 'ww2',
     code: 'EV-2',
-    title: '전초기지 사방 방어',
+    title: '전초기지 방어전',
     subtitle: '',
     mode: 'defense',
     era: 'ww2',
