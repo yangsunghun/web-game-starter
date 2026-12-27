@@ -1,8 +1,10 @@
 import type { WeaponSpec } from '../../domain/weapons';
 
 export type WeaponSlotState = {
-  weapon: WeaponSpec;
+  weapon: WeaponSpec | null;
   ammo: number;
+  reserveAmmo: number;
+  maxReserveAmmo: number;
   reloadingMs: number;
   cooldownMs: number;
   heat: number;
@@ -10,6 +12,12 @@ export type WeaponSlotState = {
   chargeMs: number;
   isCharging: boolean;
   bloomDeg: number;
+};
+
+export type DroppedWeaponPayload = {
+  weapon: WeaponSpec;
+  ammo: number;
+  reserveAmmo: number;
 };
 
 export type FireInput = {
@@ -54,10 +62,27 @@ export class WeaponController {
     this.slots = weapons.map((weapon) => this.createInitialState(weapon));
   }
 
-  private createInitialState(weapon: WeaponSpec): WeaponSlotState {
+  private createInitialState(weapon: WeaponSpec | null): WeaponSlotState {
+    if (!weapon) {
+      return {
+        weapon: null,
+        ammo: 0,
+        reserveAmmo: 0,
+        maxReserveAmmo: 0,
+        reloadingMs: 0,
+        cooldownMs: 0,
+        heat: 0,
+        overheatedMs: 0,
+        chargeMs: 0,
+        isCharging: false,
+        bloomDeg: 0,
+      };
+    }
     return {
       weapon,
       ammo: weapon.magSize,
+      reserveAmmo: weapon.reserveAmmo,
+      maxReserveAmmo: weapon.reserveAmmo,
       reloadingMs: 0,
       cooldownMs: 0,
       heat: 0,
@@ -80,6 +105,10 @@ export class WeaponController {
     return this.slots;
   }
 
+  isActiveSlotEmpty(): boolean {
+    return this.getActiveState().weapon === null;
+  }
+
   switchTo(index: number): boolean {
     if (index < 0 || index >= this.slots.length || index === this.activeIndex) {
       return false;
@@ -96,6 +125,51 @@ export class WeaponController {
     const len = this.slots.length;
     const next = (((this.activeIndex + delta) % len) + len) % len;
     return this.switchTo(next);
+  }
+
+  dropActiveWeapon(): DroppedWeaponPayload | null {
+    const slot = this.getActiveState();
+    if (!slot.weapon) return null;
+    const payload: DroppedWeaponPayload = {
+      weapon: slot.weapon,
+      ammo: slot.ammo,
+      reserveAmmo: slot.reserveAmmo,
+    };
+    this.slots[this.activeIndex] = this.createInitialState(null);
+    return payload;
+  }
+
+  pickupIntoActiveSlot(weapon: WeaponSpec, ammo: number, reserveAmmo: number): boolean {
+    const slot = this.getActiveState();
+    if (slot.weapon !== null) return false;
+    this.slots[this.activeIndex] = {
+      weapon,
+      ammo: Math.max(0, Math.min(weapon.magSize, Math.round(ammo))),
+      reserveAmmo: Math.max(0, Math.min(weapon.reserveAmmo, Math.round(reserveAmmo))),
+      maxReserveAmmo: weapon.reserveAmmo,
+      reloadingMs: 0,
+      cooldownMs: 120,
+      heat: 0,
+      overheatedMs: 0,
+      chargeMs: 0,
+      isCharging: false,
+      bloomDeg: 0,
+    };
+    return true;
+  }
+
+  resupplyAll(ratio = 0.6): void {
+    const r = Math.max(0, Math.min(1, ratio));
+    for (const slot of this.slots) {
+      if (!slot.weapon) continue;
+      if (slot.weapon.useHeat) {
+        const add = Math.ceil(slot.weapon.magSize * r);
+        slot.ammo = Math.min(slot.weapon.magSize, slot.ammo + add);
+      } else {
+        const add = Math.ceil(slot.maxReserveAmmo * r);
+        slot.reserveAmmo = Math.min(slot.maxReserveAmmo, slot.reserveAmmo + add);
+      }
+    }
   }
 
   setModifiers(next: Partial<WeaponModifiers>): void {
@@ -118,8 +192,10 @@ export class WeaponController {
 
   requestReload(): boolean {
     const slot = this.getActiveState();
-    if (slot.weapon.useHeat || slot.weapon.reloadMs <= 0) return false;
-    if (slot.reloadingMs > 0 || slot.ammo >= slot.weapon.magSize) return false;
+    if (!slot.weapon || slot.weapon.useHeat || slot.weapon.reloadMs <= 0) return false;
+    if (slot.reloadingMs > 0 || slot.ammo >= slot.weapon.magSize || slot.reserveAmmo <= 0) {
+      return false;
+    }
     slot.reloadingMs = this.computeReloadMs(slot.weapon);
     slot.chargeMs = 0;
     slot.isCharging = false;
@@ -137,7 +213,6 @@ export class WeaponController {
 
   step(dtMs: number, aimAngleRad: number, input: FireInput): FireShotEvent | null {
     const dtSec = Math.max(0, dtMs) / 1000;
-
     const activeSlot = this.getActiveState();
 
     // Update timers, passive cooling, and bloom decay across all slots.
@@ -145,10 +220,14 @@ export class WeaponController {
       if (slot.cooldownMs > 0) {
         slot.cooldownMs = Math.max(0, slot.cooldownMs - dtMs);
       }
+      if (!slot.weapon) continue;
       if (slot.reloadingMs > 0) {
         slot.reloadingMs = Math.max(0, slot.reloadingMs - dtMs);
         if (slot.reloadingMs === 0) {
-          slot.ammo = slot.weapon.magSize;
+          const needed = Math.max(0, slot.weapon.magSize - slot.ammo);
+          const loaded = Math.min(needed, slot.reserveAmmo);
+          slot.ammo += loaded;
+          slot.reserveAmmo -= loaded;
         }
       }
       if (slot.overheatedMs > 0) {
@@ -158,6 +237,7 @@ export class WeaponController {
         slot === activeSlot &&
         slot.weapon.fireMode === 'charge' &&
         input.held &&
+        slot.ammo > 0 &&
         slot.cooldownMs <= 0 &&
         slot.overheatedMs <= 0;
       if (slot.weapon.useHeat && slot.heat > 0 && !slot.isCharging && !startingChargeNow) {
@@ -171,9 +251,10 @@ export class WeaponController {
 
     const active = activeSlot;
     const { weapon } = active;
+    if (!weapon) return null;
 
     if (weapon.fireMode === 'charge') {
-      return this.stepChargeWeapon(active, dtMs, aimAngleRad, input);
+      return this.stepChargeWeapon(active, weapon, dtMs, aimAngleRad, input);
     }
 
     if (active.reloadingMs > 0 || active.overheatedMs > 0) return null;
@@ -182,25 +263,26 @@ export class WeaponController {
     if (!wantsFire) return null;
 
     if (active.ammo <= 0) {
-      this.requestReload();
+      if (!weapon.useHeat) this.requestReload();
       return null;
     }
 
     if (active.cooldownMs > 0) return null;
 
-    return this.emitShot(active, aimAngleRad, 1);
+    return this.emitShot(active, weapon, aimAngleRad, 1);
   }
 
   private stepChargeWeapon(
     slot: WeaponSlotState,
+    weapon: WeaponSpec,
     dtMs: number,
     aimAngleRad: number,
     input: FireInput,
   ): FireShotEvent | null {
-    const chargeMax = slot.weapon.chargeMs ?? 600;
-    const minRatio = slot.weapon.minChargeRatio ?? 0.5;
+    const chargeMax = weapon.chargeMs ?? 600;
+    const minRatio = weapon.minChargeRatio ?? 0.5;
 
-    if (slot.overheatedMs > 0 || slot.cooldownMs > 0) {
+    if (slot.overheatedMs > 0 || slot.cooldownMs > 0 || slot.ammo <= 0) {
       slot.isCharging = false;
       slot.chargeMs = 0;
       return null;
@@ -212,7 +294,7 @@ export class WeaponController {
       if (slot.chargeMs >= chargeMax) {
         slot.isCharging = false;
         slot.chargeMs = 0;
-        return this.emitShot(slot, aimAngleRad, 1);
+        return this.emitShot(slot, weapon, aimAngleRad, 1);
       }
       return null;
     }
@@ -222,7 +304,7 @@ export class WeaponController {
       slot.isCharging = false;
       slot.chargeMs = 0;
       if (ratio >= minRatio) {
-        return this.emitShot(slot, aimAngleRad, Math.min(1, ratio));
+        return this.emitShot(slot, weapon, aimAngleRad, Math.min(1, ratio));
       }
     } else if (!input.held) {
       slot.isCharging = false;
@@ -234,18 +316,19 @@ export class WeaponController {
 
   private emitShot(
     slot: WeaponSlotState,
+    weapon: WeaponSpec,
     aimAngleRad: number,
     damageMultiplier: number,
   ): FireShotEvent {
-    const { weapon } = slot;
     slot.cooldownMs = weapon.fireIntervalMs;
 
     let overclocked = false;
     let finalDamageMultiplier = damageMultiplier * this.modifiers.damageMultiplier;
 
-    if (!weapon.useHeat) {
-      slot.ammo = Math.max(0, slot.ammo - 1);
-    } else {
+    // Both magazine weapons and future energy batteries consume finite ammo.
+    slot.ammo = Math.max(0, slot.ammo - 1);
+
+    if (weapon.useHeat) {
       const maxHeat = weapon.maxHeat ?? 100;
       const heatRatioBefore = slot.heat / maxHeat;
       if (
@@ -274,7 +357,7 @@ export class WeaponController {
       slot.bloomDeg = Math.min(weapon.maxBloomDeg, slot.bloomDeg + weapon.bloomPerShotDeg);
     }
 
-    if (!weapon.useHeat && slot.ammo === 0 && weapon.reloadMs > 0) {
+    if (!weapon.useHeat && slot.ammo === 0 && slot.reserveAmmo > 0 && weapon.reloadMs > 0) {
       slot.reloadingMs = this.computeReloadMs(weapon);
     }
 

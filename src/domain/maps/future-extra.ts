@@ -83,9 +83,9 @@ export const MAP_FUT_4_CYBER_VAULT: BattlefieldConfig = {
           { x: 975, y: 925 },
         ],
       },
-      { role: 'shield_heavy', x: 465, y: 590, facing: Math.PI / 2 },
-      { role: 'shield_heavy', x: 775, y: 590, facing: Math.PI / 2 },
-      { role: 'spider_bot', x: 620, y: 415, facing: Math.PI / 2 },
+      { role: 'drone', x: 465, y: 590, facing: Math.PI / 2 },
+      { role: 'drone', x: 775, y: 590, facing: Math.PI / 2 },
+      { role: 'cyber_blade', x: 620, y: 415, facing: Math.PI / 2 },
       {
         role: 'cyber_blade',
         x: 620,
@@ -96,10 +96,10 @@ export const MAP_FUT_4_CYBER_VAULT: BattlefieldConfig = {
           { x: 795, y: 235 },
         ],
       },
-      { role: 'spider_bot', x: 215, y: 245, facing: Math.PI / 2 },
-      { role: 'heavy', x: 185, y: 455, hvt: true, facing: 0 },
-      { role: 'heavy', x: 1055, y: 455, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 620, y: 765, hvt: true, facing: Math.PI / 2 },
+      { role: 'drone', x: 215, y: 245, facing: Math.PI / 2 },
+      { role: 'cyber_blade', x: 185, y: 455, hvt: true, facing: 0 },
+      { role: 'cyber_blade', x: 1055, y: 455, hvt: true, facing: Math.PI },
+      { role: 'cyber_blade', x: 620, y: 765, hvt: true, facing: Math.PI / 2 },
     ],
   ],
 };
@@ -127,7 +127,10 @@ export const MAP_FUT_6_FUSION_CONDUIT: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 핵융합 도관, HVT 3명 제거 후 북서 냉각 해치로 탈출하세요',
   playerSpawn: { x: 925, y: 1495, hp: 135, speed: 146 },
   extractionZone: { x: 135, y: 105, radius: 54 },
-  allies: [],
+  allies: [
+    { role: 'assault', x: 880, y: 1455 },
+    { role: 'rifleman', x: 965, y: 1455 },
+  ],
   enemyTurrets: [
     { x: 525, y: 945, baseAngle: Math.PI / 2, sweepRad: 0.78, range: 280 },
     { x: 205, y: 695, baseAngle: 0, sweepRad: 0.72, range: 270 },
@@ -187,8 +190,8 @@ export const MAP_FUT_6_FUSION_CONDUIT: BattlefieldConfig = {
           { x: 645, y: 1200 },
         ],
       },
-      { role: 'cyber_blade', x: 310, y: 1385, facing: 0 },
-      { role: 'shield_heavy', x: 255, y: 945, facing: Math.PI / 2 },
+      { role: 'assault', x: 310, y: 1385, facing: 0 },
+      { role: 'assault', x: 255, y: 945, facing: Math.PI / 2 },
       {
         role: 'spider_bot',
         x: 785,
@@ -199,9 +202,9 @@ export const MAP_FUT_6_FUSION_CONDUIT: BattlefieldConfig = {
           { x: 925, y: 775 },
         ],
       },
-      { role: 'drone', x: 530, y: 605, facing: Math.PI / 2 },
+      { role: 'assault', x: 530, y: 605, facing: Math.PI / 2 },
       {
-        role: 'cyber_blade',
+        role: 'spider_bot',
         x: 615,
         y: 355,
         facing: Math.PI / 2,
@@ -210,10 +213,10 @@ export const MAP_FUT_6_FUSION_CONDUIT: BattlefieldConfig = {
           { x: 745, y: 375 },
         ],
       },
-      { role: 'shield_heavy', x: 265, y: 325, facing: 0 },
-      { role: 'heavy', x: 185, y: 1435, hvt: true, facing: 0 },
-      { role: 'heavy', x: 885, y: 945, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 530, y: 135, hvt: true, facing: Math.PI / 2 },
+      { role: 'assault', x: 265, y: 325, facing: 0 },
+      { role: 'assault', x: 185, y: 1435, hvt: true, facing: 0 },
+      { role: 'assault', x: 885, y: 945, hvt: true, facing: Math.PI },
+      { role: 'assault', x: 530, y: 135, hvt: true, facing: Math.PI / 2 },
     ],
   ],
 };
@@ -294,7 +297,7 @@ export const MAP_FUT_7_ORBITAL_SPIRE: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'cyber_blade',
+        role: 'drone',
         x: 345,
         y: 485,
         facing: Math.PI / 2,
@@ -304,9 +307,9 @@ export const MAP_FUT_7_ORBITAL_SPIRE: BattlefieldConfig = {
         ],
       },
       { role: 'laser_sniper', x: 715, y: 205, facing: Math.PI },
-      { role: 'spider_bot', x: 755, y: 495, facing: Math.PI },
+      { role: 'drone', x: 755, y: 495, facing: Math.PI },
       {
-        role: 'shield_heavy',
+        role: 'drone',
         x: 925,
         y: 385,
         facing: Math.PI,
@@ -315,7 +318,7 @@ export const MAP_FUT_7_ORBITAL_SPIRE: BattlefieldConfig = {
           { x: 985, y: 315 },
         ],
       },
-      { role: 'cyber_blade', x: 935, y: 645, facing: Math.PI },
+      { role: 'laser_sniper', x: 935, y: 645, facing: Math.PI },
       {
         role: 'laser_sniper',
         x: 1455,
@@ -326,10 +329,10 @@ export const MAP_FUT_7_ORBITAL_SPIRE: BattlefieldConfig = {
           { x: 1555, y: 315 },
         ],
       },
-      { role: 'spider_bot', x: 1435, y: 650, facing: Math.PI },
-      { role: 'heavy', x: 265, y: 150, hvt: true, facing: Math.PI / 2 },
-      { role: 'heavy', x: 830, y: 645, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1515, y: 725, hvt: true, facing: Math.PI },
+      { role: 'drone', x: 1435, y: 650, facing: Math.PI },
+      { role: 'laser_sniper', x: 265, y: 150, hvt: true, facing: Math.PI / 2 },
+      { role: 'laser_sniper', x: 830, y: 645, hvt: true, facing: Math.PI },
+      { role: 'laser_sniper', x: 1515, y: 725, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -357,7 +360,10 @@ export const MAP_FUT_8_MECH_HANGAR: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 메카 격납고, HVT 3명 제거 후 북서 도크로 탈출하세요',
   playerSpawn: { x: 1465, y: 1005, hp: 135, speed: 146 },
   extractionZone: { x: 115, y: 115, radius: 54 },
-  allies: [],
+  allies: [
+    { role: 'assault', x: 1415, y: 970 },
+    { role: 'rifleman', x: 1495, y: 945 },
+  ],
   enemyTurrets: [
     { x: 760, y: 200, baseAngle: Math.PI / 2, sweepRad: 0.85, range: 290 },
     { x: 485, y: 895, baseAngle: 0, sweepRad: 0.8, range: 285 },
@@ -400,7 +406,7 @@ export const MAP_FUT_8_MECH_HANGAR: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'spider_bot',
+        role: 'assault',
         x: 1155,
         y: 725,
         facing: 0,
@@ -410,9 +416,9 @@ export const MAP_FUT_8_MECH_HANGAR: BattlefieldConfig = {
         ],
       },
       { role: 'shield_heavy', x: 895, y: 725, facing: 0 },
-      { role: 'spider_bot', x: 635, y: 725, facing: 0 },
+      { role: 'assault', x: 635, y: 725, facing: 0 },
       {
-        role: 'cyber_blade',
+        role: 'assault',
         x: 945,
         y: 395,
         facing: 0,
@@ -421,10 +427,10 @@ export const MAP_FUT_8_MECH_HANGAR: BattlefieldConfig = {
           { x: 1165, y: 395 },
         ],
       },
-      { role: 'drone', x: 1295, y: 395, facing: 0 },
+      { role: 'assault', x: 1295, y: 395, facing: 0 },
       { role: 'shield_heavy', x: 525, y: 395, facing: 0 },
       {
-        role: 'cyber_blade',
+        role: 'assault',
         x: 205,
         y: 635,
         facing: 0,
@@ -433,9 +439,9 @@ export const MAP_FUT_8_MECH_HANGAR: BattlefieldConfig = {
           { x: 185, y: 765 },
         ],
       },
-      { role: 'heavy', x: 1375, y: 215, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 645, y: 925, hvt: true, facing: 0 },
-      { role: 'heavy', x: 195, y: 365, hvt: true, facing: 0 },
+      { role: 'shield_heavy', x: 1375, y: 215, hvt: true, facing: Math.PI },
+      { role: 'shield_heavy', x: 645, y: 925, hvt: true, facing: 0 },
+      { role: 'shield_heavy', x: 195, y: 365, hvt: true, facing: 0 },
     ],
   ],
 };
@@ -463,7 +469,10 @@ export const MAP_FUT_9_CORE_PERIMETER: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 오메가 외곽 방어선, HVT 3명 제거 후 북동 코어 게이트로 탈출하세요',
   playerSpawn: { x: 115, y: 985, hp: 140, speed: 148 },
   extractionZone: { x: 1525, y: 125, radius: 54 },
-  allies: [],
+  allies: [
+    { role: 'assault', x: 165, y: 945 },
+    { role: 'sniper', x: 165, y: 1025 },
+  ],
   enemyTurrets: [
     { x: 565, y: 325, baseAngle: Math.PI / 2, sweepRad: 0.78, range: 290 },
     { x: 1095, y: 695, baseAngle: Math.PI, sweepRad: 0.78, range: 295 },
@@ -528,7 +537,7 @@ export const MAP_FUT_9_CORE_PERIMETER: BattlefieldConfig = {
           { x: 675, y: 225 },
         ],
       },
-      { role: 'spider_bot', x: 625, y: 825, facing: Math.PI },
+      { role: 'drone', x: 625, y: 825, facing: Math.PI },
       {
         role: 'cyber_blade',
         x: 945,
@@ -541,9 +550,9 @@ export const MAP_FUT_9_CORE_PERIMETER: BattlefieldConfig = {
       },
       { role: 'shield_heavy', x: 1185, y: 265, facing: Math.PI },
       { role: 'drone', x: 1225, y: 825, facing: Math.PI },
-      { role: 'heavy', x: 205, y: 175, hvt: true, facing: 0 },
-      { role: 'heavy', x: 1485, y: 885, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1245, y: 155, hvt: true, facing: Math.PI },
+      { role: 'shield_heavy', x: 205, y: 175, hvt: true, facing: 0 },
+      { role: 'shield_heavy', x: 1485, y: 885, hvt: true, facing: Math.PI },
+      { role: 'shield_heavy', x: 1245, y: 155, hvt: true, facing: Math.PI },
     ],
   ],
 };

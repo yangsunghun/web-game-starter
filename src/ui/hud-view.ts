@@ -71,7 +71,7 @@ export function createHudView(
     ui.eraBadge.classList.toggle('future', hud.era === 'future');
     ui.modeLabel.textContent = modeMeta.name;
 
-    ui.orderGroup.hidden = hud.mode === 'stealth';
+    ui.orderGroup.hidden = hud.mode === 'stealth' && !hud.hasSquadAllies;
     if (hud.mode === 'stealth') {
       ui.defenseShop.hidden = true;
       ui.dominationBar.hidden = true;
@@ -140,20 +140,36 @@ export function createHudView(
 
     const active = hud.activeWeapon;
     ui.weaponName.textContent = active.name;
-    if (ui.weaponIcon.dataset.weaponId !== active.id) {
-      ui.weaponIcon.dataset.weaponId = active.id;
-      ui.weaponIcon.innerHTML = getWeaponArtImg(active.id);
-    }
-    if (active.useHeat) {
-      const pct = Math.round(active.heatRatio * 100);
-      ui.ammo.textContent = active.overheated ? `과열 ${pct}%` : `열기 ${pct}%`;
-      ui.ammo.classList.add('heat');
-      ui.ammo.classList.toggle('overheated', active.overheated);
-    } else {
-      ui.ammo.textContent = active.reloading
-        ? '재장전 중...'
-        : `${active.ammo} / ${active.magSize}`;
+    if (active.empty || !active.id) {
+      if (ui.weaponIcon.dataset.weaponId !== '') {
+        ui.weaponIcon.dataset.weaponId = '';
+        ui.weaponIcon.innerHTML = '<span class="empty-hand-badge">맨손</span>';
+      }
+      ui.ammo.textContent = hud.nearbyDropName ? `줍기: ${hud.nearbyDropName}` : '맨손';
       ui.ammo.classList.remove('heat', 'overheated');
+    } else {
+      if (ui.weaponIcon.dataset.weaponId !== active.id) {
+        ui.weaponIcon.dataset.weaponId = active.id;
+        ui.weaponIcon.innerHTML = getWeaponArtImg(active.id);
+      }
+      if (active.useHeat) {
+        const pct = Math.round(active.heatRatio * 100);
+        ui.ammo.textContent =
+          active.ammo <= 0
+            ? '배터리 소진'
+            : active.overheated
+              ? `과열 ${pct}%`
+              : `${active.ammo} | 열기 ${pct}%`;
+        ui.ammo.classList.add('heat');
+        ui.ammo.classList.toggle('overheated', active.overheated || active.ammo <= 0);
+      } else {
+        ui.ammo.textContent = active.reloading
+          ? '재장전 중...'
+          : active.ammo === 0 && active.reserveAmmo === 0
+            ? '탄약 없음'
+            : `${active.ammo} / ${active.reserveAmmo}`;
+        ui.ammo.classList.remove('heat', 'overheated');
+      }
     }
 
     for (const button of ui.weaponButtons) {
@@ -165,25 +181,31 @@ export function createHudView(
       }
       button.hidden = false;
       button.classList.toggle('active', slot.active);
+      button.classList.toggle('empty', slot.empty);
       button.classList.toggle('overheated', slot.overheated);
       button.classList.toggle('future', slot.useHeat);
       button.setAttribute('aria-pressed', String(slot.active));
       const nameEl = button.querySelector('.slot-name');
       if (nameEl) nameEl.textContent = slot.shortName;
       const iconEl = button.querySelector<HTMLElement>('.slot-icon');
-      if (iconEl && iconEl.dataset.weaponId !== slot.id) {
-        iconEl.dataset.weaponId = slot.id;
-        iconEl.innerHTML = getWeaponArtImg(slot.id);
+      if (iconEl) {
+        const nextId = slot.id ?? '';
+        if (iconEl.dataset.weaponId !== nextId) {
+          iconEl.dataset.weaponId = nextId;
+          iconEl.innerHTML = slot.id ? getWeaponArtImg(slot.id) : '';
+        }
       }
       const fill = button.querySelector<HTMLElement>('.slot-meter-fill');
       if (fill) {
-        const ratio = slot.useHeat
-          ? Math.min(1, slot.heatRatio)
-          : slot.reloading
-            ? slot.reloadRatio
-            : slot.magSize > 0
-              ? slot.ammo / slot.magSize
-              : 0;
+        const ratio = slot.empty
+          ? 0
+          : slot.useHeat
+            ? Math.min(1, slot.heatRatio)
+            : slot.reloading
+              ? slot.reloadRatio
+              : slot.magSize > 0
+                ? slot.ammo / slot.magSize
+                : 0;
         fill.style.width = `${Math.round(ratio * 100)}%`;
       }
     }
@@ -194,6 +216,7 @@ export function createHudView(
     }
     ui.throwableLabel.textContent = hud.throwableName;
     ui.grenadeCount.textContent = String(hud.grenades);
+    ui.dropWeaponBtn.disabled = state.playState !== 'playing' || active.empty;
     ui.grenadeBtn.disabled = state.playState !== 'playing' || hud.grenades <= 0;
     ui.meleeBtn.disabled = state.playState !== 'playing' || !hud.meleeReady;
     ui.meleeBtn.classList.toggle(

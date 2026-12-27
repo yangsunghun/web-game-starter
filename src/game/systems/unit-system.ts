@@ -23,7 +23,7 @@ import {
 import { getKillGold, purchaseUpgrade, type UpgradeId } from '../../core/modes/defense-economy';
 import type { PointOwner } from '../../core/modes/mode-engine';
 import type { UnitSpawn } from '../../domain/maps';
-import { MELEE_SPEC, type WeaponId } from '../../domain/weapons';
+import { getWeaponById, MELEE_SPEC, type WeaponId } from '../../domain/weapons';
 import type { UnitActor } from '../types';
 import {
   clamp,
@@ -320,7 +320,8 @@ export function buyUpgrade(
         world.hqHp = Math.min(world.hqMaxHp, world.hqHp + 120);
       }
       world.grenadesLeft = Math.min(world.throwableSpec.maxCount, world.grenadesLeft + 2);
-      ctx.onAnnounce('체력, 본부 내구도 및 투척 무기가 보급되었습니다.');
+      world.weaponController.resupplyAll(0.6);
+      ctx.onAnnounce('체력, 본부 내구도, 탄약 및 투척 무기가 보급되었습니다.');
       break;
     }
   }
@@ -467,6 +468,31 @@ export function applyUnitDamage(
 
     if (unit.team === 'enemy') {
       world.kills += 1;
+      const canDropWeapon =
+        unit.role !== 'drone' &&
+        unit.role !== 'spider_bot' &&
+        unit.role !== 'katana_rusher' &&
+        unit.role !== 'cyber_blade';
+      if (canDropWeapon) {
+        const spec = getWeaponById(unit.weaponId);
+        if (world.droppedWeapons.length >= 36) world.droppedWeapons.shift();
+        const dropAmmo = spec.useHeat
+          ? Math.max(4, Math.round(spec.magSize * 0.45))
+          : Math.max(1, Math.round(spec.magSize * (0.55 + Math.random() * 0.45)));
+        const dropReserve = spec.useHeat
+          ? 0
+          : Math.max(spec.magSize, Math.round(spec.reserveAmmo * 0.5));
+        world.droppedWeapons.push({
+          id: world.nextId++,
+          weaponId: unit.weaponId,
+          x: unit.zone.x,
+          y: unit.zone.y,
+          angle: Math.random() * Math.PI * 2,
+          ammo: dropAmmo,
+          reserveAmmo: dropReserve,
+          pickupLockMs: 0,
+        });
+      }
       world.runStats.killsByRole[unit.role] = (world.runStats.killsByRole[unit.role] ?? 0) + 1;
       if (opts?.damageSource === 'melee') world.runStats.meleeKills += 1;
       if (isAmbush) world.runStats.ambushKills += 1;
@@ -503,13 +529,19 @@ export function applyUnitDamage(
 export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, dtMs: number): void {
   const aliveAllies: AITargetView[] = [];
   const aliveEnemies: AITargetView[] = [];
+  const alertEnemyIds = new Set<number>();
 
   for (const unit of world.units) {
     if (!unit.alive) continue;
     const view = { id: unit.id, x: unit.zone.x, y: unit.zone.y };
-    if (unit.team === 'ally') aliveAllies.push(view);
-    else aliveEnemies.push(view);
+    if (unit.team === 'ally') {
+      aliveAllies.push(view);
+    } else {
+      aliveEnemies.push(view);
+      if (unit.awareness.state === 'alert') alertEnemyIds.add(unit.id);
+    }
   }
+  const alertEnemies = aliveEnemies.filter((e) => alertEnemyIds.has(e.id));
 
   const enemyTargets: AITargetView[] = [...aliveAllies];
   if (world.mapConfig.hq && world.hqHp > 0) {
@@ -695,6 +727,11 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       }
     }
 
+    const allyEnemies =
+      unit.team === 'ally' && world.startConfig.mode === 'stealth' && world.squadOrder !== 'charge'
+        ? alertEnemies
+        : aliveEnemies;
+
     let decision = computeUnitDecision(
       {
         id: unit.id,
@@ -710,7 +747,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       {
         player: { x: player.zone.x, y: player.zone.y },
         order: world.squadOrder,
-        enemies: unit.team === 'ally' ? aliveEnemies : enemyTargets,
+        enemies: unit.team === 'ally' ? allyEnemies : enemyTargets,
         allies: unit.team === 'ally' ? aliveAllies : aliveEnemies,
         hasLineOfSight: losFn,
       },

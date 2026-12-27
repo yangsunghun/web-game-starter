@@ -27,11 +27,14 @@ export type BattleStartConfig = {
 
 export type BattleSlotHud = {
   slot: number;
-  id: WeaponId;
+  id: WeaponId | null;
+  empty: boolean;
   name: string;
   shortName: string;
   ammo: number;
   magSize: number;
+  reserveAmmo: number;
+  maxReserveAmmo: number;
   reloading: boolean;
   reloadRatio: number;
   useHeat: boolean;
@@ -93,6 +96,8 @@ export type BattleHudState = {
   stealthAlert: AlertState;
   meleeReady: boolean;
   meleeInRange: boolean;
+  nearbyDropName: string | null;
+  hasSquadAllies: boolean;
 };
 
 export type BattleSceneOptions = {
@@ -188,6 +193,17 @@ export type TurretActor = {
   range: number;
   damage: number;
   flashMs: number;
+};
+
+export type DroppedWeapon = {
+  id: number;
+  weaponId: WeaponId;
+  x: number;
+  y: number;
+  angle: number;
+  ammo: number;
+  reserveAmmo: number;
+  pickupLockMs: number;
 };
 
 export type CoverRecord = {

@@ -55,7 +55,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         speakerName: '열원 탐지 로그',
         leftNpc: { id: 'aria', expression: 'serious' },
         activeSide: 'none',
-        text: '냉각 파이프 구역 내부 고출력 열원 3기 확인. 장거리 저격 유닛과 중장갑 병력이 통로 교차점을 감시 중.',
+        text: '냉각 파이프 구역 내부 고출력 열원 3기 확인. 전투 드론과 돌격 유닛이 통로 교차점을 감시 중.',
         nextNodeId: 'n2',
       },
       {
@@ -64,7 +64,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'serious',
         leftNpc: { id: 'aria', expression: 'serious' },
         activeSide: 'left',
-        text: '증기 배관과 냉각수 탱크를 엄폐물로 활용하십시오. 중앙 복도에서 시야가 노출되면 집중 포화를 피할 수 없습니다.',
+        text: '지원 분대와 증기 배관 엄폐물을 활용하십시오. 중앙 복도에서 드론에 포착되지 않도록 사각을 유지하십시오.',
       },
     ],
   },
@@ -84,7 +84,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'alert',
         rightNpc: { id: 'aria', expression: 'alert' },
         activeSide: 'right',
-        text: '이상 신호 탐지. 은신 장치를 탑재한 사이버 블레이드 개체와 에너지 방패 중갑병이 보안 돔에 전개되어 있습니다.',
+        text: '이상 신호 탐지. 은신 장치를 탑재한 사이버 블레이드 개체와 호위 돌격 유닛이 보안 돔에 전개되어 있습니다.',
         nextNodeId: 'n2',
       },
       {
@@ -113,7 +113,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         speakerName: '보안망 경보',
         leftNpc: { id: 'aria', expression: 'alert' },
         activeSide: 'none',
-        text: '금고 서버 구역에서 자율형 스파이더 봇 신호 최초 포착. 사이버 블레이드 및 방패 중갑병과 합동 순찰 수행 중.',
+        text: '금고 서버 구역에서 전투 드론과 사이버 블레이드 신호 포착. 합동 순찰 수행 중.',
         nextNodeId: 'n2',
       },
       {
@@ -122,7 +122,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'serious',
         leftNpc: { id: 'aria', expression: 'serious' },
         activeSide: 'left',
-        text: '스파이더 봇은 접근 시 자폭을 시도합니다. 좁은 서버 열 사이에서 몰리기 전에 원거리에서 먼저 제거하십시오.',
+        text: 'EMP로 드론과 은신장을 무력화할 수 있습니다. 좁은 서버 열 사이에서 몰리기 전에 원거리에서 먼저 제거하십시오.',
       },
     ],
   },
@@ -171,7 +171,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         speakerName: '전력 계측 시스템',
         leftNpc: { id: 'aria', expression: 'serious' },
         activeSide: 'none',
-        text: '자기장 격납 도관 내부 전력 변동 불안정. 방패 중갑병이 직선 통로를 봉쇄하며 후열에 드론과 스파이더 봇 배치.',
+        text: '자기장 격납 도관 내부 전력 변동 불안정. 스파이더 봇과 경비 돌격 유닛이 통로마다 배치되어 있습니다.',
         nextNodeId: 'n2',
       },
       {
@@ -180,7 +180,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'serious',
         leftNpc: { id: 'aria', expression: 'serious' },
         activeSide: 'left',
-        text: '직선 교전은 비효율적입니다. 도관 분기점에서 사이버 블레이드의 기습을 차단하고 표적 3기를 순차 무력화하십시오.',
+        text: '아군 지원 분대와 함께 자폭 봇의 접근을 먼저 차단하고 표적 3기를 순차 무력화하십시오.',
       },
     ],
   },
@@ -210,7 +210,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         speakerRank: '전술 링크',
         rightNpc: { id: 'aria', expression: 'neutral' },
         activeSide: 'none',
-        text: '수신했다. 원거리 저격 사선을 끊으면서 근접 침투해 오는 사이버 블레이드부터 대비하겠다.',
+        text: '수신했다. 원거리 저격 사선을 끊으면서 정찰 드론부터 차례로 제거하겠다.',
         nextNodeId: 'n3',
       },
       {
@@ -239,7 +239,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'serious',
         leftNpc: { id: 'aria', expression: 'serious' },
         activeSide: 'left',
-        text: '대형 기체 정비 구역입니다. 방패 중갑병과 스파이더 봇, 드론, 사이버 블레이드가 격납고 전반에 혼재해 있습니다.',
+        text: '대형 기체 정비 구역입니다. 방패 중갑병과 경비 돌격 유닛이 격납고 핵심 통로를 봉쇄하고 있습니다.',
         nextNodeId: 'n2',
       },
       {
@@ -268,7 +268,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         speakerName: '오메가 경계망 분석',
         leftNpc: { id: 'aria', expression: 'alert' },
         activeSide: 'none',
-        text: '경고. 코어 진입 전 최후 외곽 방어선 확인. 모든 자동화 전투 개체가 최대 밀도로 전개 중.',
+        text: '경고. 코어 진입 전 최후 외곽 방어선 확인. 방패 중갑병, 사이버 블레이드, 드론이 최대 밀도로 전개 중.',
         nextNodeId: 'n2',
       },
       {
@@ -335,7 +335,7 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'alert',
         leftNpc: { id: 'aria', expression: 'alert' },
         activeSide: 'left',
-        text: '보안 프로토콜이 강제 격발되었습니다. 스파이더 봇과 전투 드론, 방패 중갑병, 사이버 블레이드가 복도 전체를 차단 중입니다.',
+        text: '보안 프로토콜이 강제 격발되었습니다. 스파이더 봇과 방패 중갑병, 사이버 블레이드가 복도 전체를 차단 중입니다.',
         nextNodeId: 'n2',
       },
       {

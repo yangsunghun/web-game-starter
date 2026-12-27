@@ -113,4 +113,71 @@ describe('WeaponController', () => {
     }
     expect(overclockTriggered).toBe(true);
   });
+
+  it('재장전은 유한 예비 탄약을 소모하며 예비 탄약이 0이면 재장전할 수 없다', () => {
+    const bazooka = getWeaponById('bazooka');
+    const ctrl = new WeaponController([bazooka], () => 0.5);
+    expect(ctrl.getActiveState().reserveAmmo).toBe(6);
+
+    // Fire 1 -> auto reload consumes 1 reserve
+    ctrl.step(16, 0, press);
+    ctrl.step(2000, 0, idle);
+    expect(ctrl.getActiveState().ammo).toBe(1);
+    expect(ctrl.getActiveState().reserveAmmo).toBe(5);
+
+    // Deplete remaining reserve
+    for (let i = 0; i < 5; i += 1) {
+      ctrl.step(16, 0, press);
+      ctrl.step(2000, 0, idle);
+    }
+    expect(ctrl.getActiveState().reserveAmmo).toBe(0);
+    // Final shot empties mag with 0 reserve left -> no reload triggered
+    ctrl.step(16, 0, press);
+    expect(ctrl.getActiveState().ammo).toBe(0);
+    expect(ctrl.getActiveState().reloadingMs).toBe(0);
+    expect(ctrl.requestReload()).toBe(false);
+  });
+
+  it('근미래 열기 무기는 유한 배터리를 소모하고 0이면 발사할 수 없다', () => {
+    const rail = getWeaponById('railgun');
+    const ctrl = new WeaponController([rail], () => 0.5);
+    expect(ctrl.getActiveState().ammo).toBe(18);
+    // Drain 1 shot
+    ctrl.step(650, 0, hold);
+    expect(ctrl.getActiveState().ammo).toBe(17);
+    // Set depleted via resupply & firing simulation
+    for (let i = 0; i < 17; i += 1) {
+      ctrl.step(3000, 0, idle);
+      ctrl.step(650, 0, hold);
+    }
+    expect(ctrl.getActiveState().ammo).toBe(0);
+    ctrl.step(3000, 0, idle);
+    expect(ctrl.step(650, 0, hold)).toBeNull();
+
+    ctrl.resupplyAll(0.5);
+    expect(ctrl.getActiveState().ammo).toBe(9);
+  });
+
+  it('무기를 버리면 맨손 상태가 되고 빈 슬롯에만 주운 무기를 장착할 수 있다', () => {
+    const rifle = getWeaponById('rifle');
+    const smg = getWeaponById('smg');
+    const ctrl = new WeaponController([rifle, smg], () => 0.5);
+
+    ctrl.step(16, 0, press); // rifle 4 / 30
+    expect(ctrl.pickupIntoActiveSlot(smg, 20, 40)).toBe(false);
+
+    const dropped = ctrl.dropActiveWeapon();
+    expect(dropped?.weapon.id).toBe('rifle');
+    expect(dropped?.ammo).toBe(4);
+    expect(dropped?.reserveAmmo).toBe(30);
+    expect(ctrl.isActiveSlotEmpty()).toBe(true);
+    expect(ctrl.step(16, 0, press)).toBeNull();
+    expect(ctrl.dropActiveWeapon()).toBeNull();
+
+    expect(ctrl.pickupIntoActiveSlot(smg, 20, 40)).toBe(true);
+    expect(ctrl.isActiveSlotEmpty()).toBe(false);
+    expect(ctrl.getActiveState().weapon?.id).toBe('smg');
+    expect(ctrl.getActiveState().ammo).toBe(20);
+    expect(ctrl.getActiveState().reserveAmmo).toBe(40);
+  });
 });

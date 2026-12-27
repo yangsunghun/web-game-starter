@@ -183,11 +183,14 @@ test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
   await canvas.click({ position: { x: box!.width * 0.72, y: box!.height * 0.5 } });
-  await expect(page.locator('#ammo')).toHaveText('9 / 10');
+  await expect(page.locator('#ammo')).toHaveText('9 / 40');
 
   await page.keyboard.press('KeyR');
   await expect(page.locator('#ammo')).toContainText('재장전');
-  await expect(page.locator('#ammo')).toHaveText('10 / 10', { timeout: 15000 });
+  await expect(page.locator('#ammo')).toHaveText('10 / 39', { timeout: 15000 });
+
+  await page.keyboard.press('KeyQ');
+  await expect(page.locator('#weapon-name')).toHaveText('맨손');
 
   await page.keyboard.press('Digit2');
   await expect(page.locator('#weapon-name')).toHaveText('Kar98k');

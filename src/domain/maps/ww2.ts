@@ -84,10 +84,10 @@ export const MAP_WW2_2_BUNKER_STEALTH: BattlefieldConfig = {
         ],
       },
       { role: 'assault', x: 560, y: 465, facing: Math.PI },
-      { role: 'sniper', x: 775, y: 295, facing: Math.PI },
+      { role: 'rifleman', x: 775, y: 295, facing: Math.PI },
       // 2 HVTs: NE officer bunker & SE supply depot
-      { role: 'heavy', x: 860, y: 115, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 790, y: 485, hvt: true, facing: Math.PI },
+      { role: 'assault', x: 860, y: 115, hvt: true, facing: Math.PI },
+      { role: 'rifleman', x: 790, y: 485, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -112,7 +112,7 @@ export const MAP_WW2_2_ARTILLERY_STEALTH: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 남동에서 북서 계단식 포병 진지, 장교 HVT 2명 제거 후 탈출하세요',
   playerSpawn: { x: 960, y: 1310, hp: 125, speed: 138 },
   extractionZone: { x: 165, y: 120, radius: 56 },
-  allies: [],
+  allies: [{ role: 'rifleman', x: 920, y: 1320 }],
   zones: [
     // SE entry trench
     { kind: 'trench', x: 960, y: 1300, width: 250, height: 190 },
@@ -171,7 +171,7 @@ export const MAP_WW2_2_ARTILLERY_STEALTH: BattlefieldConfig = {
           { x: 335, y: 1100 },
         ],
       },
-      { role: 'assault', x: 375, y: 925, facing: Math.PI / 2 },
+      { role: 'rifleman', x: 375, y: 925, facing: Math.PI / 2 },
       {
         role: 'rifleman',
         x: 545,
@@ -183,12 +183,12 @@ export const MAP_WW2_2_ARTILLERY_STEALTH: BattlefieldConfig = {
         ],
       },
       { role: 'sniper', x: 185, y: 645, facing: Math.PI / 2 },
-      { role: 'assault', x: 585, y: 545, facing: Math.PI / 2 },
+      { role: 'sniper', x: 585, y: 545, facing: Math.PI / 2 },
       { role: 'rifleman', x: 895, y: 455, facing: Math.PI / 2 },
-      { role: 'assault', x: 315, y: 435, facing: Math.PI / 2 },
+      { role: 'rifleman', x: 315, y: 435, facing: Math.PI / 2 },
       // 2 artillery officer HVTs
-      { role: 'heavy', x: 880, y: 620, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 205, y: 195, hvt: true, facing: Math.PI / 2 },
+      { role: 'sniper', x: 880, y: 620, hvt: true, facing: Math.PI },
+      { role: 'rifleman', x: 205, y: 195, hvt: true, facing: Math.PI / 2 },
     ],
   ],
 };
@@ -275,12 +275,12 @@ export const MAP_WW2_3_BAMBOO_SHRINE: BattlefieldConfig = {
       { role: 'katana_rusher', x: 815, y: 315, facing: Math.PI },
       { role: 'katana_rusher', x: 815, y: 605, facing: Math.PI },
       { role: 'rifleman', x: 725, y: 460, facing: Math.PI },
-      { role: 'sniper', x: 1215, y: 460, facing: Math.PI },
-      { role: 'rifleman', x: 965, y: 295, facing: Math.PI },
+      { role: 'katana_rusher', x: 1215, y: 460, facing: Math.PI },
+      { role: 'katana_rusher', x: 965, y: 295, facing: Math.PI },
       { role: 'rifleman', x: 965, y: 625, facing: Math.PI },
       // 2 shrine commander HVTs
-      { role: 'heavy', x: 1095, y: 215, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1095, y: 705, hvt: true, facing: Math.PI },
+      { role: 'katana_rusher', x: 1095, y: 215, hvt: true, facing: Math.PI },
+      { role: 'katana_rusher', x: 1095, y: 705, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -352,17 +352,17 @@ export const MAP_WW2_4_SNOW_RAILWAY: BattlefieldConfig = {
           { x: 1010, y: 445 },
         ],
       },
-      { role: 'grenadier', x: 645, y: 490, facing: 0 },
-      { role: 'katana_rusher', x: 1015, y: 735, facing: -Math.PI / 2 },
+      { role: 'flamer', x: 645, y: 490, facing: 0 },
+      { role: 'rifleman', x: 1015, y: 735, facing: -Math.PI / 2 },
       { role: 'flamer', x: 525, y: 255, facing: 0 },
-      { role: 'grenadier', x: 325, y: 455, facing: 0 },
-      { role: 'sniper', x: 160, y: 490, facing: 0 },
+      { role: 'rifleman', x: 325, y: 455, facing: 0 },
+      { role: 'rifleman', x: 160, y: 490, facing: 0 },
       { role: 'rifleman', x: 775, y: 735, facing: 0 },
-      { role: 'assault', x: 580, y: 745, facing: 0 },
+      { role: 'flamer', x: 580, y: 745, facing: 0 },
       // 3 railway HVTs
-      { role: 'heavy', x: 865, y: 155, hvt: true, facing: 0 },
-      { role: 'heavy', x: 200, y: 165, hvt: true, facing: 0 },
-      { role: 'heavy', x: 215, y: 745, hvt: true, facing: 0 },
+      { role: 'flamer', x: 865, y: 155, hvt: true, facing: 0 },
+      { role: 'flamer', x: 200, y: 165, hvt: true, facing: 0 },
+      { role: 'flamer', x: 215, y: 745, hvt: true, facing: 0 },
     ],
   ],
 };
@@ -387,7 +387,10 @@ export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 북문 돌파 성채, HVT 3명 제거 후 남서 외곽으로 탈출하세요',
   playerSpawn: { x: 680, y: 86, hp: 125, speed: 138 },
   extractionZone: { x: 155, y: 1055, radius: 58 },
-  allies: [],
+  allies: [
+    { role: 'assault', x: 615, y: 105 },
+    { role: 'rifleman', x: 745, y: 105 },
+  ],
   zones: [
     // North siege breach courtyard
     { kind: 'crater', x: 680, y: 265, width: 145, height: 105 },
@@ -445,7 +448,7 @@ export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'rifleman',
+        role: 'assault',
         x: 205,
         y: 445,
         facing: 0,
@@ -455,8 +458,8 @@ export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
         ],
       },
       { role: 'assault', x: 265, y: 650, facing: 0 },
-      { role: 'grenadier', x: 465, y: 390, facing: -Math.PI / 2 },
-      { role: 'flamer', x: 895, y: 390, facing: -Math.PI / 2 },
+      { role: 'sniper', x: 465, y: 390, facing: -Math.PI / 2 },
+      { role: 'assault', x: 895, y: 390, facing: -Math.PI / 2 },
       { role: 'sniper', x: 1190, y: 375, facing: Math.PI },
       {
         role: 'assault',
@@ -468,10 +471,10 @@ export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
           { x: 1215, y: 625 },
         ],
       },
-      { role: 'rifleman', x: 1200, y: 810, facing: Math.PI },
+      { role: 'assault', x: 1200, y: 810, facing: Math.PI },
       { role: 'assault', x: 680, y: 785, facing: -Math.PI / 2 },
-      // 3 fortress commander HVTs
-      { role: 'heavy', x: 165, y: 545, hvt: true, facing: 0 },
+      // 3 fortress commander HVTs (2 heavy bosses in finale)
+      { role: 'sniper', x: 165, y: 545, hvt: true, facing: 0 },
       { role: 'heavy', x: 1175, y: 990, hvt: true, facing: Math.PI },
       { role: 'heavy', x: 680, y: 925, hvt: true, facing: -Math.PI / 2 },
     ],

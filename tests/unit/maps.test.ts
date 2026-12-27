@@ -172,6 +172,9 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
   });
 
   it('잠입 암살(SPEC-OPS) 맵 28종은 탈출 지점(extractionZone), HVT 2명 이상, 프레임 0 LOS 차단을 보장한다', () => {
+    const soloIntros = new Set(['ww2-1', 'mod-2', 'fut-1']);
+    let squadStealthCount = 0;
+
     for (const id of STEALTH_IDS) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
@@ -182,22 +185,58 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
       const detectMult = map.difficulty?.enemyDetectMult ?? 1;
       expect(map.extractionZone, `${id} extractionZone defined`).toBeDefined();
       expect(hvtCount, `${id} HVT count`).toBeGreaterThanOrEqual(2);
-      expect(map.allies, `${id} solo allies`).toHaveLength(0);
-
-      for (const enemy of enemies) {
-        const dist = Math.hypot(enemy.x - px, enemy.y - py);
-        const detectRange = Math.round(
-          getRoleDetectRange(ROLE_STATS[enemy.role].preferredRange) * detectMult,
-        );
-        const spotted = dist <= detectRange && hasClearLos(map, enemy.x, enemy.y, px, py);
-        expect(spotted, `${id} enemy (${enemy.x},${enemy.y}) sees player at spawn`).toBe(false);
+      if (soloIntros.has(id)) {
+        expect(map.allies, `${id} solo intro allies`).toHaveLength(0);
+      } else if (map.allies.length > 0) {
+        squadStealthCount += 1;
       }
 
-      for (const et of map.enemyTurrets ?? []) {
-        const dist = Math.hypot(et.x - px, et.y - py);
-        const spotted = dist <= et.range && hasClearLos(map, et.x, et.y, px, py);
-        expect(spotted, `${id} turret (${et.x},${et.y}) sees player at spawn`).toBe(false);
+      const watchers = [{ x: px, y: py, label: 'player' }];
+      map.allies.forEach((a, idx) => watchers.push({ x: a.x, y: a.y, label: `ally-${idx}` }));
+
+      for (const target of watchers) {
+        for (const enemy of enemies) {
+          const dist = Math.hypot(enemy.x - target.x, enemy.y - target.y);
+          const detectRange = Math.round(
+            getRoleDetectRange(ROLE_STATS[enemy.role].preferredRange) * detectMult,
+          );
+          const spotted =
+            dist <= detectRange && hasClearLos(map, enemy.x, enemy.y, target.x, target.y);
+          expect(spotted, `${id} enemy (${enemy.x},${enemy.y}) sees ${target.label} at spawn`).toBe(
+            false,
+          );
+        }
+
+        for (const et of map.enemyTurrets ?? []) {
+          const dist = Math.hypot(et.x - target.x, et.y - target.y);
+          const spotted = dist <= et.range && hasClearLos(map, et.x, et.y, target.x, target.y);
+          expect(spotted, `${id} turret (${et.x},${et.y}) sees ${target.label} at spawn`).toBe(
+            false,
+          );
+        }
       }
+    }
+
+    expect(squadStealthCount).toBeGreaterThanOrEqual(10);
+  });
+
+  it('컨셉 스테이지는 1~2개 핵심 병과 중심으로 편성되어 억지 혼합을 피한다', () => {
+    const finaleIds = new Set(['ww2-10', 'fut-9']);
+    for (const id of STEALTH_IDS) {
+      if (finaleIds.has(id)) continue;
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      const roles = new Set((map.waves[0] ?? []).map((e) => e.role));
+      expect(roles.size, `${id} roles: ${Array.from(roles).join(',')}`).toBeLessThanOrEqual(3);
+    }
+
+    for (const id of ['ww2-3', 'ev-shrine'] as const) {
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      const roles = new Set(map.waves.flatMap((w) => w.map((e) => e.role)));
+      expect(roles.has('heavy'), `${id} no heavy`).toBe(false);
+      expect(roles.has('flamer'), `${id} no flamer`).toBe(false);
+      expect(roles.has('grenadier'), `${id} no grenadier`).toBe(false);
     }
   });
 

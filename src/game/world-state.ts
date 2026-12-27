@@ -26,6 +26,7 @@ import type {
   BattleStartConfig,
   BeamEffect,
   CoverRecord,
+  DroppedWeapon,
   EnemyTurretActor,
   ExplosionEffect,
   Grenade,
@@ -53,6 +54,7 @@ export type BattleWorldState = {
 
   coverRecords: CoverRecord[];
   units: UnitActor[];
+  droppedWeapons: DroppedWeapon[];
   turrets: TurretActor[];
   enemyTurrets: EnemyTurretActor[];
   playerUnit?: UnitActor;
@@ -193,6 +195,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
 
     coverRecords: [],
     units: [],
+    droppedWeapons: [],
     turrets: [],
     enemyTurrets: [],
     playerUnit: undefined,

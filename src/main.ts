@@ -538,6 +538,14 @@ ui.mute.addEventListener(
   listenerOptions,
 );
 
+ui.dropWeaponBtn.addEventListener(
+  'click',
+  () => {
+    if (state.playState === 'playing' && host) host.dropActiveWeapon();
+  },
+  listenerOptions,
+);
+
 ui.meleeBtn.addEventListener(
   'click',
   () => {

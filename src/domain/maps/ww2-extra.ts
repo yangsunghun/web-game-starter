@@ -83,7 +83,7 @@ export const MAP_WW2_4_JUNGLE_WATCHTOWER: BattlefieldConfig = {
           { x: 645, y: 1365 },
         ],
       },
-      { role: 'rifleman', x: 685, y: 1125, facing: Math.PI / 2 },
+      { role: 'sniper', x: 760, y: 1125, facing: Math.PI / 2 },
       {
         role: 'katana_rusher',
         x: 615,
@@ -95,7 +95,7 @@ export const MAP_WW2_4_JUNGLE_WATCHTOWER: BattlefieldConfig = {
         ],
       },
       { role: 'sniper', x: 785, y: 745, facing: Math.PI / 2 },
-      { role: 'rifleman', x: 435, y: 695, facing: Math.PI / 2 },
+      { role: 'katana_rusher', x: 435, y: 695, facing: Math.PI / 2 },
       {
         role: 'katana_rusher',
         x: 525,
@@ -107,9 +107,9 @@ export const MAP_WW2_4_JUNGLE_WATCHTOWER: BattlefieldConfig = {
         ],
       },
       { role: 'sniper', x: 665, y: 245, facing: Math.PI / 2 },
-      { role: 'rifleman', x: 465, y: 175, facing: Math.PI / 2 },
-      { role: 'heavy', x: 240, y: 760, hvt: true, facing: 0 },
-      { role: 'heavy', x: 245, y: 240, hvt: true, facing: 0 },
+      { role: 'katana_rusher', x: 465, y: 175, facing: Math.PI / 2 },
+      { role: 'katana_rusher', x: 240, y: 760, hvt: true, facing: 0 },
+      { role: 'sniper', x: 245, y: 240, hvt: true, facing: 0 },
     ],
   ],
 };
@@ -134,7 +134,10 @@ export const MAP_WW2_5_COASTAL_BATTERY: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 야간 해안 포대, HVT 3명 제거 후 동쪽 등대 부두로 탈출하세요',
   playerSpawn: { x: 95, y: 540, hp: 130, speed: 140 },
   extractionZone: { x: 1665, y: 210, radius: 52 },
-  allies: [],
+  allies: [
+    { role: 'rifleman', x: 135, y: 505 },
+    { role: 'assault', x: 135, y: 575 },
+  ],
   zones: [
     // Southern sea cliff shoreline & sandy promenade
     { kind: 'water', x: 880, y: 718, width: 1760, height: 84 },
@@ -197,7 +200,7 @@ export const MAP_WW2_5_COASTAL_BATTERY: BattlefieldConfig = {
       },
       { role: 'rifleman', x: 540, y: 545, facing: Math.PI },
       {
-        role: 'assault',
+        role: 'rifleman',
         x: 845,
         y: 440,
         facing: Math.PI,
@@ -207,10 +210,10 @@ export const MAP_WW2_5_COASTAL_BATTERY: BattlefieldConfig = {
         ],
       },
       { role: 'grenadier', x: 1120, y: 395, facing: Math.PI },
-      { role: 'sniper', x: 1285, y: 345, facing: Math.PI },
+      { role: 'rifleman', x: 1285, y: 345, facing: Math.PI },
       { role: 'rifleman', x: 1390, y: 495, facing: Math.PI },
       {
-        role: 'assault',
+        role: 'grenadier',
         x: 1510,
         y: 365,
         facing: Math.PI,
@@ -219,9 +222,9 @@ export const MAP_WW2_5_COASTAL_BATTERY: BattlefieldConfig = {
           { x: 1610, y: 365 },
         ],
       },
-      { role: 'heavy', x: 435, y: 155, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 960, y: 165, hvt: true, facing: Math.PI / 2 },
-      { role: 'heavy', x: 1465, y: 155, hvt: true, facing: Math.PI },
+      { role: 'grenadier', x: 435, y: 155, hvt: true, facing: Math.PI },
+      { role: 'grenadier', x: 960, y: 165, hvt: true, facing: Math.PI / 2 },
+      { role: 'grenadier', x: 1465, y: 155, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -293,7 +296,7 @@ export const MAP_WW2_7_SNOW_RADIO_POST: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'flamer',
+        role: 'rifleman',
         x: 1150,
         y: 625,
         facing: Math.PI / 2,
@@ -305,7 +308,7 @@ export const MAP_WW2_7_SNOW_RADIO_POST: BattlefieldConfig = {
       { role: 'rifleman', x: 1015, y: 465, facing: 0 },
       { role: 'sniper', x: 895, y: 540, facing: 0 },
       {
-        role: 'grenadier',
+        role: 'rifleman',
         x: 565,
         y: 515,
         facing: 0,
@@ -314,9 +317,9 @@ export const MAP_WW2_7_SNOW_RADIO_POST: BattlefieldConfig = {
           { x: 645, y: 515 },
         ],
       },
-      { role: 'flamer', x: 475, y: 310, facing: 0 },
+      { role: 'sniper', x: 475, y: 310, facing: 0 },
       {
-        role: 'assault',
+        role: 'rifleman',
         x: 335,
         y: 605,
         facing: -Math.PI / 2,
@@ -326,9 +329,9 @@ export const MAP_WW2_7_SNOW_RADIO_POST: BattlefieldConfig = {
         ],
       },
       { role: 'sniper', x: 365, y: 895, facing: 0 },
-      { role: 'heavy', x: 1205, y: 235, hvt: true, facing: Math.PI / 2 },
-      { role: 'heavy', x: 740, y: 205, hvt: true, facing: Math.PI / 2 },
-      { role: 'heavy', x: 240, y: 300, hvt: true, facing: 0 },
+      { role: 'sniper', x: 1205, y: 235, hvt: true, facing: Math.PI / 2 },
+      { role: 'sniper', x: 740, y: 205, hvt: true, facing: Math.PI / 2 },
+      { role: 'sniper', x: 240, y: 300, hvt: true, facing: 0 },
     ],
   ],
 };
@@ -353,7 +356,10 @@ export const MAP_WW2_8_RUINED_ABBEY: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 폐허 수도원, HVT 3명 제거 후 북동 성문으로 탈출하세요',
   playerSpawn: { x: 135, y: 1065, hp: 130, speed: 140 },
   extractionZone: { x: 1255, y: 130, radius: 54 },
-  allies: [],
+  allies: [
+    { role: 'rifleman', x: 95, y: 1020 },
+    { role: 'sniper', x: 185, y: 1095 },
+  ],
   zones: [
     // Central cloister courtyard
     { kind: 'plaza', x: 690, y: 605, width: 480, height: 420 },
@@ -400,7 +406,7 @@ export const MAP_WW2_8_RUINED_ABBEY: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'katana_rusher',
+        role: 'assault',
         x: 565,
         y: 945,
         facing: Math.PI,
@@ -409,9 +415,9 @@ export const MAP_WW2_8_RUINED_ABBEY: BattlefieldConfig = {
           { x: 660, y: 945 },
         ],
       },
-      { role: 'grenadier', x: 845, y: 935, facing: Math.PI },
+      { role: 'flamer', x: 845, y: 935, facing: Math.PI },
       {
-        role: 'katana_rusher',
+        role: 'assault',
         x: 690,
         y: 495,
         facing: Math.PI / 2,
@@ -421,9 +427,9 @@ export const MAP_WW2_8_RUINED_ABBEY: BattlefieldConfig = {
         ],
       },
       { role: 'flamer', x: 445, y: 605, facing: Math.PI / 2 },
-      { role: 'grenadier', x: 935, y: 605, facing: Math.PI },
+      { role: 'assault', x: 935, y: 605, facing: Math.PI },
       {
-        role: 'sniper',
+        role: 'assault',
         x: 1125,
         y: 235,
         facing: Math.PI / 2,
@@ -433,9 +439,9 @@ export const MAP_WW2_8_RUINED_ABBEY: BattlefieldConfig = {
         ],
       },
       { role: 'flamer', x: 985, y: 405, facing: Math.PI },
-      { role: 'heavy', x: 205, y: 545, hvt: true, facing: 0 },
-      { role: 'heavy', x: 690, y: 155, hvt: true, facing: Math.PI / 2 },
-      { role: 'heavy', x: 1175, y: 720, hvt: true, facing: Math.PI },
+      { role: 'assault', x: 205, y: 545, hvt: true, facing: 0 },
+      { role: 'flamer', x: 690, y: 155, hvt: true, facing: Math.PI / 2 },
+      { role: 'flamer', x: 1175, y: 720, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -503,7 +509,7 @@ export const MAP_WW2_9_AMMO_DEPOT: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'katana_rusher',
+        role: 'assault',
         x: 285,
         y: 455,
         facing: 0,
@@ -513,7 +519,7 @@ export const MAP_WW2_9_AMMO_DEPOT: BattlefieldConfig = {
         ],
       },
       {
-        role: 'flamer',
+        role: 'grenadier',
         x: 845,
         y: 455,
         facing: Math.PI,
@@ -525,7 +531,7 @@ export const MAP_WW2_9_AMMO_DEPOT: BattlefieldConfig = {
       { role: 'assault', x: 465, y: 540, facing: -Math.PI / 2 },
       { role: 'assault', x: 695, y: 540, facing: -Math.PI / 2 },
       { role: 'grenadier', x: 235, y: 655, facing: -Math.PI / 2 },
-      { role: 'flamer', x: 895, y: 675, facing: -Math.PI / 2 },
+      { role: 'assault', x: 895, y: 675, facing: -Math.PI / 2 },
       {
         role: 'grenadier',
         x: 495,
@@ -536,9 +542,9 @@ export const MAP_WW2_9_AMMO_DEPOT: BattlefieldConfig = {
           { x: 660, y: 880 },
         ],
       },
-      { role: 'heavy', x: 205, y: 245, hvt: true, facing: 0 },
-      { role: 'heavy', x: 955, y: 245, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 580, y: 820, hvt: true, facing: -Math.PI / 2 },
+      { role: 'grenadier', x: 205, y: 245, hvt: true, facing: 0 },
+      { role: 'grenadier', x: 955, y: 245, hvt: true, facing: Math.PI },
+      { role: 'grenadier', x: 580, y: 820, hvt: true, facing: -Math.PI / 2 },
     ],
   ],
 };

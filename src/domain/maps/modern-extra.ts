@@ -20,7 +20,10 @@ export const MAP_MOD_4_PARKING_GARAGE: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 지하 주차장, HVT 3명 제거 후 북동 출차 램프로 탈출하세요',
   playerSpawn: { x: 95, y: 780, hp: 130, speed: 142 },
   extractionZone: { x: 1545, y: 115, radius: 54 },
-  allies: [],
+  allies: [
+    { role: 'assault', x: 135, y: 730 },
+    { role: 'rifleman', x: 135, y: 825 },
+  ],
   zones: [
     { kind: 'indoor', x: 820, y: 440, width: 1600, height: 840 },
     // Three parallel horizontal driving aisles
@@ -76,7 +79,7 @@ export const MAP_MOD_4_PARKING_GARAGE: BattlefieldConfig = {
         ],
       },
       { role: 'drone', x: 825, y: 705, facing: Math.PI },
-      { role: 'assault', x: 1135, y: 745, facing: Math.PI },
+      { role: 'riot_shield', x: 1135, y: 745, facing: Math.PI },
       {
         role: 'riot_shield',
         x: 725,
@@ -88,9 +91,9 @@ export const MAP_MOD_4_PARKING_GARAGE: BattlefieldConfig = {
         ],
       },
       { role: 'drone', x: 985, y: 440, facing: Math.PI },
-      { role: 'laser_sniper', x: 1320, y: 175, facing: Math.PI },
+      { role: 'drone', x: 1320, y: 175, facing: Math.PI },
       {
-        role: 'assault',
+        role: 'riot_shield',
         x: 615,
         y: 175,
         facing: Math.PI,
@@ -99,9 +102,9 @@ export const MAP_MOD_4_PARKING_GARAGE: BattlefieldConfig = {
           { x: 675, y: 175 },
         ],
       },
-      { role: 'heavy', x: 245, y: 175, hvt: true, facing: 0 },
-      { role: 'heavy', x: 1465, y: 765, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 955, y: 120, hvt: true, facing: Math.PI },
+      { role: 'riot_shield', x: 245, y: 175, hvt: true, facing: 0 },
+      { role: 'riot_shield', x: 1465, y: 765, hvt: true, facing: Math.PI },
+      { role: 'riot_shield', x: 955, y: 120, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -126,7 +129,10 @@ export const MAP_MOD_6_OIL_RIG: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 해상 시추선, HVT 3명 제거 후 북서 구명정 갑판으로 탈출하세요',
   playerSpawn: { x: 140, y: 1055, hp: 130, speed: 142 },
   extractionZone: { x: 140, y: 135, radius: 54 },
-  allies: [],
+  allies: [
+    { role: 'assault', x: 185, y: 1015 },
+    { role: 'sniper', x: 105, y: 1095 },
+  ],
   zones: [
     // Deep open ocean surrounding 3 steel rig platforms
     { kind: 'water', x: 740, y: 590, width: 1480, height: 1180 },
@@ -180,7 +186,7 @@ export const MAP_MOD_6_OIL_RIG: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'riot_shield',
+        role: 'assault',
         x: 455,
         y: 880,
         facing: Math.PI,
@@ -200,10 +206,10 @@ export const MAP_MOD_6_OIL_RIG: BattlefieldConfig = {
           { x: 1195, y: 825 },
         ],
       },
-      { role: 'laser_sniper', x: 1320, y: 365, facing: Math.PI },
+      { role: 'drone', x: 1320, y: 365, facing: Math.PI },
       { role: 'drone', x: 1085, y: 365, facing: Math.PI },
       {
-        role: 'riot_shield',
+        role: 'assault',
         x: 445,
         y: 415,
         facing: 0,
@@ -212,10 +218,10 @@ export const MAP_MOD_6_OIL_RIG: BattlefieldConfig = {
           { x: 515, y: 415 },
         ],
       },
-      { role: 'laser_sniper', x: 255, y: 365, facing: Math.PI / 2 },
-      { role: 'heavy', x: 1295, y: 615, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1245, y: 315, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 430, y: 245, hvt: true, facing: Math.PI / 2 },
+      { role: 'drone', x: 255, y: 365, facing: Math.PI / 2 },
+      { role: 'assault', x: 1295, y: 615, hvt: true, facing: Math.PI },
+      { role: 'assault', x: 1245, y: 315, hvt: true, facing: Math.PI },
+      { role: 'assault', x: 430, y: 245, hvt: true, facing: Math.PI / 2 },
     ],
   ],
 };
@@ -287,7 +293,7 @@ export const MAP_MOD_7_HIGHWAY_OVERPASS: BattlefieldConfig = {
   waves: [
     [
       {
-        role: 'riot_shield',
+        role: 'assault',
         x: 560,
         y: 445,
         facing: Math.PI,
@@ -297,9 +303,9 @@ export const MAP_MOD_7_HIGHWAY_OVERPASS: BattlefieldConfig = {
         ],
       },
       { role: 'grenadier', x: 755, y: 555, facing: Math.PI },
-      { role: 'drone', x: 965, y: 440, facing: Math.PI },
+      { role: 'assault', x: 965, y: 440, facing: Math.PI },
       {
-        role: 'riot_shield',
+        role: 'assault',
         x: 1190,
         y: 475,
         facing: Math.PI,
@@ -319,10 +325,10 @@ export const MAP_MOD_7_HIGHWAY_OVERPASS: BattlefieldConfig = {
         ],
       },
       { role: 'grenadier', x: 1165, y: 220, facing: Math.PI },
-      { role: 'laser_sniper', x: 1625, y: 165, facing: Math.PI },
-      { role: 'heavy', x: 925, y: 270, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1695, y: 360, hvt: true, facing: Math.PI },
-      { role: 'heavy', x: 1595, y: 575, hvt: true, facing: Math.PI },
+      { role: 'assault', x: 1625, y: 165, facing: Math.PI },
+      { role: 'grenadier', x: 925, y: 270, hvt: true, facing: Math.PI },
+      { role: 'grenadier', x: 1695, y: 360, hvt: true, facing: Math.PI },
+      { role: 'grenadier', x: 1595, y: 575, hvt: true, facing: Math.PI },
     ],
   ],
 };
@@ -347,7 +353,10 @@ export const MAP_MOD_8_EMBASSY_RAID: BattlefieldConfig = {
   objectiveHint: 'SPEC-OPS: 대사관 구출 작전, HVT 3명 제거 후 북서 후문으로 탈출하세요',
   playerSpawn: { x: 1365, y: 570, hp: 130, speed: 142 },
   extractionZone: { x: 110, y: 115, radius: 52 },
-  allies: [],
+  allies: [
+    { role: 'assault', x: 1335, y: 505 },
+    { role: 'rifleman', x: 1335, y: 635 },
+  ],
   zones: [
     // East front courtyard & driveway
     { kind: 'plaza', x: 1120, y: 570, width: 420, height: 820 },
@@ -397,7 +406,7 @@ export const MAP_MOD_8_EMBASSY_RAID: BattlefieldConfig = {
           { x: 965, y: 655 },
         ],
       },
-      { role: 'drone', x: 1095, y: 430, facing: 0 },
+      { role: 'riot_shield', x: 1095, y: 430, facing: 0 },
       { role: 'laser_sniper', x: 775, y: 570, facing: 0 },
       {
         role: 'riot_shield',
@@ -410,7 +419,7 @@ export const MAP_MOD_8_EMBASSY_RAID: BattlefieldConfig = {
         ],
       },
       {
-        role: 'assault',
+        role: 'riot_shield',
         x: 525,
         y: 830,
         facing: 0,
@@ -419,11 +428,11 @@ export const MAP_MOD_8_EMBASSY_RAID: BattlefieldConfig = {
           { x: 585, y: 830 },
         ],
       },
-      { role: 'drone', x: 425, y: 570, facing: 0 },
+      { role: 'laser_sniper', x: 425, y: 570, facing: 0 },
       { role: 'laser_sniper', x: 245, y: 355, facing: 0 },
-      { role: 'heavy', x: 760, y: 155, hvt: true, facing: Math.PI / 2 },
-      { role: 'heavy', x: 760, y: 980, hvt: true, facing: -Math.PI / 2 },
-      { role: 'heavy', x: 245, y: 865, hvt: true, facing: 0 },
+      { role: 'riot_shield', x: 760, y: 155, hvt: true, facing: Math.PI / 2 },
+      { role: 'riot_shield', x: 760, y: 980, hvt: true, facing: -Math.PI / 2 },
+      { role: 'riot_shield', x: 245, y: 865, hvt: true, facing: 0 },
     ],
   ],
 };
@@ -501,7 +510,7 @@ export const MAP_MOD_9_AIRBASE_TARMAC: BattlefieldConfig = {
         ],
       },
       {
-        role: 'riot_shield',
+        role: 'drone',
         x: 640,
         y: 530,
         facing: Math.PI,
@@ -521,12 +530,12 @@ export const MAP_MOD_9_AIRBASE_TARMAC: BattlefieldConfig = {
           { x: 1335, y: 395 },
         ],
       },
-      { role: 'riot_shield', x: 1320, y: 675, facing: Math.PI },
+      { role: 'drone', x: 1320, y: 675, facing: Math.PI },
       { role: 'laser_sniper', x: 1555, y: 385, facing: Math.PI },
       { role: 'drone', x: 1565, y: 765, facing: Math.PI },
-      { role: 'heavy', x: 460, y: 265, hvt: true, facing: Math.PI / 2 },
-      { role: 'heavy', x: 880, y: 905, hvt: true, facing: -Math.PI / 2 },
-      { role: 'heavy', x: 1275, y: 265, hvt: true, facing: Math.PI / 2 },
+      { role: 'laser_sniper', x: 460, y: 265, hvt: true, facing: Math.PI / 2 },
+      { role: 'laser_sniper', x: 880, y: 905, hvt: true, facing: -Math.PI / 2 },
+      { role: 'laser_sniper', x: 1275, y: 265, hvt: true, facing: Math.PI / 2 },
     ],
   ],
 };

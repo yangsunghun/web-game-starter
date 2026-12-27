@@ -350,6 +350,27 @@
   height: 100%;
 }
 
+.empty-hand-badge {
+  font-family: 'Pretendard', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #aeb8a4;
+  letter-spacing: 0.08em;
+}
+
+.weapon-slot.empty {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.drop-weapon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  font-size: 0.75rem;
+}
+
 .active-weapon-meta {
   display: grid;
   gap: 3px;

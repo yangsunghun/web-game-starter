@@ -230,6 +230,18 @@ export function renderCrosshair(
   g.clear();
   if (!hasPointerMoved || ended) return;
 
+  if (!slot.weapon) {
+    const gap = 5;
+    g.lineStyle(1.8, 0xc8d0be, 0.72);
+    g.lineBetween(aimX - gap - 4, aimY, aimX - gap, aimY);
+    g.lineBetween(aimX + gap, aimY, aimX + gap + 4, aimY);
+    g.lineBetween(aimX, aimY - gap - 4, aimX, aimY - gap);
+    g.lineBetween(aimX, aimY + gap, aimX, aimY + gap + 4);
+    g.fillStyle(0xc8d0be, 0.85);
+    g.fillCircle(aimX, aimY, 1.8);
+    return;
+  }
+
   const spreadGap = 7 + slot.weapon.spreadDeg * 0.45 + slot.bloomDeg * 1.2;
   const color =
     slot.overheatedMs > 0 ? 0xff5a4a : slot.isCharging || slot.weapon.useHeat ? 0x62f2ff : 0xffdf91;

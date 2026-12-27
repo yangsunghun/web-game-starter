@@ -13,7 +13,7 @@ export type SoldierRenderInput = {
   era: EraId;
   theater?: BattleTheater;
   hvt?: boolean;
-  weaponId: WeaponId;
+  weaponId: WeaponId | null;
   walkPhase: number;
   walkIntensity: number;
   recoilOffset: number;
@@ -394,6 +394,14 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
     g.lineStyle(1.6, 0xf7e6ff, Math.max(0.45, bodyAlpha));
     line(7, -10, 28, -6);
     line(7, 10, 28, 6);
+  } else if (u.weaponId === null) {
+    // Bare-handed unarmed gloved fists raised slightly forward
+    g.fillStyle(u.hitFlash ? 0xffffff : 0x2f2b24, 1);
+    circle(13.5 * scale + wShiftX, -4.5 * scale, 3.0 * scale);
+    circle(14.5 * scale + wShiftX, 4.5 * scale, 3.0 * scale);
+    g.lineStyle(1.1, OUTLINE, 0.8);
+    strokeCircle(13.5 * scale + wShiftX, -4.5 * scale, 3.0 * scale);
+    strokeCircle(14.5 * scale + wShiftX, 4.5 * scale, 3.0 * scale);
   } else {
     drawTopDownWeapon(g, u, tx, ty, wShiftX, wShiftY, scale);
   }

@@ -14,6 +14,7 @@ export type BattleHost = {
   isActive: () => boolean;
   syncScale: () => void;
   selectWeapon: (index: number) => void;
+  dropActiveWeapon: () => void;
   throwGrenade: () => void;
   triggerMelee: () => void;
   setSquadOrder: (order: SquadOrder) => void;
@@ -79,6 +80,9 @@ export function createBattleHost(options: BattleHostOptions): BattleHost {
     syncScale,
     selectWeapon(index) {
       scene.selectWeapon(index);
+    },
+    dropActiveWeapon() {
+      scene.dropActiveWeapon();
     },
     throwGrenade() {
       scene.throwGrenade();

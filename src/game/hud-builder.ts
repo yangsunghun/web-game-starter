@@ -39,6 +39,8 @@ export type HudBuildInput = {
   stealthAlert: AlertState;
   meleeReady: boolean;
   meleeInRange: boolean;
+  nearbyDropName: string | null;
+  hasSquadAllies: boolean;
 };
 
 export function buildUpgradesHud(
@@ -74,7 +76,7 @@ export function buildUpgradesHud(
       label: '응급 보급',
       cost: getUpgradeCost(economy, 'supply'),
       enabled: canPurchaseUpgrade(economy, 'supply', alliesAlive),
-      detail: 'HP+60 / HQ+120',
+      detail: 'HP+60 / 탄약',
     },
   ];
 }
@@ -83,15 +85,38 @@ export function buildHudState(input: HudBuildInput): BattleHudState {
   const activeIndex = input.weaponController.getActiveIndex();
   const reloadMult = input.weaponController.getModifiers().reloadSpeedMultiplier;
   const slots: BattleSlotHud[] = input.weaponController.getAllStates().map((s, idx) => {
+    if (!s.weapon) {
+      return {
+        slot: idx + 1,
+        id: null,
+        empty: true,
+        name: '맨손',
+        shortName: '맨손',
+        ammo: 0,
+        magSize: 0,
+        reserveAmmo: 0,
+        maxReserveAmmo: 0,
+        reloading: false,
+        reloadRatio: 0,
+        useHeat: false,
+        heatRatio: 0,
+        overheated: false,
+        chargeRatio: 0,
+        active: idx === activeIndex,
+      };
+    }
     const effectiveReloadMs =
       s.weapon.reloadMs > 0 ? Math.max(250, Math.round(s.weapon.reloadMs / reloadMult)) : 0;
     return {
       slot: idx + 1,
       id: s.weapon.id,
+      empty: false,
       name: s.weapon.name,
       shortName: s.weapon.shortName,
       ammo: s.ammo,
       magSize: s.weapon.magSize,
+      reserveAmmo: s.reserveAmmo,
+      maxReserveAmmo: s.maxReserveAmmo,
       reloading: s.reloadingMs > 0,
       reloadRatio: effectiveReloadMs > 0 ? Math.max(0, 1 - s.reloadingMs / effectiveReloadMs) : 1,
       useHeat: Boolean(s.weapon.useHeat),
@@ -151,5 +176,7 @@ export function buildHudState(input: HudBuildInput): BattleHudState {
     stealthAlert: input.stealthAlert,
     meleeReady: input.meleeReady,
     meleeInRange: input.meleeInRange,
+    nearbyDropName: input.nearbyDropName,
+    hasSquadAllies: input.hasSquadAllies,
   };
 }

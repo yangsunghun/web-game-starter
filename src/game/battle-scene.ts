@@ -3,6 +3,7 @@ import { createCoverEntity, stepCoverRegen } from '../core/cover/cover-system';
 import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
 import type { UpgradeId } from '../core/modes/defense-economy';
 import type { SquadOrder } from '../domain/types';
+import { getWeaponById } from '../domain/weapons';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/render-scale';
 import { drawTacticalCover } from './renderers/cover-renderer';
@@ -533,6 +534,10 @@ export class BattleScene extends Phaser.Scene {
           event.preventDefault();
           this.triggerMelee();
           break;
+        case 'KeyQ':
+          event.preventDefault();
+          this.dropActiveWeapon();
+          break;
         case 'KeyZ':
           event.preventDefault();
           this.setSquadOrder('follow');
@@ -619,9 +624,34 @@ export class BattleScene extends Phaser.Scene {
     this.options.sound.unlock();
     if (this.world.weaponController.switchTo(index)) {
       const weapon = this.world.weaponController.getActiveState().weapon;
-      this.options.onAnnounce(`${weapon.name} 장착`);
+      this.options.onAnnounce(weapon ? `${weapon.name} 장착` : '맨손 선택');
       this.emitHud();
     }
+  }
+
+  dropActiveWeapon(): void {
+    this.options.sound.unlock();
+    const w = this.world;
+    if (w.ended || !w.playerUnit || !w.playerUnit.alive) return;
+    const dropped = w.weaponController.dropActiveWeapon();
+    if (!dropped) return;
+    if (w.droppedWeapons.length >= 36) w.droppedWeapons.shift();
+    const dropDist = 16;
+    const dx = w.playerUnit.zone.x + Math.cos(w.playerUnit.facing) * dropDist;
+    const dy = w.playerUnit.zone.y + Math.sin(w.playerUnit.facing) * dropDist;
+    w.droppedWeapons.push({
+      id: w.nextId++,
+      weaponId: dropped.weapon.id,
+      x: Phaser.Math.Clamp(dx, 24, w.mapConfig.width - 24),
+      y: Phaser.Math.Clamp(dy, 24, w.mapConfig.height - 24),
+      angle: w.playerUnit.facing,
+      ammo: dropped.ammo,
+      reserveAmmo: dropped.reserveAmmo,
+      pickupLockMs: 900,
+    });
+    this.options.sound.playReload();
+    this.options.onAnnounce(`${dropped.weapon.name} 버림 (맨손)`);
+    this.emitHud();
   }
 
   triggerReload(): void {
@@ -712,6 +742,36 @@ export class BattleScene extends Phaser.Scene {
 
     player.facing = Math.atan2(w.aimWorldY - player.zone.y, w.aimWorldX - player.zone.x);
 
+    // Tick ground weapon lock timers & bare-handed automatic pickup
+    for (const drop of w.droppedWeapons) {
+      if (drop.pickupLockMs > 0) drop.pickupLockMs = Math.max(0, drop.pickupLockMs - dtMs);
+    }
+    if (w.weaponController.isActiveSlotEmpty()) {
+      let bestIdx = -1;
+      let bestDist = 30;
+      for (let i = 0; i < w.droppedWeapons.length; i += 1) {
+        const drop = w.droppedWeapons[i]!;
+        if (drop.pickupLockMs > 0) continue;
+        const d = Math.hypot(drop.x - player.zone.x, drop.y - player.zone.y);
+        if (d <= bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx >= 0) {
+        const drop = w.droppedWeapons[bestIdx]!;
+        const spec = getWeaponById(drop.weaponId);
+        if (w.weaponController.pickupIntoActiveSlot(spec, drop.ammo, drop.reserveAmmo)) {
+          w.droppedWeapons.splice(bestIdx, 1);
+          this.options.sound.playPurchase();
+          this.options.onAnnounce(`${spec.name} 획득`);
+          this.emitHud();
+        }
+      }
+    }
+
+    const wasEmptyHanded = w.weaponController.isActiveSlotEmpty();
+    const clickPressed = w.fireJustPressed;
     const shot = w.weaponController.step(dtMs, player.facing, {
       held: w.fireHeld,
       justPressed: w.fireJustPressed,
@@ -720,7 +780,9 @@ export class BattleScene extends Phaser.Scene {
     w.fireJustPressed = false;
     w.fireJustReleased = false;
 
-    if (shot) {
+    if (wasEmptyHanded && clickPressed) {
+      triggerMeleeAction(w, this.ctx);
+    } else if (shot) {
       handlePlayerShot(
         w,
         this.ctx,
@@ -820,8 +882,49 @@ export class BattleScene extends Phaser.Scene {
     const w = this.world;
     const activeSlot = w.weaponController.getActiveState();
     const activeWeapon = activeSlot.weapon;
-    const chargeRatio = activeWeapon.chargeMs ? activeSlot.chargeMs / activeWeapon.chargeMs : 0;
+    const chargeRatio = activeWeapon?.chargeMs ? activeSlot.chargeMs / activeWeapon.chargeMs : 0;
     const timeMs = this.time.now;
+    const emptyHand = activeWeapon === null;
+
+    // Draw dropped enemy/player weapons on the ground
+    for (const drop of w.droppedWeapons) {
+      const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.008 + drop.id);
+      const spec = getWeaponById(drop.weaponId);
+      const cos = Math.cos(drop.angle);
+      const sin = Math.sin(drop.angle);
+      const px = -sin;
+      const py = cos;
+      // Soft ground shadow
+      g.fillStyle(0x060805, 0.38);
+      g.fillEllipse(drop.x + 2, drop.y + 3, 24, 10);
+      // Highlight pickup ring (brighter when bare-handed)
+      g.lineStyle(
+        emptyHand ? 2 : 1.1,
+        emptyHand ? 0x92f7b0 : 0xf0c96e,
+        emptyHand ? 0.45 + pulse * 0.45 : 0.25 + pulse * 0.18,
+      );
+      g.strokeCircle(drop.x, drop.y, emptyHand ? 15 + pulse * 3 : 12);
+      // Crisp top-down weapon silhouette
+      const len = Math.min(14, 7 + spec.barrelLength * 0.24);
+      g.lineStyle(4.2, 0x151814, 0.95);
+      g.lineBetween(drop.x - cos * len, drop.y - sin * len, drop.x + cos * len, drop.y + sin * len);
+      g.lineStyle(2.4, spec.useHeat ? 0x7be3f6 : spec.era === 'ww2' ? 0x9a7548 : 0x6f7c86, 0.98);
+      g.lineBetween(
+        drop.x - cos * (len * 0.9),
+        drop.y - sin * (len * 0.9),
+        drop.x + cos * (len * 0.2),
+        drop.y + sin * (len * 0.2),
+      );
+      g.lineStyle(1.8, spec.useHeat ? 0xd8ffff : 0xaeb8c0, 0.95);
+      g.lineBetween(
+        drop.x + cos * (len * 0.1),
+        drop.y + sin * (len * 0.1),
+        drop.x + cos * (len * 0.95),
+        drop.y + sin * (len * 0.95),
+      );
+      g.fillStyle(spec.color, 0.85);
+      g.fillCircle(drop.x + px * 0.5, drop.y + py * 0.5, 1.5);
+    }
 
     for (const unit of w.units) {
       if (!unit.alive) continue;
@@ -836,7 +939,7 @@ export class BattleScene extends Phaser.Scene {
         era: this.startConfig.era,
         theater: w.mapConfig.theater,
         hvt: unit.hvt,
-        weaponId: unit.isPlayer ? activeWeapon.id : unit.weaponId,
+        weaponId: unit.isPlayer ? (activeWeapon?.id ?? null) : unit.weaponId,
         walkPhase: unit.walkPhase,
         walkIntensity: unit.walkIntensity,
         recoilOffset: unit.recoilOffset,
@@ -941,6 +1044,17 @@ export class BattleScene extends Phaser.Scene {
 
   private buildHudState(): BattleHudState {
     const w = this.world;
+    let nearbyDropName: string | null = null;
+    if (w.playerUnit && w.playerUnit.alive) {
+      let bestDist = 36;
+      for (const drop of w.droppedWeapons) {
+        const d = Math.hypot(drop.x - w.playerUnit.zone.x, drop.y - w.playerUnit.zone.y);
+        if (d <= bestDist) {
+          bestDist = d;
+          nearbyDropName = getWeaponById(drop.weaponId).name;
+        }
+      }
+    }
     return buildHudSnapshot({
       startConfig: this.startConfig,
       mapConfig: w.mapConfig,
@@ -969,6 +1083,8 @@ export class BattleScene extends Phaser.Scene {
       stealthAlert: getHighestAlertState(w),
       meleeReady: w.meleeCooldownMs <= 0,
       meleeInRange: Boolean(findClosestMeleeTarget(w)),
+      nearbyDropName,
+      hasSquadAllies: w.mapConfig.allies.length > 0,
     });
   }
 }

@@ -138,6 +138,7 @@ export function queryUiElements() {
     muteLabel: getElement('mute-label'),
     pause: getElement<HTMLButtonElement>('pause'),
     restart: getElement<HTMLButtonElement>('restart'),
+    dropWeaponBtn: getElement<HTMLButtonElement>('drop-weapon-btn'),
     meleeBtn: getElement<HTMLButtonElement>('melee-btn'),
     grenadeBtn: getElement<HTMLButtonElement>('grenade-btn'),
     throwableIcon: getElement('throwable-icon'),
