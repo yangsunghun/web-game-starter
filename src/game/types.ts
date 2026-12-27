@@ -1,0 +1,290 @@
+import type Phaser from 'phaser';
+import type { SoundEngine } from '../audio/sfx';
+import type { AlertState, AwarenessState } from '../core/ai/awareness';
+import type { CoverEntity } from '../core/cover/cover-system';
+import type { DirectionInput } from '../core/direction-input';
+import type { UpgradeId } from '../core/modes/defense-economy';
+import type {
+  BattleTheater,
+  EraId,
+  GameModeId,
+  PointOwner,
+  SquadOrder,
+  StageId,
+  ThrowableId,
+  UnitRole,
+  WeaponId,
+} from '../domain/types';
+
+export type BattleStartConfig = {
+  stageId?: StageId;
+  mode: GameModeId;
+  era: EraId;
+  weaponIds: readonly WeaponId[];
+  throwableId: ThrowableId;
+};
+
+export type BattleSlotHud = {
+  slot: number;
+  id: WeaponId;
+  name: string;
+  shortName: string;
+  ammo: number;
+  magSize: number;
+  reloading: boolean;
+  reloadRatio: number;
+  useHeat: boolean;
+  heatRatio: number;
+  overheated: boolean;
+  chargeRatio: number;
+  active: boolean;
+};
+
+export type UpgradeHud = {
+  id: UpgradeId;
+  label: string;
+  cost: number;
+  enabled: boolean;
+  detail: string;
+};
+
+export type DominationHud = {
+  allyScore: number;
+  enemyScore: number;
+  targetScore: number;
+  points: { id: string; label: string; owner: PointOwner; contested: boolean }[];
+};
+
+export type BattleHudState = {
+  mode: GameModeId;
+  era: EraId;
+  throwableId: ThrowableId;
+  throwableName: string;
+  hp: number;
+  maxHp: number;
+  activeWeaponIndex: number;
+  activeWeapon: BattleSlotHud;
+  slots: BattleSlotHud[];
+  grenades: number;
+  maxGrenades: number;
+  squadOrder: SquadOrder;
+  wave: number;
+  totalWaves: number;
+  enemiesRemaining: number;
+  alliesAlive: number;
+  kills: number;
+  score: number;
+  waveBanner: string;
+  captureProgress: number;
+  captureActive: boolean;
+  captureContested: boolean;
+  hqHp: number;
+  hqMaxHp: number;
+  gold: number;
+  weaponLevel: number;
+  turretsBuilt: number;
+  maxTurrets: number;
+  upgrades: UpgradeHud[];
+  domination: DominationHud | null;
+  hvtRemaining: number;
+  hvtTotal: number;
+  stealthAlert: AlertState;
+  meleeReady: boolean;
+  meleeInRange: boolean;
+};
+
+export type BattleSceneOptions = {
+  input: DirectionInput;
+  sound: SoundEngine;
+  initialConfig?: BattleStartConfig;
+  onCountdown?: (hud: BattleHudState) => void;
+  onReady: (hud: BattleHudState) => void;
+  onHudUpdate: (hud: BattleHudState) => void;
+  onVictory: (hud: BattleHudState) => void;
+  onDefeat: (hud: BattleHudState) => void;
+  onAnnounce: (text: string) => void;
+};
+
+export type UnitActor = {
+  id: number;
+  team: 'ally' | 'enemy';
+  role: UnitRole;
+  isPlayer: boolean;
+  zone: Phaser.GameObjects.Zone;
+  body: Phaser.Physics.Arcade.Body;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  facing: number;
+  holdX: number;
+  holdY: number;
+  fireCooldownMs: number;
+  hitFlashMs: number;
+  burnRemainingMs: number;
+  burnDps: number;
+  burnEmberTimerMs: number;
+  stunRemainingMs: number;
+  walkPhase: number;
+  walkIntensity: number;
+  recoilOffset: number;
+  weaponId: WeaponId;
+  hvt: boolean;
+  awareness: AwarenessState;
+  alive: boolean;
+};
+
+export type EnemyTurretActor = {
+  id: number;
+  x: number;
+  y: number;
+  baseAngle: number;
+  angle: number;
+  sweepRad: number;
+  sweepDir: number;
+  range: number;
+  hp: number;
+  maxHp: number;
+  cooldownMs: number;
+  flashMs: number;
+  locked: boolean;
+  alive: boolean;
+};
+
+export type NoiseRing = {
+  x: number;
+  y: number;
+  maxRadius: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  color: number;
+};
+
+export type MeleeSlash = {
+  x: number;
+  y: number;
+  angle: number;
+  lifeMs: number;
+  maxLifeMs: number;
+};
+
+export type TurretActor = {
+  id: number;
+  x: number;
+  y: number;
+  angle: number;
+  cooldownMs: number;
+  range: number;
+  damage: number;
+  flashMs: number;
+};
+
+export type CoverRecord = {
+  entity: CoverEntity;
+  zone: Phaser.GameObjects.Zone;
+};
+
+export type Projectile = {
+  team: 'ally' | 'enemy';
+  kind: 'bullet' | 'pellet' | 'flame' | 'rocket' | 'arc_grenade' | 'homing';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  damage: number;
+  radius: number;
+  color: number;
+  distanceTraveled: number;
+  maxRange: number;
+  pierceLeft: number;
+  hitIds: Set<number>;
+  coverDamageMultiplier: number;
+  ignoresCover: boolean;
+  blastRadius: number;
+  burnDps: number;
+  burnDurationMs: number;
+  knockback: number;
+  trailTimerMs: number;
+  homingTurnRate: number;
+  overclocked: boolean;
+};
+
+export type Grenade = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  fuseMs: number;
+  maxFuseMs: number;
+  radius: number;
+};
+
+export type BeamEffect = {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  width: number;
+};
+
+export type LightningBolt = {
+  points: { x: number; y: number }[];
+  color: number;
+  lifeMs: number;
+  maxLifeMs: number;
+};
+
+export type ExplosionEffect = {
+  x: number;
+  y: number;
+  radius: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  color: number;
+  ringOnly?: boolean;
+};
+
+export type Particle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  drag: number;
+};
+
+export type MuzzleFlash = {
+  x: number;
+  y: number;
+  angle: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  color: number;
+  size: number;
+};
+
+export type ShellCasing = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  lifeMs: number;
+  maxLifeMs: number;
+};
+
+export type SoldierPaletteInput = {
+  team: 'ally' | 'enemy';
+  role: UnitRole;
+  isPlayer: boolean;
+  era: EraId;
+  theater?: BattleTheater;
+  hvt?: boolean;
+  hitFlash: boolean;
+};

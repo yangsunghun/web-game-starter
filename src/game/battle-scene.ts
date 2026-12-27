@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import type { SoundEngine } from '../audio/sfx';
 import {
   applySoundStimulus,
   computeStealthDamage,
@@ -8,7 +7,6 @@ import {
   getRoleDetectRange,
   stepUnitAwareness,
   type AlertState,
-  type AwarenessState,
 } from '../core/ai/awareness';
 import {
   computeUnitDecision,
@@ -33,13 +31,40 @@ import {
   stepCoverRegen,
   type CoverEntity,
 } from '../core/cover/cover-system';
-import type { DirectionInput } from '../core/direction-input';
 import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
+import { buildHudState as buildHudSnapshot } from './hud-builder';
 import {
-  canPurchaseUpgrade,
+  renderCrosshair as drawCrosshair,
+  renderEffects as drawEffects,
+} from './renderers/effects-renderer';
+import { renderMinimap as drawMinimap } from './renderers/minimap-renderer';
+import {
+  renderCountdownOverlay as drawCountdownOverlay,
+  renderObjectives as drawObjectives,
+} from './renderers/objective-renderer';
+import type {
+  BattleHudState,
+  BattleSceneOptions,
+  BattleStartConfig,
+  BeamEffect,
+  CoverRecord,
+  EnemyTurretActor,
+  ExplosionEffect,
+  Grenade,
+  LightningBolt,
+  MeleeSlash,
+  MuzzleFlash,
+  NoiseRing,
+  Particle,
+  Projectile,
+  ShellCasing,
+  TurretActor,
+  UnitActor,
+} from './types';
+export type { BattleHudState, BattleSceneOptions, BattleStartConfig } from './types';
+import {
   createDefenseEconomy,
   getKillGold,
-  getUpgradeCost,
   purchaseUpgrade,
   WAVE_CLEAR_BONUS_GOLD,
   type DefenseEconomyState,
@@ -50,11 +75,9 @@ import {
   stepCaptureZone,
   stepDominationState,
   type DominationState,
-  type GameModeId,
   type PointOwner,
 } from '../core/modes/mode-engine';
 import { WeaponController } from '../core/weapons/weapon-controller';
-import type { StageId } from '../core/campaign/progression';
 import { ERA_THEMES, type EraTheme } from '../domain/eras';
 import {
   DEFAULT_STAGE_DIFFICULTY,
@@ -68,8 +91,6 @@ import {
   getWeaponById,
   getWeaponNoiseRadius,
   MELEE_SPEC,
-  type EraId,
-  type ThrowableId,
   type ThrowableSpec,
   type WeaponId,
   type WeaponSpec,
@@ -77,275 +98,6 @@ import {
 import { drawTacticalCover } from './renderers/cover-renderer';
 import { drawBattlefieldMarkings } from './renderers/ground-textures';
 import { drawTacticalSoldier } from './renderers/soldier-renderer';
-
-export type BattleStartConfig = {
-  stageId?: StageId;
-  mode: GameModeId;
-  era: EraId;
-  weaponIds: readonly WeaponId[];
-  throwableId: ThrowableId;
-};
-
-export type BattleSlotHud = {
-  slot: number;
-  id: WeaponId;
-  name: string;
-  shortName: string;
-  ammo: number;
-  magSize: number;
-  reloading: boolean;
-  reloadRatio: number;
-  useHeat: boolean;
-  heatRatio: number;
-  overheated: boolean;
-  chargeRatio: number;
-  active: boolean;
-};
-
-export type UpgradeHud = {
-  id: UpgradeId;
-  label: string;
-  cost: number;
-  enabled: boolean;
-  detail: string;
-};
-
-export type DominationHud = {
-  allyScore: number;
-  enemyScore: number;
-  targetScore: number;
-  points: { id: string; label: string; owner: PointOwner; contested: boolean }[];
-};
-
-export type BattleHudState = {
-  mode: GameModeId;
-  era: EraId;
-  throwableId: ThrowableId;
-  throwableName: string;
-  hp: number;
-  maxHp: number;
-  activeWeaponIndex: number;
-  activeWeapon: BattleSlotHud;
-  weaponDescription: string;
-  slots: BattleSlotHud[];
-  grenades: number;
-  maxGrenades: number;
-  squadOrder: SquadOrder;
-  wave: number;
-  totalWaves: number;
-  enemiesRemaining: number;
-  alliesAlive: number;
-  kills: number;
-  score: number;
-  waveBanner: string;
-  captureProgress: number;
-  captureActive: boolean;
-  captureContested: boolean;
-  hqHp: number;
-  hqMaxHp: number;
-  gold: number;
-  weaponLevel: number;
-  turretsBuilt: number;
-  maxTurrets: number;
-  upgrades: UpgradeHud[];
-  domination: DominationHud | null;
-  hvtRemaining: number;
-  hvtTotal: number;
-  stealthAlert: AlertState;
-  meleeReady: boolean;
-  meleeInRange: boolean;
-  isFixedLoadout: boolean;
-};
-
-export type BattleSceneOptions = {
-  input: DirectionInput;
-  sound: SoundEngine;
-  initialConfig?: BattleStartConfig;
-  onCountdown?: (hud: BattleHudState) => void;
-  onReady: (hud: BattleHudState) => void;
-  onHudUpdate: (hud: BattleHudState) => void;
-  onVictory: (hud: BattleHudState) => void;
-  onDefeat: (hud: BattleHudState) => void;
-  onAnnounce: (text: string) => void;
-};
-
-type UnitActor = {
-  id: number;
-  team: 'ally' | 'enemy';
-  role: UnitRole;
-  isPlayer: boolean;
-  zone: Phaser.GameObjects.Zone;
-  body: Phaser.Physics.Arcade.Body;
-  radius: number;
-  hp: number;
-  maxHp: number;
-  facing: number;
-  holdX: number;
-  holdY: number;
-  fireCooldownMs: number;
-  hitFlashMs: number;
-  burnRemainingMs: number;
-  burnDps: number;
-  burnEmberTimerMs: number;
-  stunRemainingMs: number;
-  walkPhase: number;
-  walkIntensity: number;
-  recoilOffset: number;
-  weaponId: WeaponId;
-  hvt: boolean;
-  awareness: AwarenessState;
-  alive: boolean;
-};
-
-type EnemyTurretActor = {
-  id: number;
-  x: number;
-  y: number;
-  baseAngle: number;
-  angle: number;
-  sweepRad: number;
-  sweepDir: number;
-  range: number;
-  hp: number;
-  maxHp: number;
-  cooldownMs: number;
-  flashMs: number;
-  locked: boolean;
-  alive: boolean;
-};
-
-type NoiseRing = {
-  x: number;
-  y: number;
-  maxRadius: number;
-  lifeMs: number;
-  maxLifeMs: number;
-  color: number;
-};
-
-type MeleeSlash = {
-  x: number;
-  y: number;
-  angle: number;
-  lifeMs: number;
-  maxLifeMs: number;
-};
-
-type TurretActor = {
-  id: number;
-  x: number;
-  y: number;
-  angle: number;
-  cooldownMs: number;
-  range: number;
-  damage: number;
-  flashMs: number;
-};
-
-type CoverRecord = {
-  entity: CoverEntity;
-  zone: Phaser.GameObjects.Zone;
-};
-
-type Projectile = {
-  team: 'ally' | 'enemy';
-  kind: 'bullet' | 'pellet' | 'flame' | 'rocket' | 'arc_grenade' | 'homing';
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  damage: number;
-  radius: number;
-  color: number;
-  distanceTraveled: number;
-  maxRange: number;
-  pierceLeft: number;
-  hitIds: Set<number>;
-  coverDamageMultiplier: number;
-  ignoresCover: boolean;
-  blastRadius: number;
-  burnDps: number;
-  burnDurationMs: number;
-  knockback: number;
-  trailTimerMs: number;
-  homingTurnRate: number;
-  overclocked: boolean;
-};
-
-type Grenade = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  fuseMs: number;
-  maxFuseMs: number;
-  radius: number;
-};
-
-type BeamEffect = {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  color: number;
-  lifeMs: number;
-  maxLifeMs: number;
-  width: number;
-};
-
-type LightningBolt = {
-  points: { x: number; y: number }[];
-  color: number;
-  lifeMs: number;
-  maxLifeMs: number;
-};
-
-type ExplosionEffect = {
-  x: number;
-  y: number;
-  radius: number;
-  lifeMs: number;
-  maxLifeMs: number;
-  color: number;
-  ringOnly?: boolean;
-};
-
-type Particle = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  color: number;
-  lifeMs: number;
-  maxLifeMs: number;
-  drag: number;
-};
-
-type MuzzleFlash = {
-  x: number;
-  y: number;
-  angle: number;
-  lifeMs: number;
-  maxLifeMs: number;
-  color: number;
-  size: number;
-};
-
-type ShellCasing = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  angle: number;
-  spin: number;
-  lifeMs: number;
-  maxLifeMs: number;
-};
-
-const MINIMAP_WIDTH = 168;
-const MINIMAP_MARGIN = 12;
-const MINIMAP_TOP = 54;
 
 export class BattleScene extends Phaser.Scene {
   private startConfig: BattleStartConfig;
@@ -1140,186 +892,25 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private renderObjectives(): void {
-    const g = this.objectiveGfx;
-    g.clear();
-
-    if (this.mapConfig.captureZone) {
-      const cz = this.mapConfig.captureZone;
-      const baseColor = this.captureContested ? 0xffb347 : this.captureActive ? 0x62f2ff : 0x7a969e;
-      g.fillStyle(baseColor, this.captureActive ? 0.14 : 0.06);
-      g.fillCircle(cz.x, cz.y, cz.radius);
-      g.lineStyle(3, baseColor, this.captureActive ? 0.85 : 0.42);
-      g.strokeCircle(cz.x, cz.y, cz.radius);
-
-      g.lineStyle(3, 0xeef3ee, 0.9);
-      g.lineBetween(cz.x, cz.y + 18, cz.x, cz.y - 26);
-      g.fillStyle(this.captureProgress >= 1 ? 0x72df96 : baseColor, 0.92);
-      g.fillTriangle(cz.x, cz.y - 26, cz.x + 24, cz.y - 17, cz.x, cz.y - 8);
-
-      if (this.captureProgress > 0) {
-        g.lineStyle(6, this.captureContested ? 0xffb347 : 0x72df96, 0.95);
-        g.beginPath();
-        g.arc(
-          cz.x,
-          cz.y,
-          cz.radius + 7,
-          -Math.PI / 2,
-          -Math.PI / 2 + this.captureProgress * Math.PI * 2,
-        );
-        g.strokePath();
-      }
-    }
-
-    if (this.dominationState) {
-      for (const pt of this.dominationState.points) {
-        const color = pt.contested
-          ? 0xffb347
-          : pt.owner === 'ally'
-            ? 0x72df96
-            : pt.owner === 'enemy'
-              ? 0xff6255
-              : 0xbac4c7;
-        g.fillStyle(color, pt.owner === 'neutral' ? 0.09 : 0.18);
-        g.fillCircle(pt.x, pt.y, pt.radius);
-        g.lineStyle(3, color, 0.82);
-        g.strokeCircle(pt.x, pt.y, pt.radius);
-
-        // Control arc (magnitude of control -1..1)
-        const absCtrl = Math.abs(pt.control);
-        if (absCtrl > 0.02) {
-          g.lineStyle(6, pt.control >= 0 ? 0x72df96 : 0xff6255, 0.95);
-          g.beginPath();
-          g.arc(pt.x, pt.y, pt.radius + 6, -Math.PI / 2, -Math.PI / 2 + absCtrl * Math.PI * 2);
-          g.strokePath();
-        }
-      }
-    }
-
-    if (this.mapConfig.hq) {
-      const hq = this.mapConfig.hq;
-      const left = hq.x - hq.width / 2;
-      const top = hq.y - hq.height / 2;
-      g.fillStyle(0x0b0e08, 0.48);
-      g.fillRect(left + 6, top + 7, hq.width, hq.height);
-      g.fillStyle(this.hqHitFlashMs > 0 ? 0xffffff : 0x4b5c49, 1);
-      g.fillRoundedRect(left, top, hq.width, hq.height, 8);
-      g.lineStyle(3, 0x263124, 1);
-      g.strokeRoundedRect(left, top, hq.width, hq.height, 8);
-      g.fillStyle(this.theme.accentColor, 0.92);
-      g.fillCircle(hq.x, hq.y, 18);
-      g.fillStyle(0x232d21, 1);
-      g.fillRect(hq.x - 10, hq.y - 3, 20, 6);
-      g.fillRect(hq.x - 3, hq.y - 10, 6, 20);
-
-      const bw = hq.width;
-      const bh = 8;
-      const bx = left;
-      const by = top - 14;
-      g.fillStyle(0x111512, 0.85);
-      g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-      const ratio = this.hqMaxHp > 0 ? Math.max(0, this.hqHp / this.hqMaxHp) : 0;
-      g.fillStyle(ratio > 0.35 ? 0x72df96 : 0xff6255, 1);
-      g.fillRect(bx, by, bw * ratio, bh);
-    }
-
-    for (let i = 0; i < (this.mapConfig.turretPads?.length ?? 0); i += 1) {
-      const pad = this.mapConfig.turretPads![i]!;
-      g.fillStyle(0x232a24, 0.72);
-      g.fillCircle(pad.x, pad.y, 20);
-      g.lineStyle(2, 0x62f2ff, 0.38);
-      g.strokeCircle(pad.x, pad.y, 20);
-    }
-
-    for (const turret of this.turrets) {
-      g.fillStyle(0x3a4d54, 1);
-      g.fillCircle(turret.x, turret.y, 16);
-      g.lineStyle(2, 0x62f2ff, 0.85);
-      g.strokeCircle(turret.x, turret.y, 16);
-      const cos = Math.cos(turret.angle);
-      const sin = Math.sin(turret.angle);
-      const px = -sin * 4;
-      const py = cos * 4;
-      g.lineStyle(3.5, turret.flashMs > 0 ? 0xffffff : 0xbdefff, 1);
-      g.lineBetween(
-        turret.x + px,
-        turret.y + py,
-        turret.x + px + cos * 22,
-        turret.y + py + sin * 22,
-      );
-      g.lineBetween(
-        turret.x - px,
-        turret.y - py,
-        turret.x - px + cos * 22,
-        turret.y - py + sin * 22,
-      );
-      g.fillStyle(0x62f2ff, 1);
-      g.fillCircle(turret.x, turret.y, 6);
-    }
-
-    // HVT target markers & alert badges (no floor vision cones, authentic Endless War LOS)
-    for (const unit of this.units) {
-      if (!unit.alive || unit.team !== 'enemy') continue;
-
-      // Pulsing gold HVT target marker
-      if (unit.hvt) {
-        const pulse = 0.5 + 0.5 * Math.sin(this.time.now * 0.008);
-        const hr = unit.radius + 9 + pulse * 3;
-        g.lineStyle(2.4, 0xffd24d, 0.78 + pulse * 0.22);
-        g.strokeCircle(unit.zone.x, unit.zone.y, hr);
-        g.fillStyle(0xffd24d, 1);
-        g.fillTriangle(
-          unit.zone.x,
-          unit.zone.y - hr - 8,
-          unit.zone.x - 5,
-          unit.zone.y - hr - 15,
-          unit.zone.x + 5,
-          unit.zone.y - hr - 15,
-        );
-      }
-
-      // Alertness badge above head
-      if (unit.awareness.state === 'suspicious') {
-        g.fillStyle(0xffb347, 0.92);
-        g.fillCircle(unit.zone.x, unit.zone.y - unit.radius - 20, 6);
-      } else if (unit.awareness.state === 'alert' && this.startConfig.mode === 'stealth') {
-        g.fillStyle(0xff5a4a, 0.95);
-        g.fillTriangle(
-          unit.zone.x,
-          unit.zone.y - unit.radius - 27,
-          unit.zone.x - 6,
-          unit.zone.y - unit.radius - 16,
-          unit.zone.x + 6,
-          unit.zone.y - unit.radius - 16,
-        );
-      }
-    }
-
-    // Melee takedown range hint ring
-    const meleeTarget = this.findClosestMeleeTarget();
-    if (meleeTarget && this.meleeCooldownMs <= 0) {
-      g.lineStyle(2.5, 0x72df96, 0.92);
-      g.strokeCircle(meleeTarget.zone.x, meleeTarget.zone.y, meleeTarget.radius + 8);
-    }
-
-    // Enemy sweeping security turrets (Future maps)
-    for (const et of this.enemyTurrets) {
-      if (!et.alive) continue;
-      // Thin targeting laser when locked on unobstructed player
-      if (et.locked && this.playerUnit?.alive) {
-        g.lineStyle(1.4, 0xff4a3a, 0.55);
-        g.lineBetween(et.x, et.y, this.playerUnit.zone.x, this.playerUnit.zone.y);
-      }
-
-      // Turret body
-      g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x3f2d34, 1);
-      g.fillCircle(et.x, et.y, 17);
-      g.lineStyle(2.2, 0xff5a4a, 0.92);
-      g.strokeCircle(et.x, et.y, 17);
-      g.lineStyle(4, 0xff9a8a, 1);
-      g.lineBetween(et.x, et.y, et.x + Math.cos(et.angle) * 23, et.y + Math.sin(et.angle) * 23);
-      g.fillStyle(0xff4a3a, 1);
-      g.fillCircle(et.x, et.y, 5);
-    }
+    drawObjectives(this.objectiveGfx, {
+      mapConfig: this.mapConfig,
+      theme: this.theme,
+      mode: this.startConfig.mode,
+      captureActive: this.captureActive,
+      captureContested: this.captureContested,
+      captureProgress: this.captureProgress,
+      dominationState: this.dominationState,
+      hqHp: this.hqHp,
+      hqMaxHp: this.hqMaxHp,
+      hqHitFlashMs: this.hqHitFlashMs,
+      turrets: this.turrets,
+      enemyTurrets: this.enemyTurrets,
+      units: this.units,
+      playerUnit: this.playerUnit,
+      meleeTarget: this.findClosestMeleeTarget(),
+      meleeCooldownMs: this.meleeCooldownMs,
+      timeNowMs: this.time.now,
+    });
   }
 
   private redrawCover(): void {
@@ -3009,365 +2600,59 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private renderEffects(): void {
-    const g = this.fxGfx;
-    g.clear();
-
-    for (const p of this.projectiles) {
-      const speed = Math.hypot(p.vx, p.vy) || 1;
-      const nx = p.vx / speed;
-      const ny = p.vy / speed;
-
-      if (p.kind === 'flame') {
-        const lifeRatio = Math.max(0.25, 1 - p.distanceTraveled / p.maxRange);
-        g.fillStyle(Math.random() > 0.45 ? 0xff7a22 : 0xffd24d, 0.72 * lifeRatio);
-        g.fillCircle(p.x, p.y, p.radius * (1.25 - 0.3 * lifeRatio));
-      } else if (p.kind === 'arc_grenade') {
-        const t = Math.min(1, p.distanceTraveled / Math.max(1, p.maxRange));
-        const lift = Math.sin(t * Math.PI) * 28;
-        g.fillStyle(0x090b08, 0.35);
-        g.fillCircle(p.x, p.y, 4.5);
-        g.fillStyle(p.color, 1);
-        g.fillCircle(p.x, p.y - lift, p.radius);
-      } else if (p.kind === 'rocket' || p.kind === 'homing') {
-        g.lineStyle(p.kind === 'homing' ? 4 : 5, p.kind === 'homing' ? 0xff9ef8 : 0xffd480, 0.9);
-        g.lineBetween(p.x - nx * 16, p.y - ny * 16, p.x, p.y);
-        g.fillStyle(p.color, 1);
-        g.fillCircle(p.x, p.y, p.radius);
-      } else {
-        const tailLen = p.kind === 'pellet' ? 9 : p.overclocked ? 22 : 16;
-        g.lineStyle(p.kind === 'pellet' ? 2.2 : p.overclocked ? 3.8 : 2.8, p.color, 0.94);
-        g.lineBetween(p.x - nx * tailLen, p.y - ny * tailLen, p.x, p.y);
-        g.fillStyle(0xffffff, 0.95);
-        g.fillCircle(p.x, p.y, p.radius * 0.65);
-      }
-    }
-
-    for (const b of this.beams) {
-      const alpha = Math.max(0, b.lifeMs / b.maxLifeMs);
-      g.lineStyle(b.width * 1.9 * alpha, b.color, 0.38 * alpha);
-      g.lineBetween(b.x1, b.y1, b.x2, b.y2);
-      g.lineStyle(Math.max(2, b.width * 0.65 * alpha), 0xe6ffff, 0.95 * alpha);
-      g.lineBetween(b.x1, b.y1, b.x2, b.y2);
-    }
-
-    for (const bolt of this.lightningBolts) {
-      const alpha = Math.max(0, bolt.lifeMs / bolt.maxLifeMs);
-      g.lineStyle(6 * alpha, bolt.color, 0.42 * alpha);
-      g.beginPath();
-      bolt.points.forEach((pt, idx) => (idx === 0 ? g.moveTo(pt.x, pt.y) : g.lineTo(pt.x, pt.y)));
-      g.strokePath();
-      g.lineStyle(2.2 * alpha, 0xffffff, 0.98 * alpha);
-      g.beginPath();
-      bolt.points.forEach((pt, idx) => (idx === 0 ? g.moveTo(pt.x, pt.y) : g.lineTo(pt.x, pt.y)));
-      g.strokePath();
-    }
-
-    for (const gr of this.grenades) {
-      const urgency = 1 - Math.max(0, gr.fuseMs / gr.maxFuseMs);
-      g.fillStyle(0x0b0e08, 0.4);
-      g.fillCircle(gr.x + 2, gr.y + 3, gr.radius);
-      g.fillStyle(this.throwableSpec.emp ? 0x21596e : 0x3a4a38, 1);
-      g.fillCircle(gr.x, gr.y, gr.radius);
-      g.lineStyle(1.5, 0x161a14, 1);
-      g.strokeCircle(gr.x, gr.y, gr.radius);
-      const blink = Math.floor(gr.fuseMs / (urgency > 0.6 ? 65 : 140)) % 2 === 0;
-      if (blink) {
-        g.fillStyle(this.throwableSpec.color, 1);
-        g.fillCircle(gr.x, gr.y, 2.8);
-      }
-    }
-
-    // Ejected brass shell casings
-    for (const s of this.shellCasings) {
-      const alpha = Math.min(0.9, (s.lifeMs / s.maxLifeMs) * 1.8);
-      const dx = Math.cos(s.angle) * 2.5;
-      const dy = Math.sin(s.angle) * 2.5;
-      g.lineStyle(2, 0xe8c468, alpha);
-      g.lineBetween(s.x - dx, s.y - dy, s.x + dx, s.y + dy);
-    }
-
-    for (const m of this.muzzleFlashes) {
-      const alpha = Math.max(0, m.lifeMs / m.maxLifeMs);
-      const cos = Math.cos(m.angle);
-      const sin = Math.sin(m.angle);
-      const px = -sin;
-      const py = cos;
-      g.fillStyle(m.color, 0.72 * alpha);
-      g.fillTriangle(
-        m.x + cos * m.size * 1.4,
-        m.y + sin * m.size * 1.4,
-        m.x + px * m.size * 0.55,
-        m.y + py * m.size * 0.55,
-        m.x - px * m.size * 0.55,
-        m.y - py * m.size * 0.55,
-      );
-      g.fillStyle(0xffffff, 0.92 * alpha);
-      g.fillCircle(m.x + cos * 2, m.y + sin * 2, m.size * 0.36 * alpha);
-    }
-
-    for (const e of this.explosions) {
-      const progress = 1 - e.lifeMs / e.maxLifeMs;
-      const curRadius = e.radius * (0.3 + progress * 0.85);
-      const alpha = Math.max(0, 1 - progress);
-      if (e.ringOnly) {
-        g.fillStyle(e.color, 0.14 * alpha);
-        g.fillCircle(e.x, e.y, curRadius);
-        g.lineStyle(6 * alpha, e.color, 0.92 * alpha);
-        g.strokeCircle(e.x, e.y, curRadius);
-      } else {
-        g.fillStyle(e.color, 0.36 * alpha);
-        g.fillCircle(e.x, e.y, curRadius);
-        g.fillStyle(0xffe17d, 0.65 * alpha);
-        g.fillCircle(e.x, e.y, curRadius * 0.52);
-        g.lineStyle(4 * alpha, 0xffd088, 0.8 * alpha);
-        g.strokeCircle(e.x, e.y, curRadius * 1.04);
-      }
-    }
-
-    for (const p of this.particles) {
-      const alpha = Math.max(0, p.lifeMs / p.maxLifeMs);
-      g.fillStyle(p.color, alpha);
-      g.fillCircle(p.x, p.y, p.size * (0.4 + 0.6 * alpha));
-    }
-
-    // Gunfire / explosion sound rings
-    for (const r of this.noiseRings) {
-      const progress = 1 - r.lifeMs / r.maxLifeMs;
-      const curR = 14 + progress * r.maxRadius;
-      const alpha = Math.max(0, (1 - progress) * 0.55);
-      g.lineStyle(2, r.color, alpha);
-      g.strokeCircle(r.x, r.y, curR);
-    }
-
-    // Silent melee slash arc
-    for (const m of this.meleeSlashes) {
-      const alpha = Math.max(0, m.lifeMs / m.maxLifeMs);
-      g.lineStyle(4.5 * alpha, 0xf2fff4, 0.95 * alpha);
-      g.beginPath();
-      g.arc(m.x, m.y, 34, m.angle - 1.05, m.angle + 1.05);
-      g.strokePath();
-    }
+    drawEffects(this.fxGfx, {
+      projectiles: this.projectiles,
+      beams: this.beams,
+      lightningBolts: this.lightningBolts,
+      grenades: this.grenades,
+      throwableSpec: this.throwableSpec,
+      shellCasings: this.shellCasings,
+      muzzleFlashes: this.muzzleFlashes,
+      explosions: this.explosions,
+      particles: this.particles,
+      noiseRings: this.noiseRings,
+      meleeSlashes: this.meleeSlashes,
+    });
   }
 
   private renderCrosshair(): void {
-    const g = this.crosshairGfx;
-    g.clear();
-    if (!this.hasPointerMoved || this.ended) return;
-
-    const slot = this.weaponController.getActiveState();
-    const spreadGap = 7 + slot.weapon.spreadDeg * 0.45 + slot.bloomDeg * 1.2;
-    const x = this.aimWorldX;
-    const y = this.aimWorldY;
-
-    const color =
-      slot.overheatedMs > 0
-        ? 0xff5a4a
-        : slot.isCharging || slot.weapon.useHeat
-          ? 0x62f2ff
-          : 0xffdf91;
-    g.lineStyle(2, color, 0.92);
-    g.lineBetween(x - spreadGap - 6, y, x - spreadGap, y);
-    g.lineBetween(x + spreadGap, y, x + spreadGap + 6, y);
-    g.lineBetween(x, y - spreadGap - 6, x, y - spreadGap);
-    g.lineBetween(x, y + spreadGap, x, y + spreadGap + 6);
-    g.fillStyle(color, 1);
-    g.fillCircle(x, y, 2);
-
-    if (slot.reloadingMs > 0 && slot.weapon.reloadMs > 0) {
-      const totalReload = Math.max(
-        250,
-        Math.round(
-          slot.weapon.reloadMs / this.weaponController.getModifiers().reloadSpeedMultiplier,
-        ),
-      );
-      const progress = Math.min(1, 1 - slot.reloadingMs / totalReload);
-      g.lineStyle(2.5, 0xffc857, 0.9);
-      g.beginPath();
-      g.arc(x, y, 16, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
-      g.strokePath();
-    }
-
-    if (slot.isCharging && slot.weapon.chargeMs) {
-      const progress = Math.min(1, slot.chargeMs / slot.weapon.chargeMs);
-      g.lineStyle(3, 0x62f2ff, 0.95);
-      g.beginPath();
-      g.arc(x, y, 18, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
-      g.strokePath();
-    }
+    drawCrosshair(
+      this.crosshairGfx,
+      this.hasPointerMoved,
+      this.ended,
+      this.aimWorldX,
+      this.aimWorldY,
+      this.weaponController.getActiveState(),
+      this.weaponController.getModifiers().reloadSpeedMultiplier,
+    );
   }
 
   private renderCountdownOverlay(): void {
-    const g = this.countdownGfx;
-    g.clear();
-
-    const cx = this.scale.width / 2;
-    const cy = this.scale.height / 2 - 12;
-
-    if (this.countdownRemainingMs > 0) {
-      const step = Math.max(1, Math.ceil(this.countdownRemainingMs / 450));
-      const frac = (this.countdownRemainingMs % 450) / 450;
-      const pulse = step === 3 && this.countdownRemainingMs >= 1350 ? 1 : frac;
-      const accent = this.startConfig.era === 'future' ? 0x62f2ff : 0xf0c96e;
-
-      g.fillStyle(0x090c08, 0.34);
-      g.fillRect(0, 0, this.scale.width, this.scale.height);
-
-      // Pulsing tactical reticle ring
-      g.lineStyle(4, accent, 0.85);
-      g.beginPath();
-      g.arc(cx, cy, 56 + pulse * 10, -Math.PI / 2, -Math.PI / 2 + pulse * Math.PI * 2);
-      g.strokePath();
-      g.lineStyle(1.8, 0xffffff, 0.25);
-      g.strokeCircle(cx, cy, 56);
-
-      this.countdownText.setVisible(true);
-      this.countdownText.setText(String(step));
-      this.countdownText.setScale(0.95 + pulse * 0.28);
-      this.countdownText.setAlpha(1);
-      this.countdownText.setColor(this.startConfig.era === 'future' ? '#62f2ff' : '#fff0b8');
-
-      this.countdownSubText.setVisible(true);
-      this.countdownSubText.setText(this.waveBanner);
-      this.countdownSubText.setAlpha(0.96);
-      return;
-    }
-
-    if (this.goBannerTimerMs > 0) {
-      const alpha = Math.min(1, this.goBannerTimerMs / 360);
-      const expand = 1 - this.goBannerTimerMs / 520;
-      g.lineStyle(5 * alpha, 0x72df96, alpha * 0.85);
-      g.strokeCircle(cx, cy, 58 + expand * 52);
-
-      this.countdownText.setVisible(true);
-      this.countdownText.setText('GO!');
-      this.countdownText.setScale(1.0 + expand * 0.32);
-      this.countdownText.setAlpha(alpha);
-      this.countdownText.setColor('#72df96');
-
-      this.countdownSubText.setVisible(false);
-      return;
-    }
-
-    this.countdownText.setVisible(false);
-    this.countdownSubText.setVisible(false);
+    drawCountdownOverlay({
+      gfx: this.countdownGfx,
+      countdownText: this.countdownText,
+      countdownSubText: this.countdownSubText,
+      width: this.scale.width,
+      height: this.scale.height,
+      era: this.startConfig.era,
+      countdownRemainingMs: this.countdownRemainingMs,
+      goBannerTimerMs: this.goBannerTimerMs,
+      waveBanner: this.waveBanner,
+    });
   }
 
   private renderMinimap(): void {
-    const g = this.minimapGfx;
-    g.clear();
-    if (this.mapConfig.fixedCamera) return;
-
-    const maxH = 112;
-    const scale = Math.min(MINIMAP_WIDTH / this.mapConfig.width, maxH / this.mapConfig.height);
-    const mw = Math.round(this.mapConfig.width * scale);
-    const mh = Math.round(this.mapConfig.height * scale);
-    const mx = this.scale.width - mw - MINIMAP_MARGIN;
-    const my = MINIMAP_TOP;
-    const sx = scale;
-    const sy = scale;
-
-    g.fillStyle(0x0c110b, 0.78);
-    g.fillRoundedRect(mx, my, mw, mh, 6);
-    g.lineStyle(1.5, 0x4b5741, 0.95);
-    g.strokeRoundedRect(mx, my, mw, mh, 6);
-
-    for (const z of this.mapConfig.zones ?? []) {
-      if (z.kind !== 'water' && z.kind !== 'coolant') continue;
-      g.fillStyle(z.kind === 'coolant' ? 0x1b6d8a : 0x1b4254, 0.82);
-      g.fillRect(
-        mx + (z.x - z.width / 2) * sx,
-        my + (z.y - z.height / 2) * sy,
-        Math.max(2, z.width * sx),
-        Math.max(2, z.height * sy),
-      );
-    }
-
-    for (const record of this.coverRecords) {
-      const c = record.entity;
-      if (c.destroyed || c.kind === 'water_block') continue;
-      if (c.kind === 'barrel') {
-        g.fillStyle(0xff6b4a, 0.9);
-        g.fillCircle(mx + c.x * sx, my + c.y * sy, 2.2);
-      } else {
-        g.fillStyle(
-          c.kind === 'energy_barrier' || c.kind === 'reactor'
-            ? 0x62f2ff
-            : c.kind === 'wall' || c.kind === 'wreck'
-              ? 0x868c8f
-              : 0x9b8a62,
-          0.7,
-        );
-        g.fillRect(
-          mx + (c.x - c.width / 2) * sx,
-          my + (c.y - c.height / 2) * sy,
-          Math.max(2, c.width * sx),
-          Math.max(2, c.height * sy),
-        );
-      }
-    }
-
-    if (this.mapConfig.captureZone) {
-      const cz = this.mapConfig.captureZone;
-      g.lineStyle(1.5, this.captureActive ? 0x62f2ff : 0x7ea3ac, 0.9);
-      g.strokeCircle(mx + cz.x * sx, my + cz.y * sy, cz.radius * sx);
-    }
-    if (this.dominationState) {
-      for (const pt of this.dominationState.points) {
-        const col = pt.owner === 'ally' ? 0x72df96 : pt.owner === 'enemy' ? 0xff6255 : 0xd9e0de;
-        g.lineStyle(1.8, col, 0.95);
-        g.strokeCircle(mx + pt.x * sx, my + pt.y * sy, Math.max(4, pt.radius * sx));
-      }
-    }
-    if (this.mapConfig.hq) {
-      const hq = this.mapConfig.hq;
-      g.fillStyle(0xf0c96e, 0.95);
-      g.fillRect(
-        mx + (hq.x - hq.width / 2) * sx,
-        my + (hq.y - hq.height / 2) * sy,
-        Math.max(4, hq.width * sx),
-        Math.max(6, hq.height * sy),
-      );
-    }
-
-    for (const t of this.turrets) {
-      g.fillStyle(0x62f2ff, 1);
-      g.fillCircle(mx + t.x * sx, my + t.y * sy, 3);
-    }
-    for (const et of this.enemyTurrets) {
-      if (!et.alive) continue;
-      g.fillStyle(0xff4a3a, 1);
-      g.fillRect(mx + et.x * sx - 2.5, my + et.y * sy - 2.5, 5, 5);
-    }
-
-    for (const u of this.units) {
-      if (!u.alive) continue;
-      if (u.isPlayer) {
-        g.fillStyle(0xffdf91, 1);
-        g.fillCircle(mx + u.zone.x * sx, my + u.zone.y * sy, 3.6);
-      } else if (u.hvt) {
-        g.fillStyle(0xffd24d, 1);
-        g.fillTriangle(
-          mx + u.zone.x * sx,
-          my + u.zone.y * sy - 4.5,
-          mx + u.zone.x * sx - 3.8,
-          my + u.zone.y * sy + 3.2,
-          mx + u.zone.x * sx + 3.8,
-          my + u.zone.y * sy + 3.2,
-        );
-      } else {
-        g.fillStyle(u.team === 'ally' ? 0x72df96 : 0xff5a4a, 0.95);
-        g.fillCircle(mx + u.zone.x * sx, my + u.zone.y * sy, 2.5);
-      }
-    }
-
-    const view = this.cameras.main.worldView;
-    g.lineStyle(1, 0xffffff, 0.45);
-    g.strokeRect(
-      mx + view.x * sx,
-      my + view.y * sy,
-      Math.min(mw, view.width * sx),
-      Math.min(mh, view.height * sy),
-    );
+    drawMinimap(this.minimapGfx, {
+      mapConfig: this.mapConfig,
+      coverRecords: this.coverRecords,
+      captureActive: this.captureActive,
+      dominationState: this.dominationState,
+      turrets: this.turrets,
+      enemyTurrets: this.enemyTurrets,
+      units: this.units,
+      viewportWidth: this.scale.width,
+      worldView: this.cameras.main.worldView,
+    });
   }
 
   private countAliveHvts(): number {
@@ -3400,119 +2685,34 @@ export class BattleScene extends Phaser.Scene {
     this.options.onHudUpdate(this.buildHudState());
   }
 
-  private buildUpgradesHud(alliesAlive: number): UpgradeHud[] {
-    if (this.startConfig.mode !== 'defense') return [];
-    const e = this.economy;
-    return [
-      {
-        id: 'reinforce',
-        label: '분대 증원',
-        cost: getUpgradeCost(e, 'reinforce'),
-        enabled: canPurchaseUpgrade(e, 'reinforce', alliesAlive),
-        detail: `${alliesAlive}/${e.maxAllies}`,
-      },
-      {
-        id: 'turret',
-        label: '자동 포탑',
-        cost: getUpgradeCost(e, 'turret'),
-        enabled: canPurchaseUpgrade(e, 'turret', alliesAlive),
-        detail: `${e.turretsBuilt}/${e.maxTurrets}`,
-      },
-      {
-        id: 'firepower',
-        label: '화력 강화',
-        cost: getUpgradeCost(e, 'firepower'),
-        enabled: canPurchaseUpgrade(e, 'firepower', alliesAlive),
-        detail: `Lv.${e.weaponLevel}/${e.maxWeaponLevel}`,
-      },
-      {
-        id: 'supply',
-        label: '응급 보급',
-        cost: getUpgradeCost(e, 'supply'),
-        enabled: canPurchaseUpgrade(e, 'supply', alliesAlive),
-        detail: 'HP+60 / HQ+120',
-      },
-    ];
-  }
-
   private buildHudState(): BattleHudState {
-    const activeIndex = this.weaponController.getActiveIndex();
-    const reloadMult = this.weaponController.getModifiers().reloadSpeedMultiplier;
-    const slots: BattleSlotHud[] = this.weaponController.getAllStates().map((s, idx) => {
-      const effectiveReloadMs =
-        s.weapon.reloadMs > 0 ? Math.max(250, Math.round(s.weapon.reloadMs / reloadMult)) : 0;
-      return {
-        slot: idx + 1,
-        id: s.weapon.id,
-        name: s.weapon.name,
-        shortName: s.weapon.shortName,
-        ammo: s.ammo,
-        magSize: s.weapon.magSize,
-        reloading: s.reloadingMs > 0,
-        reloadRatio: effectiveReloadMs > 0 ? Math.max(0, 1 - s.reloadingMs / effectiveReloadMs) : 1,
-        useHeat: Boolean(s.weapon.useHeat),
-        heatRatio: s.weapon.useHeat ? s.heat / (s.weapon.maxHeat ?? 100) : 0,
-        overheated: s.overheatedMs > 0,
-        chargeRatio: s.weapon.chargeMs ? s.chargeMs / s.weapon.chargeMs : 0,
-        active: idx === activeIndex,
-      };
-    });
-
-    const activeSlot = slots[activeIndex]!;
-    const activeWeapon = this.weaponController.getActiveState().weapon;
-    const player = this.playerUnit;
-    const alliesAlive = this.countAlive('ally');
-
-    return {
-      mode: this.startConfig.mode,
-      era: this.startConfig.era,
-      throwableId: this.startConfig.throwableId,
-      throwableName: this.throwableSpec.name,
-      hp: Math.round(player?.hp ?? 0),
-      maxHp: player?.maxHp ?? this.mapConfig.playerSpawn.hp,
-      activeWeaponIndex: activeIndex,
-      activeWeapon: activeSlot,
-      weaponDescription: activeWeapon.description,
-      slots,
-      grenades: this.grenadesLeft,
-      maxGrenades: this.throwableSpec.maxCount,
+    return buildHudSnapshot({
+      startConfig: this.startConfig,
+      mapConfig: this.mapConfig,
+      throwableSpec: this.throwableSpec,
+      weaponController: this.weaponController,
+      economy: this.economy,
+      dominationState: this.dominationState,
+      playerHp: this.playerUnit?.hp ?? 0,
+      playerMaxHp: this.playerUnit?.maxHp ?? this.mapConfig.playerSpawn.hp,
+      grenadesLeft: this.grenadesLeft,
       squadOrder: this.squadOrder,
-      wave: this.waveIndex + 1,
-      totalWaves: this.mapConfig.waves.length,
+      waveIndex: this.waveIndex,
       enemiesRemaining: this.countAlive('enemy'),
-      alliesAlive,
+      alliesAlive: this.countAlive('ally'),
       kills: this.kills,
       score: this.score,
       waveBanner: this.waveBanner,
       captureProgress: this.captureProgress,
       captureActive: this.captureActive,
       captureContested: this.captureContested,
-      hqHp: Math.round(this.hqHp),
+      hqHp: this.hqHp,
       hqMaxHp: this.hqMaxHp,
-      gold: this.economy.gold,
-      weaponLevel: this.economy.weaponLevel,
-      turretsBuilt: this.economy.turretsBuilt,
-      maxTurrets: this.economy.maxTurrets,
-      upgrades: this.buildUpgradesHud(alliesAlive),
-      domination: this.dominationState
-        ? {
-            allyScore: Math.round(this.dominationState.allyScore),
-            enemyScore: Math.round(this.dominationState.enemyScore),
-            targetScore: this.dominationState.targetScore,
-            points: this.dominationState.points.map((pt) => ({
-              id: pt.id,
-              label: pt.label,
-              owner: pt.owner,
-              contested: pt.contested,
-            })),
-          }
-        : null,
       hvtRemaining: this.countAliveHvts(),
       hvtTotal: this.hvtTotal,
       stealthAlert: this.getHighestAlertState(),
       meleeReady: this.meleeCooldownMs <= 0,
       meleeInRange: Boolean(this.findClosestMeleeTarget()),
-      isFixedLoadout: this.startConfig.mode === 'stealth',
-    };
+    });
   }
 }

@@ -1,0 +1,261 @@
+import type Phaser from 'phaser';
+import type { DominationState } from '../../core/modes/mode-engine';
+import type { EraTheme } from '../../domain/eras';
+import type { BattlefieldConfig } from '../../domain/maps';
+import type { EraId, GameModeId } from '../../domain/types';
+import type { EnemyTurretActor, TurretActor, UnitActor } from '../types';
+
+export type ObjectivesRenderInput = {
+  mapConfig: BattlefieldConfig;
+  theme: EraTheme;
+  mode: GameModeId;
+  captureActive: boolean;
+  captureContested: boolean;
+  captureProgress: number;
+  dominationState: DominationState | null;
+  hqHp: number;
+  hqMaxHp: number;
+  hqHitFlashMs: number;
+  turrets: readonly TurretActor[];
+  enemyTurrets: readonly EnemyTurretActor[];
+  units: readonly UnitActor[];
+  playerUnit: UnitActor | undefined;
+  meleeTarget: UnitActor | null;
+  meleeCooldownMs: number;
+  timeNowMs: number;
+};
+
+export function renderObjectives(
+  g: Phaser.GameObjects.Graphics,
+  input: ObjectivesRenderInput,
+): void {
+  g.clear();
+  const { mapConfig } = input;
+
+  if (mapConfig.captureZone) {
+    const cz = mapConfig.captureZone;
+    const baseColor = input.captureContested ? 0xffb347 : input.captureActive ? 0x62f2ff : 0x7a969e;
+    g.fillStyle(baseColor, input.captureActive ? 0.14 : 0.06);
+    g.fillCircle(cz.x, cz.y, cz.radius);
+    g.lineStyle(3, baseColor, input.captureActive ? 0.85 : 0.42);
+    g.strokeCircle(cz.x, cz.y, cz.radius);
+
+    g.lineStyle(3, 0xeef3ee, 0.9);
+    g.lineBetween(cz.x, cz.y + 18, cz.x, cz.y - 26);
+    g.fillStyle(input.captureProgress >= 1 ? 0x72df96 : baseColor, 0.92);
+    g.fillTriangle(cz.x, cz.y - 26, cz.x + 24, cz.y - 17, cz.x, cz.y - 8);
+
+    if (input.captureProgress > 0) {
+      g.lineStyle(6, input.captureContested ? 0xffb347 : 0x72df96, 0.95);
+      g.beginPath();
+      g.arc(
+        cz.x,
+        cz.y,
+        cz.radius + 7,
+        -Math.PI / 2,
+        -Math.PI / 2 + input.captureProgress * Math.PI * 2,
+      );
+      g.strokePath();
+    }
+  }
+
+  if (input.dominationState) {
+    for (const pt of input.dominationState.points) {
+      const color = pt.contested
+        ? 0xffb347
+        : pt.owner === 'ally'
+          ? 0x72df96
+          : pt.owner === 'enemy'
+            ? 0xff6255
+            : 0xbac4c7;
+      g.fillStyle(color, pt.owner === 'neutral' ? 0.09 : 0.18);
+      g.fillCircle(pt.x, pt.y, pt.radius);
+      g.lineStyle(3, color, 0.82);
+      g.strokeCircle(pt.x, pt.y, pt.radius);
+
+      const absCtrl = Math.abs(pt.control);
+      if (absCtrl > 0.02) {
+        g.lineStyle(6, pt.control >= 0 ? 0x72df96 : 0xff6255, 0.95);
+        g.beginPath();
+        g.arc(pt.x, pt.y, pt.radius + 6, -Math.PI / 2, -Math.PI / 2 + absCtrl * Math.PI * 2);
+        g.strokePath();
+      }
+    }
+  }
+
+  if (mapConfig.hq) {
+    const hq = mapConfig.hq;
+    const left = hq.x - hq.width / 2;
+    const top = hq.y - hq.height / 2;
+    g.fillStyle(0x0b0e08, 0.48);
+    g.fillRect(left + 6, top + 7, hq.width, hq.height);
+    g.fillStyle(input.hqHitFlashMs > 0 ? 0xffffff : 0x4b5c49, 1);
+    g.fillRoundedRect(left, top, hq.width, hq.height, 8);
+    g.lineStyle(3, 0x263124, 1);
+    g.strokeRoundedRect(left, top, hq.width, hq.height, 8);
+    g.fillStyle(input.theme.accentColor, 0.92);
+    g.fillCircle(hq.x, hq.y, 18);
+    g.fillStyle(0x232d21, 1);
+    g.fillRect(hq.x - 10, hq.y - 3, 20, 6);
+    g.fillRect(hq.x - 3, hq.y - 10, 6, 20);
+
+    const bw = hq.width;
+    const bh = 8;
+    const bx = left;
+    const by = top - 14;
+    g.fillStyle(0x111512, 0.85);
+    g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    const ratio = input.hqMaxHp > 0 ? Math.max(0, input.hqHp / input.hqMaxHp) : 0;
+    g.fillStyle(ratio > 0.35 ? 0x72df96 : 0xff6255, 1);
+    g.fillRect(bx, by, bw * ratio, bh);
+  }
+
+  for (let i = 0; i < (mapConfig.turretPads?.length ?? 0); i += 1) {
+    const pad = mapConfig.turretPads![i]!;
+    g.fillStyle(0x232a24, 0.72);
+    g.fillCircle(pad.x, pad.y, 20);
+    g.lineStyle(2, 0x62f2ff, 0.38);
+    g.strokeCircle(pad.x, pad.y, 20);
+  }
+
+  for (const turret of input.turrets) {
+    g.fillStyle(0x3a4d54, 1);
+    g.fillCircle(turret.x, turret.y, 16);
+    g.lineStyle(2, 0x62f2ff, 0.85);
+    g.strokeCircle(turret.x, turret.y, 16);
+    const cos = Math.cos(turret.angle);
+    const sin = Math.sin(turret.angle);
+    const px = -sin * 4;
+    const py = cos * 4;
+    g.lineStyle(3.5, turret.flashMs > 0 ? 0xffffff : 0xbdefff, 1);
+    g.lineBetween(turret.x + px, turret.y + py, turret.x + px + cos * 22, turret.y + py + sin * 22);
+    g.lineBetween(turret.x - px, turret.y - py, turret.x - px + cos * 22, turret.y - py + sin * 22);
+    g.fillStyle(0x62f2ff, 1);
+    g.fillCircle(turret.x, turret.y, 6);
+  }
+
+  for (const unit of input.units) {
+    if (!unit.alive || unit.team !== 'enemy') continue;
+
+    if (unit.hvt) {
+      const pulse = 0.5 + 0.5 * Math.sin(input.timeNowMs * 0.008);
+      const hr = unit.radius + 9 + pulse * 3;
+      g.lineStyle(2.4, 0xffd24d, 0.78 + pulse * 0.22);
+      g.strokeCircle(unit.zone.x, unit.zone.y, hr);
+      g.fillStyle(0xffd24d, 1);
+      g.fillTriangle(
+        unit.zone.x,
+        unit.zone.y - hr - 8,
+        unit.zone.x - 5,
+        unit.zone.y - hr - 15,
+        unit.zone.x + 5,
+        unit.zone.y - hr - 15,
+      );
+    }
+
+    if (unit.awareness.state === 'suspicious') {
+      g.fillStyle(0xffb347, 0.92);
+      g.fillCircle(unit.zone.x, unit.zone.y - unit.radius - 20, 6);
+    } else if (unit.awareness.state === 'alert' && input.mode === 'stealth') {
+      g.fillStyle(0xff5a4a, 0.95);
+      g.fillTriangle(
+        unit.zone.x,
+        unit.zone.y - unit.radius - 27,
+        unit.zone.x - 6,
+        unit.zone.y - unit.radius - 16,
+        unit.zone.x + 6,
+        unit.zone.y - unit.radius - 16,
+      );
+    }
+  }
+
+  if (input.meleeTarget && input.meleeCooldownMs <= 0) {
+    g.lineStyle(2.5, 0x72df96, 0.92);
+    g.strokeCircle(
+      input.meleeTarget.zone.x,
+      input.meleeTarget.zone.y,
+      input.meleeTarget.radius + 8,
+    );
+  }
+
+  for (const et of input.enemyTurrets) {
+    if (!et.alive) continue;
+    if (et.locked && input.playerUnit?.alive) {
+      g.lineStyle(1.4, 0xff4a3a, 0.55);
+      g.lineBetween(et.x, et.y, input.playerUnit.zone.x, input.playerUnit.zone.y);
+    }
+    g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x3f2d34, 1);
+    g.fillCircle(et.x, et.y, 17);
+    g.lineStyle(2.2, 0xff5a4a, 0.92);
+    g.strokeCircle(et.x, et.y, 17);
+    g.lineStyle(4, 0xff9a8a, 1);
+    g.lineBetween(et.x, et.y, et.x + Math.cos(et.angle) * 23, et.y + Math.sin(et.angle) * 23);
+    g.fillStyle(0xff4a3a, 1);
+    g.fillCircle(et.x, et.y, 5);
+  }
+}
+
+export type CountdownOverlayInput = {
+  gfx: Phaser.GameObjects.Graphics;
+  countdownText: Phaser.GameObjects.Text;
+  countdownSubText: Phaser.GameObjects.Text;
+  width: number;
+  height: number;
+  era: EraId;
+  countdownRemainingMs: number;
+  goBannerTimerMs: number;
+  waveBanner: string;
+};
+
+export function renderCountdownOverlay(input: CountdownOverlayInput): void {
+  const g = input.gfx;
+  g.clear();
+  const cx = input.width / 2;
+  const cy = input.height / 2 - 12;
+
+  if (input.countdownRemainingMs > 0) {
+    const step = Math.max(1, Math.ceil(input.countdownRemainingMs / 450));
+    const frac = (input.countdownRemainingMs % 450) / 450;
+    const pulse = step === 3 && input.countdownRemainingMs >= 1350 ? 1 : frac;
+    const accent = input.era === 'future' ? 0x62f2ff : 0xf0c96e;
+
+    g.fillStyle(0x090c08, 0.34);
+    g.fillRect(0, 0, input.width, input.height);
+    g.lineStyle(4, accent, 0.85);
+    g.beginPath();
+    g.arc(cx, cy, 56 + pulse * 10, -Math.PI / 2, -Math.PI / 2 + pulse * Math.PI * 2);
+    g.strokePath();
+    g.lineStyle(1.8, 0xffffff, 0.25);
+    g.strokeCircle(cx, cy, 56);
+
+    input.countdownText.setVisible(true);
+    input.countdownText.setText(String(step));
+    input.countdownText.setScale(0.95 + pulse * 0.28);
+    input.countdownText.setAlpha(1);
+    input.countdownText.setColor(input.era === 'future' ? '#62f2ff' : '#fff0b8');
+
+    input.countdownSubText.setVisible(true);
+    input.countdownSubText.setText(input.waveBanner);
+    input.countdownSubText.setAlpha(0.96);
+    return;
+  }
+
+  if (input.goBannerTimerMs > 0) {
+    const alpha = Math.min(1, input.goBannerTimerMs / 360);
+    const expand = 1 - input.goBannerTimerMs / 520;
+    g.lineStyle(5 * alpha, 0x72df96, alpha * 0.85);
+    g.strokeCircle(cx, cy, 58 + expand * 52);
+
+    input.countdownText.setVisible(true);
+    input.countdownText.setText('GO!');
+    input.countdownText.setScale(1.0 + expand * 0.32);
+    input.countdownText.setAlpha(alpha);
+    input.countdownText.setColor('#72df96');
+
+    input.countdownSubText.setVisible(false);
+    return;
+  }
+
+  input.countdownText.setVisible(false);
+  input.countdownSubText.setVisible(false);
+}

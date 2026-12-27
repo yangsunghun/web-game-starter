@@ -14,7 +14,7 @@ import { DirectionInput } from './core/direction-input';
 import { MAX_LOADOUT_SLOTS, validateLoadout } from './core/loadout/loadout';
 import { COVER_ART_URL } from './domain/art-assets';
 import type { EraId, SquadOrder } from './domain/types';
-import { BattleScene } from './scenes/battle-scene';
+import { BattleScene } from './game/battle-scene';
 import { renderCampaignView } from './ui/campaign-view';
 import { queryUiElements } from './ui/dom';
 import { createHudView } from './ui/hud-view';

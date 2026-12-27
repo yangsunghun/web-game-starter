@@ -5,7 +5,7 @@ import { GAME_MODES } from '../core/modes/mode-engine';
 import { ERA_THEMES } from '../domain/eras';
 import type { SquadOrder, ThrowableId, WeaponId } from '../domain/types';
 import { getThrowableById, getWeaponById } from '../domain/weapons';
-import type { BattleHudState } from '../scenes/battle-scene';
+import type { BattleHudState } from '../game/types';
 import type { UiElements } from './dom';
 import { getThrowableIconSvg } from './icons';
 import { getWeaponArtImg } from './reward-chips';
