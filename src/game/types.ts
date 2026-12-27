@@ -217,6 +217,8 @@ export type Projectile = {
   kind: 'bullet' | 'pellet' | 'flame' | 'rocket' | 'arc_grenade' | 'homing';
   x: number;
   y: number;
+  originX?: number;
+  originY?: number;
   vx: number;
   vy: number;
   damage: number;

@@ -814,6 +814,8 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
           kind: 'bullet',
           x: mx,
           y: my,
+          originX: unit.zone.x,
+          originY: unit.zone.y,
           vx: Math.cos(unit.facing) * stats.bulletSpeed,
           vy: Math.sin(unit.facing) * stats.bulletSpeed,
           damage: Math.round(stats.damage * dmgMult),
@@ -873,6 +875,9 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       unit.dashCooldownMs = stats.dashCooldownMs;
       if (unit.role === 'katana_rusher') ctx.sound.playWarCry();
       else ctx.sound.playMelee();
+      if (stats.melee && closestTarget && closestTargetDist <= unit.radius + 14) {
+        unit.dashRemainingMs = 0;
+      }
     }
 
     const dashMult = unit.dashRemainingMs > 0 ? (stats.dashSpeedMult ?? 1) : 1;
@@ -957,6 +962,8 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         kind: projKind,
         x: mx,
         y: my,
+        originX: unit.zone.x,
+        originY: unit.zone.y,
         vx: Math.cos(angle) * stats.bulletSpeed,
         vy: Math.sin(angle) * stats.bulletSpeed,
         damage: Math.round(stats.damage * dmgMult),

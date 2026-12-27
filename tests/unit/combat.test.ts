@@ -49,6 +49,15 @@ describe('segmentCircleHit', () => {
     const inside = segmentCircleHit(50, 0, 100, 0, 50, 0, 10);
     expect(inside).toEqual({ hit: true, t: 0 });
   });
+
+  it('총구 앞이 아니라 발사자 중심에서 스윕하면 겹친 초근접 적도 정확히 명중한다', () => {
+    // Player at (100,100), muzzle at (136,100), first tick ends at (148,100)
+    expect(segmentCircleHit(136, 100, 148, 100, 100, 100, 17).hit).toBe(false);
+    expect(segmentCircleHit(136, 100, 148, 100, 108, 102, 17).hit).toBe(false);
+
+    expect(segmentCircleHit(100, 100, 148, 100, 100, 100, 17).hit).toBe(true);
+    expect(segmentCircleHit(100, 100, 148, 100, 108, 102, 17).hit).toBe(true);
+  });
 });
 
 describe('segmentIntersectsRect', () => {

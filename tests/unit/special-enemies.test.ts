@@ -130,6 +130,56 @@ describe('special enemy archetypes', () => {
     expect(ROLE_STATS.flamer.explodesOnDeath).toBeDefined();
   });
 
+  it('근접 적은 목표와 겹치거나 초근접하면 더 파고들지 않고 멈추거나 살짝 물러나며 공격을 유지한다', () => {
+    for (const role of ['katana_rusher', 'cyber_blade'] as const) {
+      const contact = computeUnitDecision(
+        {
+          id: 1,
+          team: 'enemy',
+          role,
+          x: 124,
+          y: 100,
+          radius: 14,
+          facing: Math.PI,
+          holdX: 124,
+          holdY: 100,
+        },
+        {
+          player: { x: 100, y: 100 },
+          order: 'follow',
+          enemies: [{ id: 99, x: 100, y: 100 }],
+          allies: [],
+          hasLineOfSight: () => true,
+        },
+      );
+      expect(contact.moveX, `${role} stops at contact`).toBeCloseTo(0);
+      expect(contact.shouldFire, `${role} attacks at contact`).toBe(true);
+
+      const overlapping = computeUnitDecision(
+        {
+          id: 1,
+          team: 'enemy',
+          role,
+          x: 110,
+          y: 100,
+          radius: 14,
+          facing: Math.PI,
+          holdX: 110,
+          holdY: 100,
+        },
+        {
+          player: { x: 100, y: 100 },
+          order: 'follow',
+          enemies: [{ id: 99, x: 100, y: 100 }],
+          allies: [],
+          hasLineOfSight: () => true,
+        },
+      );
+      expect(overlapping.moveX, `${role} separates when overlapping`).toBeGreaterThan(0);
+      expect(overlapping.shouldFire, `${role} still attacks while overlapping`).toBe(true);
+    }
+  });
+
   it('모든 13종 병과는 유효한 처치 골드를 가진다', () => {
     for (const role of ALL_ROLES) {
       expect(getKillGold(role), role).toBeGreaterThan(0);

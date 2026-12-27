@@ -71,13 +71,33 @@ export function handlePlayerShot(
   });
 
   if (weapon.projectileKind === 'rail') {
-    fireRailgunBeam(world, ctx, mx, my, anglesRad[0] ?? player.facing, weapon, damageMultiplier);
+    fireRailgunBeam(
+      world,
+      ctx,
+      mx,
+      my,
+      player.zone.x,
+      player.zone.y,
+      anglesRad[0] ?? player.facing,
+      weapon,
+      damageMultiplier,
+    );
     ctx.emitHud();
     return;
   }
 
   if (weapon.projectileKind === 'arc') {
-    fireArcCannon(world, ctx, mx, my, anglesRad[0] ?? player.facing, weapon, damageMultiplier);
+    fireArcCannon(
+      world,
+      ctx,
+      mx,
+      my,
+      player.zone.x,
+      player.zone.y,
+      anglesRad[0] ?? player.facing,
+      weapon,
+      damageMultiplier,
+    );
     ctx.emitHud();
     return;
   }
@@ -107,6 +127,8 @@ export function handlePlayerShot(
       kind: weapon.projectileKind,
       x: mx,
       y: my,
+      originX: player.zone.x,
+      originY: player.zone.y,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       damage: Math.round(weapon.damage * damageMultiplier),
@@ -136,6 +158,8 @@ export function fireRailgunBeam(
   ctx: BattleSystemContext,
   startX: number,
   startY: number,
+  hitStartX: number,
+  hitStartY: number,
   angle: number,
   weapon: WeaponSpec,
   damageMultiplier: number,
@@ -159,8 +183,8 @@ export function fireRailgunBeam(
   for (const unit of world.units) {
     if (!unit.alive || unit.team !== 'enemy') continue;
     const result = segmentCircleHit(
-      startX,
-      startY,
+      hitStartX,
+      hitStartY,
       endX,
       endY,
       unit.zone.x,
@@ -198,6 +222,8 @@ export function fireArcCannon(
   ctx: BattleSystemContext,
   startX: number,
   startY: number,
+  hitStartX: number,
+  hitStartY: number,
   angle: number,
   weapon: WeaponSpec,
   damageMultiplier: number,
@@ -210,8 +236,8 @@ export function fireArcCannon(
   for (const unit of world.units) {
     if (!unit.alive || unit.team !== 'enemy') continue;
     const res = segmentCircleHit(
-      startX,
-      startY,
+      hitStartX,
+      hitStartY,
       endX,
       endY,
       unit.zone.x,
@@ -338,8 +364,10 @@ export function updateProjectiles(
       }
     }
 
-    const prevX = p.x;
-    const prevY = p.y;
+    const prevX = p.originX ?? p.x;
+    const prevY = p.originY ?? p.y;
+    p.originX = undefined;
+    p.originY = undefined;
     p.x += p.vx * dtSec;
     p.y += p.vy * dtSec;
     p.distanceTraveled += Math.hypot(p.vx * dtSec, p.vy * dtSec);
@@ -491,11 +519,13 @@ export function updateProjectiles(
       p.hitIds.add(unit.id);
 
       if (p.blastRadius > 0) {
+        const hitX = prevX + (p.x - prevX) * hit.t;
+        const hitY = prevY + (p.y - prevY) * hit.t;
         triggerExplosion(
           world,
           ctx,
-          p.x,
-          p.y,
+          hitX,
+          hitY,
           p.blastRadius,
           p.damage,
           p.coverDamageMultiplier,

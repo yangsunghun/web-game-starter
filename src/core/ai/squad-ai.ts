@@ -323,7 +323,28 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
     }
   } else if (bestTarget) {
     // Enemy tactical movement
-    if (stats.melee || stats.kamikaze) {
+    if (stats.melee) {
+      const nx = bestDist > 0.01 ? (bestTarget.x - unit.x) / bestDist : Math.cos(unit.facing);
+      const ny = bestDist > 0.01 ? (bestTarget.y - unit.y) / bestDist : Math.sin(unit.facing);
+      const stopDist = Math.max(24, unit.radius + 14);
+      if (bestDist <= stopDist) {
+        if (bestDist < stopDist * 0.78) {
+          desireX = -nx * 0.65;
+          desireY = -ny * 0.65;
+        } else {
+          desireX = 0;
+          desireY = 0;
+        }
+      } else {
+        const amp = bestDist > 65 ? (stats.zigzagAmp ?? 0) : 0;
+        const wave =
+          amp > 0
+            ? Math.sin((unit.x + unit.y) * 0.02 + unit.id) * (unit.id % 2 === 0 ? 1 : -1) * amp
+            : 0;
+        desireX = nx - ny * wave;
+        desireY = ny + nx * wave;
+      }
+    } else if (stats.kamikaze) {
       const nx = bestDist > 0.01 ? (bestTarget.x - unit.x) / bestDist : Math.cos(unit.facing);
       const ny = bestDist > 0.01 ? (bestTarget.y - unit.y) / bestDist : Math.sin(unit.facing);
       const amp = bestDist > 65 ? (stats.zigzagAmp ?? 0) : 0;
