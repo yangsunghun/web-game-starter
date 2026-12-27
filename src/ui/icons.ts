@@ -41,7 +41,10 @@ export type HudIconKind =
   | 'sound_off'
   | 'melee'
   | 'lock'
-  | 'check';
+  | 'check'
+  | 'armory'
+  | 'comms'
+  | 'medal';
 
 const HUD_PATHS: Record<HudIconKind, string> = {
   hp: '<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z" fill="currentColor"/>',
@@ -64,6 +67,12 @@ const HUD_PATHS: Record<HudIconKind, string> = {
   lock: '<rect x="5" y="10.5" width="14" height="10.5" rx="1.5" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 018 0v3" stroke="currentColor" stroke-width="2.1" fill="none"/><circle cx="12" cy="15.5" r="1.6" fill="#11150f"/>',
   check:
     '<path d="M4.5 12.5l5 5L19.5 6.5" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="square"/>',
+  armory:
+    '<path d="M2 10h14l2-2h4v3h-2l-1 1h-3v4h-3v-3H9l-1.5 3H5l1-4H2z" fill="currentColor"/><rect x="12" y="13" width="2" height="4" fill="#11150f"/>',
+  comms:
+    '<path d="M6 10h12v10H6z" fill="currentColor" opacity=".25"/><rect x="6" y="10" width="12" height="10" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M9 10V4M15 10l3-5M9 14h6M9 17h4" stroke="currentColor" stroke-width="1.8" fill="none"/>',
+  medal:
+    '<path d="M7 3h4l1 5h-4zM17 3h-4l-1 5h4z" fill="currentColor" opacity=".75"/><circle cx="12" cy="14.5" r="6" stroke="currentColor" stroke-width="1.9" fill="none"/><polygon points="12,10.5 13.3,13.2 16.2,13.5 14,15.4 14.7,18.2 12,16.7 9.3,18.2 10,15.4 7.8,13.5 10.7,13.2" fill="currentColor"/>',
 };
 
 export function getThrowableIconSvg(id: ThrowableId): string {

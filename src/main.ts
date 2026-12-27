@@ -150,10 +150,7 @@ function renderBriefing() {
   ui.shell.dataset.era = activeEra;
 
   if (view === 'title') {
-    renderTitleView(ui, state, listenerOptions, (tab) => {
-      state.selectedTab = tab;
-      setBriefingView('campaign');
-    });
+    renderTitleView(ui, state);
   } else if (view === 'campaign') {
     renderCampaignView(ui, state, listenerOptions, {
       onSelectTab: (tab) => {
@@ -384,14 +381,6 @@ ui.menuDeploy.addEventListener(
 );
 
 ui.menuArmory.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
-ui.menuEvents.addEventListener(
-  'click',
-  () => {
-    state.selectedTab = 'event';
-    setBriefingView('campaign');
-  },
-  listenerOptions,
-);
 ui.menuRecords.addEventListener('click', () => setBriefingView('records'), listenerOptions);
 ui.menuLounge.addEventListener('click', () => setBriefingView('lounge'), listenerOptions);
 ui.campaignBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);

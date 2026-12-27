@@ -38,10 +38,12 @@
   align-items: center;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  background: var(--glass);
+  background: var(--metal-plate);
   color: #ebe8d8;
   text-align: left;
   cursor: pointer;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
   transition:
     border-color 140ms ease,
     background 140ms ease;
@@ -174,12 +176,14 @@
 
 .lounge-detail {
   border: 1px solid var(--line-hi);
-  background: linear-gradient(155deg, #141a13ee 0%, #0d110cee 100%);
+  background: var(--metal-plate);
   padding: 18px;
   display: grid;
   grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
   gap: 18px;
   align-content: start;
+  clip-path: var(--chamfer-md);
+  box-shadow: var(--bevel-out);
 }
 
 .lounge-portrait-frame {
@@ -245,10 +249,12 @@
   gap: 10px;
   padding: 11px 14px;
   border: 1px solid var(--line-hi);
-  background: #121811eb;
+  background: var(--metal-recess);
   color: #ebe8d8;
   text-align: left;
   cursor: pointer;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-in);
   transition:
     border-color 120ms ease,
     transform 120ms ease;
@@ -442,14 +448,14 @@
   padding: 12px 18px;
   border: 1px solid var(--accent);
   border-left: 5px solid var(--accent);
-  background: #10160fe8;
-  backdrop-filter: blur(8px);
+  background: var(--metal-plate);
   color: #fff6dc;
   font-size: 0.92rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 10px 26px #000000cc;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
   transition:
     background 120ms ease,
     transform 120ms ease;
@@ -469,9 +475,9 @@
   padding: 16px 22px 18px;
   border: 1px solid var(--line-hi);
   border-top: 3px solid var(--accent);
-  background: #0c110ce8;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 16px 40px #000000e6;
+  background: var(--metal-plate);
+  clip-path: var(--chamfer-md);
+  box-shadow: var(--bevel-out);
   display: grid;
   gap: 8px;
   align-content: start;

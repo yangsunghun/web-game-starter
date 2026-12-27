@@ -1,25 +1,24 @@
-/* ---- VIEW 1: FULL-BLEED TITLE SCREEN ---- */
+/* ---- VIEW 1: MINIMALIST AAA MILITARY TITLE SCREEN ---- */
 .title-scrim {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #070a07ea 0%, #070a07b8 38%, #070a0738 68%, #070a07c4 100%),
-    linear-gradient(180deg, #070a0748 0%, #070a0714 45%, #070a07e0 100%);
+    linear-gradient(90deg, #060805eb 0%, #0608059c 34%, transparent 66%, #060805a8 100%),
+    linear-gradient(180deg, #06080575 0%, transparent 40%, #050704e8 100%);
   pointer-events: none;
 }
 
 .title-overlay {
   position: relative;
   z-index: 2;
-  width: min(1240px, 100%);
+  width: min(1320px, 100%);
   height: 100dvh;
   margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right))
-    max(32px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  padding: max(22px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right))
+    max(38px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
 }
 
 .title-top-row {
@@ -32,325 +31,257 @@
 .ew-stamp {
   font-family: 'Pretendard', sans-serif;
   font-variant-numeric: tabular-nums;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #e6dfb9;
-  background: #0b0f0ab8;
-  backdrop-filter: blur(6px);
-  border: 1px solid #ffffff24;
-  border-radius: 4px;
-  padding: 5px 11px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #dfd8b8;
+  background: var(--metal-plate);
+  border: 1px solid var(--line-hi);
+  border-left: 3px solid var(--accent);
+  padding: 5px 12px;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
 }
 
-.title-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 400px) minmax(0, 420px);
+.title-footer-row {
+  display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: flex-end;
   gap: 28px;
-  margin-top: auto;
-  margin-bottom: 12px;
 }
 
 .title-main-block {
   display: grid;
-  gap: 14px;
+  gap: 10px;
+  max-width: 440px;
 }
 
 .ew-eyebrow {
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
   color: var(--accent);
-  text-shadow: 0 2px 8px #000;
+  text-shadow: 0 2px 10px #000;
 }
 
 .ew-logo {
-  margin: 0 0 6px;
-  font-size: clamp(2.8rem, 6.2vw, 4.9rem);
-  line-height: 0.92;
+  margin: 0;
+  font-size: clamp(3rem, 6.4vw, 5.2rem);
+  line-height: 0.88;
   font-weight: 900;
-  letter-spacing: 0.02em;
-  color: #fff8e6;
-  text-shadow:
-    0 4px 12px #000000cc,
-    0 14px 36px #000000ee;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fff9e6 0%, #e7d4a2 60%, #a58f58 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 12px #000000e6) drop-shadow(0 18px 34px #000000ee);
 }
 
-.ew-hero-play {
+.ew-logo-rule {
+  width: 240px;
+  height: 3px;
+  margin: 4px 0 8px;
+  background: linear-gradient(90deg, var(--accent) 0%, #80662a 65%, transparent 100%);
+  box-shadow: 0 2px 8px #000;
+}
+
+.ew-primary-actions {
   display: grid;
-  gap: 3px;
+  gap: 10px;
+  width: min(356px, 100%);
+}
+
+/* Primary forged-brass game trigger plate */
+.ew-hero-play {
+  position: relative;
+  display: grid;
+  gap: 2px;
   width: 100%;
-  max-width: 340px;
-  padding: 15px 22px;
-  border: 1px solid #ffe49c88;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #f0c96e 0%, #d4a644 100%);
-  color: #161b10;
+  padding: 14px 20px 14px 28px;
+  border: 1px solid #fff3c7aa;
+  background: var(--brass-plate);
+  color: #151a0f;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 10px 28px #000000aa;
+  clip-path: var(--chamfer-md);
+  box-shadow:
+    inset 0 1px 0 #fff9dfbb,
+    inset 0 -2px 0 #705115,
+    0 5px 0 #3a2909,
+    0 16px 34px #000000e0;
   transition:
-    transform 130ms ease,
-    filter 130ms ease,
-    box-shadow 130ms ease;
+    transform 110ms ease,
+    filter 110ms ease,
+    box-shadow 110ms ease;
+}
+
+/* Diagonal military hazard stripe on left edge */
+.ew-hero-play::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 11px;
+  background: repeating-linear-gradient(-45deg, #1b1f13 0 5px, #e8be63 5px 10px);
+  border-right: 1px solid #3a2909;
 }
 
 .ew-hero-play:hover {
   transform: translateY(-2px);
-  filter: brightness(1.06);
-  box-shadow: 0 14px 34px #000000cc;
+  filter: brightness(1.07);
+  box-shadow:
+    inset 0 1px 0 #fffbe6cc,
+    inset 0 -2px 0 #705115,
+    0 7px 0 #3a2909,
+    0 20px 40px #000000ee;
+}
+
+.ew-hero-play:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px #5a3f0e88,
+    0 2px 0 #3a2909,
+    0 8px 18px #000000cc;
+}
+
+.ew-plate-tag {
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: #3a2a0b;
 }
 
 .ew-hero-play strong {
-  font-size: 1.18rem;
+  font-size: 1.24rem;
   font-weight: 900;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
 }
 
 .ew-hero-play small {
-  font-size: 0.8rem;
-  font-weight: 600;
-  opacity: 0.84;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #242113;
 }
 
-.ew-menu-list {
-  display: grid;
-  max-width: 340px;
-  margin-top: 2px;
-}
-
-.ew-menu-row {
+/* Secondary gunmetal steel trigger plate */
+.ew-secondary-play {
   position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 9px 10px 9px 14px;
-  border: 0;
-  border-bottom: 1px solid #ffffff1c;
-  background: transparent;
-  color: #f0edd9;
-  font-size: 0.96rem;
-  font-weight: 700;
+  padding: 12px 18px 12px 22px;
+  border: 1px solid var(--line-hi);
+  border-left: 4px solid var(--accent);
+  background: var(--metal-plate);
+  color: #f4f0dc;
   text-align: left;
   cursor: pointer;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
   transition:
-    color 120ms ease,
-    padding-left 120ms ease,
-    background 120ms ease;
+    transform 110ms ease,
+    border-color 110ms ease,
+    background 110ms ease;
 }
 
-.ew-menu-row::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 22%;
-  bottom: 22%;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity 120ms ease;
+.ew-secondary-play:hover {
+  background: var(--metal-plate-hi);
+  border-color: var(--accent);
+  transform: translateX(3px);
 }
 
-.ew-menu-row:hover {
-  color: #fff8e2;
-  padding-left: 18px;
-  background: linear-gradient(90deg, #ffffff12, transparent);
+.ew-secondary-play:active {
+  transform: translateX(1px) translateY(1px);
 }
 
-.ew-menu-row:hover::before {
-  opacity: 1;
+.ew-secondary-play strong {
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
 }
 
-.ew-menu-row small {
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: #b7bea8;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ew-menu-row.event-row::before {
-  background: var(--event);
-}
-
-.ew-menu-row.event-row span {
-  color: #ffc5ae;
-}
-
-.title-era-panel {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid #ffffff1e;
-  border-radius: 8px;
-  background: #0b0f0ac4;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 14px 36px #000000b8;
-}
-
-.title-era-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: 0 2px;
-}
-
-.title-era-header strong {
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: #fff6dc;
-}
-
-.title-era-header span {
-  font-size: 0.74rem;
-  font-weight: 500;
+.ew-secondary-play small {
+  font-size: 0.72rem;
+  font-weight: 600;
   color: #a9b29a;
 }
 
-.title-campaigns {
-  display: grid;
+/* Bottom-right engraved steel 3-switch facility dock */
+.title-facility-dock {
+  display: flex;
+  align-items: stretch;
   gap: 8px;
 }
 
-.title-camp-card {
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) auto;
+.facility-btn {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #ffffff1c;
-  border-radius: 6px;
-  background: #131812cc;
-  color: #f3efe0;
+  gap: 9px;
+  min-width: 118px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-hi);
+  background: var(--metal-plate);
+  color: #e8e4cf;
   text-align: left;
   cursor: pointer;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
   transition:
-    border-color 140ms ease,
-    background 140ms ease,
-    transform 140ms ease;
+    transform 110ms ease,
+    border-color 110ms ease,
+    background 110ms ease,
+    color 110ms ease;
 }
 
-.title-camp-card:hover {
+.facility-btn:hover {
+  background: var(--metal-plate-hi);
   border-color: var(--accent);
-  background: #1a2118e8;
-  transform: translateY(-1px);
+  color: var(--accent);
+  transform: translateY(-2px);
 }
 
-.title-camp-thumb {
-  width: 100px;
-  height: 60px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #0b0e0a;
+.facility-btn:active {
+  transform: translateY(1px);
+}
+
+.facility-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: var(--metal-recess);
+  border: 1px solid var(--line);
+  color: var(--accent);
   flex: none;
 }
 
-.title-camp-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 180ms ease;
+.facility-icon .hud-svg {
+  width: 17px;
+  height: 17px;
 }
 
-.title-camp-card:hover .title-camp-thumb img {
-  transform: scale(1.06);
-}
-
-.title-camp-card.locked .title-camp-thumb img {
-  filter: grayscale(0.85) brightness(0.45);
-}
-
-.title-camp-card.locked {
-  opacity: 0.78;
-}
-
-.title-camp-info {
+.facility-text {
   display: grid;
-  gap: 3px;
+  gap: 1px;
   min-width: 0;
 }
 
-.title-camp-title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-}
-
-.title-camp-title-row strong {
-  font-size: 0.94rem;
-  font-weight: 800;
+.facility-text strong {
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
   color: #fff6dc;
-}
-
-.camp-year {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.title-camp-info small {
-  font-size: 0.72rem;
-  color: #b4bca6;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.camp-bar {
-  height: 3px;
-  border-radius: 2px;
-  background: #ffffff1a;
-  overflow: hidden;
-  margin-top: 2px;
-}
-
-.camp-bar span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--ok);
-}
-
-.title-camp-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 0.7rem;
+.facility-text small {
+  font-size: 0.68rem;
   font-weight: 700;
+  color: #9ea892;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.title-camp-state.open {
-  color: #f3e6b8;
-  background: #ffffff14;
-  border: 1px solid #f0c96e66;
-}
-
-.title-camp-state.cleared {
-  color: #a9f0c0;
-  background: #14321ee6;
-  border: 1px solid #4e9e67;
-}
-
-.title-camp-state.locked {
-  color: #9ea596;
-  background: #0d100c;
-  border: 1px solid #ffffff1a;
-}
-
-.title-camp-state .hud-svg {
-  width: 11px;
-  height: 11px;
 }

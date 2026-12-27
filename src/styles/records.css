@@ -43,10 +43,12 @@
 
 .records-kpi {
   border: 1px solid var(--line-hi);
-  background: var(--glass);
+  background: var(--metal-plate);
   padding: 12px 14px;
   display: grid;
   gap: 6px;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
 }
 
 .records-kpi span {
@@ -80,13 +82,15 @@
 }
 
 .records-dossier {
-  border: 1px solid var(--line);
-  background: var(--glass);
+  border: 1px solid var(--line-hi);
+  background: var(--metal-plate);
   padding: 10px 14px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
   align-items: center;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
 }
 
 .dossier-stat {
@@ -123,18 +127,22 @@
 
 .medal-card {
   border: 1px solid var(--line);
-  background: #11150fd9;
+  background: var(--metal-recess);
   padding: 12px;
   display: grid;
   gap: 8px;
   align-content: start;
   min-width: 0;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-in);
 }
 
 .medal-card.unlocked {
   border-color: var(--accent);
-  background: linear-gradient(155deg, #252216ee 0%, #131710ee 100%);
-  box-shadow: 0 8px 20px #00000088;
+  background: linear-gradient(160deg, #2b2618 0%, #141810 100%);
+  box-shadow:
+    inset 0 1px 0 #fff1be33,
+    0 8px 20px #000000aa;
 }
 
 .medal-card.locked {
@@ -319,9 +327,9 @@
   padding: 10px 14px;
   border: 1px solid var(--accent);
   border-left: 4px solid var(--accent);
-  background: #0f140ee8;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 12px 28px #000000cc;
+  background: var(--metal-plate);
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
   opacity: 0;
   transform: translateX(24px);
   transition:

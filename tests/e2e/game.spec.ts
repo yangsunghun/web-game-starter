@@ -66,7 +66,12 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
   expect(titleFits).toBe(true);
 
   await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/30 | ARSENAL 2/16');
-  await expect(page.locator('#menu-events')).toBeVisible();
+  await expect(page.locator('#menu-deploy')).toBeVisible();
+  await expect(page.locator('#menu-campaign')).toBeVisible();
+  await expect(page.locator('#menu-armory')).toBeVisible();
+  await expect(page.locator('#menu-lounge')).toBeVisible();
+  await expect(page.locator('#menu-records')).toBeVisible();
+  await expect(page.locator('.title-camp-card')).toHaveCount(0);
 
   await expect
     .poll(() =>
@@ -85,14 +90,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
     .poll(() =>
       page.evaluate(() => {
         const cover = document.getElementById('cover-art-img') as HTMLImageElement | null;
-        const camps = Array.from(
-          document.querySelectorAll<HTMLImageElement>('#title-campaigns [data-campaign-card] img'),
-        );
-        return (
-          Boolean(cover && cover.complete && cover.naturalWidth > 0) &&
-          camps.length === 3 &&
-          camps.every((img) => img.complete && img.naturalWidth > 0)
-        );
+        return Boolean(cover && cover.complete && cover.naturalWidth > 0);
       }),
     )
     .toBe(true);
@@ -177,8 +175,9 @@ test('신규 저장 상태에서도 EVENT OPS 6종이 상시 개방되고 정상
   page,
   isMobile,
 }) => {
-  await page.locator('#menu-events').click();
+  await page.locator('#menu-campaign').click();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
+  await page.locator('[data-campaign-tab="event"]').click();
   for (const id of ['ev-beach', 'ev-defense', 'ev-shrine', 'ev-metro', 'ev-convoy', 'ev-omega']) {
     await expect(page.locator(`[data-stage="${id}"]`)).toBeEnabled();
   }
@@ -225,7 +224,8 @@ test('전체 캠페인 해금 시 현대 고정 키트(MP5SD)와 근미래 점�
   await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 30/30 | ARSENAL 16/16');
 
   // Modern 2-2 Fixed-Kit Stealth Spec-Ops (strictly Modern weapons: HK MP5SD + Mk14 EBR)
-  await page.locator('[data-campaign-card="modern"]').click();
+  await page.locator('#menu-campaign').click();
+  await page.locator('[data-campaign-tab="modern"]').click();
   await page.locator('[data-stage="mod-2"]').click();
   await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
   await expect(page.locator('#armory-grid [data-armory-weapon]')).toHaveCount(4);

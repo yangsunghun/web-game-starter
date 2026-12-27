@@ -101,15 +101,19 @@
 
 .deploy-btn {
   min-height: 42px;
-  padding: 8px 24px;
-  font-size: 0.94rem;
+  padding: 8px 26px;
+  font-size: 0.92rem;
   font-weight: 900;
-  letter-spacing: 0.1em;
-  background: linear-gradient(135deg, var(--accent) 0%, #c89d41 100%);
+  letter-spacing: 0.12em;
+  background: var(--brass-plate);
   color: var(--accent-ink);
-  border: 1px solid #ffffff66;
-  clip-path: polygon(0 0, 92% 0, 100% 26%, 100% 100%, 8% 100%, 0 74%);
-  box-shadow: 0 4px 16px #000000aa;
+  border: 1px solid #fff3c9aa;
+  clip-path: var(--chamfer-md);
+  box-shadow:
+    inset 0 1px 0 #fff9dfaa,
+    inset 0 -2px 0 #705115,
+    0 4px 0 #3a2909,
+    0 10px 22px #000000cc;
 }
 
 .deploy-btn:hover:not(:disabled) {
@@ -124,12 +128,14 @@
 }
 
 .rack-box {
-  border: 1px solid var(--line);
-  background: var(--glass);
-  padding: 7px 9px;
+  border: 1px solid var(--line-hi);
+  background: var(--metal-plate);
+  padding: 8px 10px;
   display: grid;
   gap: 5px;
   align-content: start;
+  clip-path: var(--chamfer-sm);
+  box-shadow: var(--bevel-out);
 }
 
 .rack-label {
@@ -252,15 +258,16 @@
 .armory-rack {
   flex: 1;
   min-height: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-hi);
   background:
-    radial-gradient(#ffffff12 1px, transparent 1px) 0 0 / 16px 16px,
-    #11150f;
-  padding: 9px;
+    radial-gradient(#ffffff10 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(180deg, #131811 0%, #0b0e0a 100%);
+  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow: hidden;
+  box-shadow: var(--bevel-in);
 }
 
 .armory-rail {

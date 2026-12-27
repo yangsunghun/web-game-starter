@@ -1,10 +1,9 @@
-/* ==================== RESPONSIVE (MOBILE 390×844 SAFE!) ==================== */
+/* ==================== RESPONSIVE (MOBILE 390x844 SAFE!) ==================== */
 @media (max-width: 960px) {
-  .title-grid {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 18px;
-    margin-bottom: 0;
+  .title-footer-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
   }
   .title-overlay {
     overflow-y: auto;
@@ -32,38 +31,46 @@
 
 @media (max-width: 720px) {
   .title-overlay {
-    padding: 46px 14px 20px;
-    gap: 12px;
+    padding: 46px 14px 22px;
+    gap: 16px;
     overflow-y: auto;
   }
   .title-top-row {
     padding-right: 0;
   }
   .title-main-block {
-    gap: 10px;
+    width: 100%;
+    max-width: none;
+    gap: 8px;
   }
   .ew-logo {
-    font-size: 2.35rem;
+    font-size: 2.55rem;
   }
-  .ew-hero-play,
-  .ew-menu-list {
-    max-width: none;
+  .ew-logo-rule {
+    width: 160px;
   }
-  .title-era-panel {
-    padding: 10px;
+  .ew-primary-actions {
+    width: 100%;
   }
-  .title-camp-card {
-    grid-template-columns: 78px minmax(0, 1fr) auto;
-    gap: 9px;
-    padding: 6px;
+  .title-facility-dock {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
-  .title-camp-thumb {
-    width: 78px;
-    height: 48px;
+  .facility-btn {
+    min-width: 0;
+    padding: 8px 6px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
   }
-  .title-camp-state {
-    padding: 3px 7px;
-    font-size: 0.64rem;
+  .facility-text strong {
+    font-size: 0.78rem;
+  }
+  .facility-text small {
+    font-size: 0.62rem;
   }
   .subview-bar {
     padding-right: 10px;

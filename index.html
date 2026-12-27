@@ -53,54 +53,52 @@
 
           <div class="title-overlay">
             <div class="title-top-row">
-              <div class="ew-stamp" id="title-progress-stamp">CAMPAIGN 0/9 | ARSENAL 2/16</div>
+              <div class="ew-stamp" id="title-progress-stamp">CAMPAIGN 0/30 | ARSENAL 2/16</div>
             </div>
 
-            <div class="title-grid">
+            <div class="title-footer-row">
               <div class="title-main-block">
-                <div class="ew-eyebrow">전술 탑다운 슈터</div>
+                <div class="ew-eyebrow">1944 / 2024 / 2089</div>
                 <h1 id="briefing-title" class="ew-logo">ENDLESS WAR</h1>
+                <div class="ew-logo-rule" aria-hidden="true"></div>
 
-                <button type="button" id="menu-deploy" class="ew-hero-play">
-                  <strong id="menu-deploy-label">출격하기</strong>
-                  <small id="menu-deploy-sub">1-1 참호 벙커 잠입 암살</small>
-                </button>
+                <div class="ew-primary-actions">
+                  <button type="button" id="menu-deploy" class="ew-hero-play">
+                    <span class="ew-plate-tag">DEPLOY</span>
+                    <strong id="menu-deploy-label">출격하기</strong>
+                    <small id="menu-deploy-sub">1-1 참호 벙커 잠입 암살</small>
+                  </button>
 
-                <nav class="ew-menu-list" aria-label="메인 메뉴">
-                  <button type="button" id="menu-campaign" class="ew-menu-row">
-                    <span>캠페인 전체 보기</span>
-                    <small>시대별 스테이지</small>
+                  <button type="button" id="menu-campaign" class="ew-secondary-play">
+                    <strong>작전 지도</strong>
+                    <small>캠페인, 특수 이벤트</small>
                   </button>
-                  <button type="button" id="menu-armory" class="ew-menu-row">
-                    <span>무기고</span>
-                    <small id="menu-armory-sub">2 / 16 해금</small>
-                  </button>
-                  <button type="button" id="menu-events" class="ew-menu-row event-row">
-                    <span>이벤트 작전</span>
-                    <small>해변 상륙, 거점 방어</small>
-                  </button>
-                  <button type="button" id="menu-records" class="ew-menu-row">
-                    <span>임무 및 훈장</span>
-                    <small id="menu-records-sub">0 / 20 훈장</small>
-                  </button>
-                  <button type="button" id="menu-lounge" class="ew-menu-row">
-                    <span>작전실 브리핑</span>
-                    <small id="menu-lounge-sub">지휘부 통신</small>
-                  </button>
-                </nav>
+                </div>
               </div>
 
-              <aside class="title-era-panel" aria-label="시대별 캠페인">
-                <div class="title-era-header">
-                  <strong>시대별 캠페인</strong>
-                  <span>시대를 선택해 입장</span>
-                </div>
-                <div
-                  id="title-campaigns"
-                  class="title-campaigns"
-                  aria-label="시대별 캠페인 선택"
-                ></div>
-              </aside>
+              <nav class="title-facility-dock" aria-label="사령부 시설">
+                <button type="button" id="menu-armory" class="facility-btn">
+                  <span class="facility-icon" data-hud-icon="armory"></span>
+                  <span class="facility-text">
+                    <strong>무기고</strong>
+                    <small id="menu-armory-sub">2 / 16</small>
+                  </span>
+                </button>
+                <button type="button" id="menu-lounge" class="facility-btn">
+                  <span class="facility-icon" data-hud-icon="comms"></span>
+                  <span class="facility-text">
+                    <strong>작전실</strong>
+                    <small id="menu-lounge-sub">0 / 23</small>
+                  </span>
+                </button>
+                <button type="button" id="menu-records" class="facility-btn">
+                  <span class="facility-icon" data-hud-icon="medal"></span>
+                  <span class="facility-text">
+                    <strong>훈장</strong>
+                    <small id="menu-records-sub">0 / 20</small>
+                  </span>
+                </button>
+              </nav>
             </div>
           </div>
         </div>
