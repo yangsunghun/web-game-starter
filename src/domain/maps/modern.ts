@@ -353,8 +353,26 @@ export const MAP_MOD_4_CARGO_SHIP: BattlefieldConfig = {
     [
       { role: 'laser_sniper', x: 1120, y: 410, facing: Math.PI },
       { role: 'laser_sniper', x: 855, y: 165, facing: Math.PI },
-      { role: 'drone', x: 555, y: 285, facing: Math.PI },
-      { role: 'drone', x: 905, y: 655, facing: Math.PI },
+      {
+        role: 'drone',
+        x: 555,
+        y: 285,
+        facing: Math.PI,
+        patrol: [
+          { x: 485, y: 285 },
+          { x: 585, y: 285 },
+        ],
+      },
+      {
+        role: 'drone',
+        x: 905,
+        y: 655,
+        facing: Math.PI,
+        patrol: [
+          { x: 745, y: 655 },
+          { x: 905, y: 655 },
+        ],
+      },
       { role: 'riot_shield', x: 745, y: 385, facing: Math.PI },
       { role: 'assault', x: 640, y: 385, facing: Math.PI },
       { role: 'rifleman', x: 1085, y: 295, facing: Math.PI },

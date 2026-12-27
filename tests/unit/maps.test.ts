@@ -231,8 +231,10 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
     expect(prevTier).toBe(5);
   });
 
-  it('디펜스 맵 3종은 서쪽 HQ를 기준으로 모든 웨이브의 적이 동쪽 단일 방향에서 접근한다', () => {
+  it('디펜스 맵 3종은 서쪽 HQ를 기준으로 모든 웨이브의 적이 동쪽 단일 방향에서 접근하며 서로 다른 배치를 가진다', () => {
     const defenseIds = ['ev-defense', 'ev-shrine', 'ev-metro'] as const;
+    const padFingerprints = new Set<string>();
+    const coverFingerprints = new Set<string>();
     for (const id of defenseIds) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
@@ -245,6 +247,119 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
             map.width * 0.85,
           );
         }
+      }
+      const padKey = (map.turretPads ?? []).map((p) => `${p.x},${p.y}`).join('|');
+      const coverKey = map.covers
+        .slice(0, 6)
+        .map((c) => `${c.kind}@${c.x},${c.y}`)
+        .join('|');
+      expect(padFingerprints.has(padKey), `${id} duplicate turretPads`).toBe(false);
+      expect(coverFingerprints.has(coverKey), `${id} duplicate defense covers`).toBe(false);
+      padFingerprints.add(padKey);
+      coverFingerprints.add(coverKey);
+    }
+  });
+
+  it('잠입 암살 맵 28종은 충분한 구조물 밀도, 순찰 경로, 크기 및 동선 다양성을 확보한다', () => {
+    const dimensions = new Set<string>();
+    const layoutBuckets = new Map<string, number>();
+
+    for (const id of STEALTH_IDS) {
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      expect(map.covers.length, `${id} covers count`).toBeGreaterThanOrEqual(15);
+      const hasPatrol = (map.waves[0] ?? []).some((e) => (e.patrol?.length ?? 0) >= 2);
+      expect(hasPatrol, `${id} patrol route required`).toBe(true);
+
+      dimensions.add(`${map.width}x${map.height}`);
+      const ex = map.extractionZone!;
+      const bucket = [
+        `${map.width}x${map.height}`,
+        `${map.playerSpawn.x < map.width * 0.35 ? 'W' : map.playerSpawn.x > map.width * 0.65 ? 'E' : 'C'}`,
+        `${map.playerSpawn.y < map.height * 0.35 ? 'N' : map.playerSpawn.y > map.height * 0.65 ? 'S' : 'M'}`,
+        `${ex.x < map.width * 0.35 ? 'W' : ex.x > map.width * 0.65 ? 'E' : 'C'}`,
+        `${ex.y < map.height * 0.35 ? 'N' : ex.y > map.height * 0.65 ? 'S' : 'M'}`,
+      ].join(':');
+      const count = (layoutBuckets.get(bucket) ?? 0) + 1;
+      layoutBuckets.set(bucket, count);
+      expect(count, `${id} duplicate layout bucket ${bucket}`).toBeLessThanOrEqual(2);
+    }
+
+    expect(dimensions.size).toBeGreaterThanOrEqual(15);
+  });
+
+  it('잠입 암살 맵 28종은 스폰에서 모든 HVT와 탈출 지점까지 실제로 이동 가능하다', () => {
+    const step = 20;
+    const margin = 12;
+    for (const id of STEALTH_IDS) {
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      const cols = Math.floor(map.width / step);
+      const rows = Math.floor(map.height / step);
+      const blocked = (gx: number, gy: number) => {
+        const x = gx * step + step / 2;
+        const y = gy * step + step / 2;
+        for (const c of map.covers) {
+          if (!COVER_STATS[c.kind].blocksMovement) continue;
+          // Energy barriers can be disabled via EMP/shooting in future maps
+          if (c.kind === 'energy_barrier' || c.kind === 'barrel') continue;
+          if (
+            x > c.x - c.width / 2 - margin &&
+            x < c.x + c.width / 2 + margin &&
+            y > c.y - c.height / 2 - margin &&
+            y < c.y + c.height / 2 + margin
+          ) {
+            return true;
+          }
+        }
+        return false;
+      };
+      const sx = Math.max(0, Math.min(cols - 1, Math.floor(map.playerSpawn.x / step)));
+      const sy = Math.max(0, Math.min(rows - 1, Math.floor(map.playerSpawn.y / step)));
+      const visited = new Uint8Array(cols * rows);
+      const qx: number[] = [sx];
+      const qy: number[] = [sy];
+      visited[sy * cols + sx] = 1;
+      for (let head = 0; head < qx.length; head += 1) {
+        const cx = qx[head]!;
+        const cy = qy[head]!;
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const idx = ny * cols + nx;
+          if (visited[idx] || blocked(nx, ny)) continue;
+          visited[idx] = 1;
+          qx.push(nx);
+          qy.push(ny);
+        }
+      }
+      const isReachable = (tx: number, ty: number) => {
+        const gx = Math.max(0, Math.min(cols - 1, Math.floor(tx / step)));
+        const gy = Math.max(0, Math.min(rows - 1, Math.floor(ty / step)));
+        for (let oy = -1; oy <= 1; oy += 1) {
+          for (let ox = -1; ox <= 1; ox += 1) {
+            const nx = gx + ox;
+            const ny = gy + oy;
+            if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && visited[ny * cols + nx]) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+      expect(
+        isReachable(map.extractionZone!.x, map.extractionZone!.y),
+        `${id} extractionZone unreachable`,
+      ).toBe(true);
+      for (const e of map.waves[0] ?? []) {
+        if (!e.hvt) continue;
+        expect(isReachable(e.x, e.y), `${id} HVT (${e.x},${e.y}) unreachable`).toBe(true);
       }
     }
   });

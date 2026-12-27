@@ -202,7 +202,7 @@ export const MAP_WW2_3_SIEGE_DEFENSE: BattlefieldConfig = {
   ],
 };
 
-// ==================== EV-3: WWII RED SHRINE LAST STAND (Fixed 960x580, W HQ <- E waves) ====================
+// ==================== EV-3: WWII RED SHRINE TWIN-BRIDGE CREEK DEFENSE (Fixed 960x580, W HQ <- E waves) ====================
 
 export const MAP_EV_3_SHRINE_SIEGE: BattlefieldConfig = {
   mode: 'defense',
@@ -219,37 +219,45 @@ export const MAP_EV_3_SHRINE_SIEGE: BattlefieldConfig = {
     enemySpeedMult: 1.02,
     enemyDetectMult: 1.0,
   },
-  objectiveHint: 'WAVE 1 / 5: 동쪽에서 돌진하는 공세를 막고 서쪽 신사 HQ를 사수하세요',
+  objectiveHint: 'WAVE 1 / 5: 두 다리를 건너 돌진하는 공세를 막고 서쪽 신사 HQ를 사수하세요',
   hq: { x: 96, y: 290, width: 72, height: 112, maxHp: 460 },
   turretPads: [
-    { x: 315, y: 150 },
-    { x: 315, y: 430 },
-    { x: 370, y: 290 },
+    { x: 355, y: 145 },
+    { x: 355, y: 435 },
+    { x: 280, y: 290 },
   ],
   playerSpawn: { x: 220, y: 290, hp: 155, speed: 142 },
   allies: [
-    { role: 'rifleman', x: 215, y: 185 },
-    { role: 'rifleman', x: 215, y: 395 },
-    { role: 'assault', x: 245, y: 290 },
+    { role: 'rifleman', x: 215, y: 180 },
+    { role: 'rifleman', x: 215, y: 400 },
+    { role: 'assault', x: 255, y: 240 },
   ],
   zones: [
-    { kind: 'shrine_floor', x: 165, y: 290, width: 290, height: 480 },
-    { kind: 'road_h', x: 540, y: 290, width: 840, height: 108 },
-    { kind: 'bamboo', x: 760, y: 115, width: 320, height: 180 },
-    { kind: 'bamboo', x: 760, y: 465, width: 320, height: 180 },
+    { kind: 'shrine_floor', x: 185, y: 290, width: 320, height: 480 },
+    // Bamboo creek funnel splitting East spawns from West Shrine HQ
+    { kind: 'water', x: 545, y: 290, width: 96, height: 580 },
+    { kind: 'bridge', x: 545, y: 145, width: 140, height: 94 },
+    { kind: 'bridge', x: 545, y: 435, width: 140, height: 94 },
+    { kind: 'bamboo', x: 760, y: 95, width: 320, height: 135 },
+    { kind: 'bamboo', x: 760, y: 485, width: 320, height: 135 },
+    { kind: 'plaza', x: 715, y: 290, width: 220, height: 220 },
   ],
   covers: [
-    { kind: 'sandbag', x: 295, y: 180, width: 24, height: 92 },
-    { kind: 'sandbag', x: 295, y: 400, width: 24, height: 92 },
-    { kind: 'sandbag', x: 315, y: 290, width: 24, height: 84 },
-    { kind: 'wall', x: 495, y: 190, width: 34, height: 50 },
-    { kind: 'wall', x: 495, y: 390, width: 34, height: 50 },
-    { kind: 'wall', x: 645, y: 290, width: 34, height: 50 },
-    { kind: 'barrel', x: 560, y: 290, width: 28, height: 28 },
-    { kind: 'barrel', x: 615, y: 155, width: 28, height: 28 },
-    { kind: 'barrel', x: 615, y: 425, width: 28, height: 28 },
-    { kind: 'barrel', x: 760, y: 245, width: 28, height: 28 },
-    { kind: 'barrel', x: 760, y: 335, width: 28, height: 28 },
+    // Creek blockers strictly outside North & South wooden bridges (y:145, y:435)
+    { kind: 'water_block', x: 545, y: 49, width: 96, height: 98 },
+    { kind: 'water_block', x: 545, y: 290, width: 96, height: 196 },
+    { kind: 'water_block', x: 545, y: 531, width: 96, height: 98 },
+    // Crimson shrine stone walls & torii pillars framing bridge exits
+    { kind: 'wall', x: 405, y: 225, width: 26, height: 78 },
+    { kind: 'wall', x: 405, y: 355, width: 26, height: 78 },
+    { kind: 'sandbag', x: 325, y: 95, width: 82, height: 22 },
+    { kind: 'sandbag', x: 325, y: 485, width: 82, height: 22 },
+    // Strategic explosive barrels near bridge chokepoints
+    { kind: 'barrel', x: 455, y: 145, width: 28, height: 28 },
+    { kind: 'barrel', x: 455, y: 435, width: 28, height: 28 },
+    { kind: 'barrel', x: 645, y: 145, width: 28, height: 28 },
+    { kind: 'barrel', x: 645, y: 435, width: 28, height: 28 },
+    { kind: 'crate', x: 715, y: 290, width: 42, height: 42 },
   ],
   waves: [
     [
@@ -381,7 +389,7 @@ export const MAP_EV_4_OMEGA_BREACH: BattlefieldConfig = {
   ],
 };
 
-// ==================== EV-4: MODERN METRO STATION DEFENSE (Fixed 960x580, W HQ <- E waves) ====================
+// ==================== EV-4: MODERN CENTER-TRACK SUBWAY CONCOURSE DEFENSE (Fixed 960x580, W HQ <- E waves) ====================
 
 export const MAP_EV_4_METRO_DEFENSE: BattlefieldConfig = {
   mode: 'defense',
@@ -398,36 +406,39 @@ export const MAP_EV_4_METRO_DEFENSE: BattlefieldConfig = {
     enemySpeedMult: 1.05,
     enemyDetectMult: 1.05,
   },
-  objectiveHint: 'WAVE 1 / 5: 동쪽 승강장에서 밀려오는 공세로부터 서쪽 HQ를 방어하세요',
+  objectiveHint: 'WAVE 1 / 5: 중앙 선로와 양측 승강장을 장악해 서쪽 HQ를 방어하세요',
   hq: { x: 96, y: 290, width: 72, height: 112, maxHp: 460 },
   turretPads: [
-    { x: 315, y: 150 },
-    { x: 315, y: 430 },
-    { x: 370, y: 290 },
+    { x: 285, y: 115 },
+    { x: 285, y: 465 },
+    { x: 445, y: 290 },
   ],
   playerSpawn: { x: 220, y: 290, hp: 155, speed: 144 },
   allies: [
-    { role: 'assault', x: 215, y: 185 },
-    { role: 'assault', x: 215, y: 395 },
-    { role: 'sniper', x: 245, y: 290 },
+    { role: 'assault', x: 215, y: 165 },
+    { role: 'assault', x: 215, y: 415 },
+    { role: 'sniper', x: 225, y: 340 },
   ],
   zones: [
     { kind: 'indoor', x: 480, y: 290, width: 940, height: 560 },
-    { kind: 'subway_track', x: 540, y: 95, width: 820, height: 110 },
-    { kind: 'subway_track', x: 540, y: 485, width: 820, height: 110 },
-    { kind: 'plaza', x: 165, y: 290, width: 290, height: 480 },
+    // Wide center subway track splitting North & South boarding platforms
+    { kind: 'subway_track', x: 625, y: 290, width: 650, height: 140 },
+    { kind: 'plaza', x: 185, y: 290, width: 290, height: 500 },
   ],
   covers: [
-    { kind: 'sandbag', x: 295, y: 180, width: 24, height: 92 },
-    { kind: 'sandbag', x: 295, y: 400, width: 24, height: 92 },
-    { kind: 'sandbag', x: 315, y: 290, width: 24, height: 84 },
-    { kind: 'wall', x: 500, y: 205, width: 38, height: 54 },
-    { kind: 'wall', x: 500, y: 375, width: 38, height: 54 },
-    { kind: 'wall', x: 660, y: 290, width: 38, height: 54 },
-    { kind: 'barrel', x: 585, y: 290, width: 28, height: 28 },
-    { kind: 'barrel', x: 635, y: 160, width: 28, height: 28 },
-    { kind: 'barrel', x: 635, y: 420, width: 28, height: 28 },
-    { kind: 'barrel', x: 760, y: 290, width: 28, height: 28 },
+    // Staggered ticket-hall turnstile walls & structural platform columns
+    { kind: 'wall', x: 355, y: 165, width: 28, height: 86 },
+    { kind: 'wall', x: 355, y: 415, width: 28, height: 86 },
+    { kind: 'sandbag', x: 300, y: 240, width: 82, height: 22 },
+    { kind: 'sandbag', x: 300, y: 340, width: 82, height: 22 },
+    { kind: 'wall', x: 525, y: 115, width: 42, height: 34 },
+    { kind: 'wall', x: 525, y: 465, width: 42, height: 34 },
+    { kind: 'wall', x: 705, y: 165, width: 42, height: 34 },
+    { kind: 'wall', x: 705, y: 415, width: 42, height: 34 },
+    { kind: 'crate', x: 575, y: 290, width: 38, height: 38 },
+    { kind: 'barrel', x: 645, y: 115, width: 28, height: 28 },
+    { kind: 'barrel', x: 645, y: 465, width: 28, height: 28 },
+    { kind: 'barrel', x: 745, y: 290, width: 28, height: 28 },
   ],
   waves: [
     [
@@ -473,13 +484,13 @@ export const MAP_EV_4_METRO_DEFENSE: BattlefieldConfig = {
   ],
 };
 
-// ==================== EV-5: MODERN PORT CONTAINER ASSAULT (1440x860, Assault W -> E) ====================
+// ==================== EV-5: MODERN PIER-TO-VESSEL BOARDING ASSAULT (1680x880, SW -> NE) ====================
 
 export const MAP_EV_5_PORT_ASSAULT: BattlefieldConfig = {
   mode: 'assault',
   theater: 'cargo_ship',
-  width: 1440,
-  height: 860,
+  width: 1680,
+  height: 880,
   difficulty: {
     tier: 4,
     label: 'ELITE',
@@ -489,56 +500,77 @@ export const MAP_EV_5_PORT_ASSAULT: BattlefieldConfig = {
     enemySpeedMult: 1.06,
     enemyDetectMult: 1.06,
   },
-  objectiveHint: 'WAVE 1 / 3: 컨테이너 부두 방어선을 돌파하고 동쪽 선착장을 점령하세요',
-  captureZone: { x: 1280, y: 430, radius: 90 },
-  playerSpawn: { x: 120, y: 430, hp: 160, speed: 144 },
+  objectiveHint: 'WAVE 1 / 3: 부두 세관을 돌파해 선박 도교를 건너 북동 함교를 점령하세요',
+  captureZone: { x: 1520, y: 215, radius: 88 },
+  playerSpawn: { x: 115, y: 695, hp: 160, speed: 144 },
   allies: [
-    { role: 'assault', x: 115, y: 290 },
-    { role: 'rifleman', x: 115, y: 570 },
-    { role: 'sniper', x: 75, y: 430 },
+    { role: 'assault', x: 115, y: 585 },
+    { role: 'rifleman', x: 205, y: 745 },
+    { role: 'sniper', x: 75, y: 665 },
   ],
   zones: [
-    { kind: 'water', x: 720, y: 430, width: 1440, height: 860 },
-    { kind: 'ship_deck', x: 720, y: 430, width: 1320, height: 740 },
-    { kind: 'road_h', x: 720, y: 430, width: 1300, height: 120 },
+    // Deep harbor basin between West concrete pier & East moored cargo ship
+    { kind: 'water', x: 840, y: 440, width: 1680, height: 880 },
+    // West concrete harbor apron & customs shed
+    { kind: 'plaza', x: 285, y: 440, width: 530, height: 780 },
+    { kind: 'indoor', x: 295, y: 225, width: 280, height: 210 },
+    // Two boarding gangways onto the moored vessel
+    { kind: 'bridge', x: 640, y: 250, width: 210, height: 96 },
+    { kind: 'bridge', x: 640, y: 630, width: 210, height: 96 },
+    // Moored container ship deck (east half)
+    { kind: 'ship_deck', x: 1175, y: 440, width: 920, height: 760 },
+    { kind: 'indoor', x: 1495, y: 215, width: 240, height: 230 },
   ],
   covers: [
-    { kind: 'water_block', x: 720, y: 30, width: 1440, height: 60 },
-    { kind: 'water_block', x: 720, y: 830, width: 1440, height: 60 },
-    { kind: 'wall', x: 420, y: 270, width: 165, height: 48 },
-    { kind: 'wall', x: 420, y: 590, width: 165, height: 48 },
-    { kind: 'wall', x: 760, y: 430, width: 48, height: 175 },
-    { kind: 'car', x: 600, y: 430, width: 84, height: 42 },
-    { kind: 'car', x: 960, y: 275, width: 84, height: 42 },
-    { kind: 'car', x: 960, y: 585, width: 84, height: 42 },
-    { kind: 'crate', x: 300, y: 430, width: 46, height: 46 },
-    { kind: 'barrel', x: 660, y: 315, width: 30, height: 30 },
-    { kind: 'barrel', x: 660, y: 545, width: 30, height: 30 },
-    { kind: 'barrel', x: 1080, y: 430, width: 30, height: 30 },
+    // Outer ocean borders
+    { kind: 'water_block', x: 840, y: 26, width: 1680, height: 52 },
+    { kind: 'water_block', x: 840, y: 854, width: 1680, height: 52 },
+    // Harbor channel blockers outside boarding gangways (y:250, y:630)
+    { kind: 'water_block', x: 640, y: 126, width: 170, height: 152 },
+    { kind: 'water_block', x: 640, y: 440, width: 170, height: 284 },
+    { kind: 'water_block', x: 640, y: 754, width: 170, height: 152 },
+    // West harbor customs apron covers
+    { kind: 'car', x: 345, y: 635, width: 88, height: 44 },
+    { kind: 'car', x: 435, y: 435, width: 88, height: 44 },
+    { kind: 'wall', x: 435, y: 225, width: 28, height: 165 },
+    { kind: 'crate', x: 245, y: 465, width: 46, height: 46 },
+    { kind: 'barrel', x: 485, y: 695, width: 30, height: 30 },
+    // Container ship staggered alleyways
+    { kind: 'wall', x: 925, y: 315, width: 180, height: 44 },
+    { kind: 'wall', x: 925, y: 565, width: 180, height: 44 },
+    { kind: 'wall', x: 1185, y: 440, width: 48, height: 220 },
+    { kind: 'crate', x: 1065, y: 705, width: 48, height: 48 },
+    { kind: 'crate', x: 1325, y: 565, width: 48, height: 48 },
+    { kind: 'barrel', x: 855, y: 440, width: 30, height: 30 },
+    { kind: 'barrel', x: 1295, y: 365, width: 30, height: 30 },
+    { kind: 'sandbag', x: 1365, y: 255, width: 26, height: 96 },
   ],
   waves: [
+    // Wave 1: West customs apron defenders
     [
-      { role: 'riot_shield', x: 695, y: 430 },
-      { role: 'assault', x: 560, y: 220 },
-      { role: 'assault', x: 560, y: 640 },
-      { role: 'drone', x: 840, y: 310 },
-      { role: 'laser_sniper', x: 1060, y: 220 },
+      { role: 'riot_shield', x: 445, y: 570 },
+      { role: 'assault', x: 315, y: 375 },
+      { role: 'assault', x: 515, y: 350 },
+      { role: 'drone', x: 465, y: 250 },
+      { role: 'laser_sniper', x: 515, y: 125 },
     ],
+    // Wave 2: Ship gangways & container maze
     [
-      { role: 'riot_shield', x: 880, y: 360 },
-      { role: 'riot_shield', x: 880, y: 500 },
-      { role: 'drone', x: 1040, y: 430 },
-      { role: 'laser_sniper', x: 1180, y: 240 },
-      { role: 'laser_sniper', x: 1180, y: 620 },
-      { role: 'grenadier', x: 980, y: 430 },
+      { role: 'riot_shield', x: 785, y: 250 },
+      { role: 'riot_shield', x: 785, y: 630 },
+      { role: 'drone', x: 1015, y: 440 },
+      { role: 'laser_sniper', x: 1285, y: 695 },
+      { role: 'grenadier', x: 1085, y: 245 },
+      { role: 'assault', x: 1115, y: 615 },
     ],
+    // Wave 3: NE Ship Bridge superstructure
     [
-      { role: 'heavy', x: 1200, y: 430 },
-      { role: 'riot_shield', x: 1160, y: 310 },
-      { role: 'riot_shield', x: 1160, y: 550 },
-      { role: 'drone', x: 1320, y: 280 },
-      { role: 'drone', x: 1320, y: 580 },
-      { role: 'laser_sniper', x: 1310, y: 430 },
+      { role: 'heavy', x: 1475, y: 215 },
+      { role: 'riot_shield', x: 1335, y: 185 },
+      { role: 'riot_shield', x: 1335, y: 435 },
+      { role: 'drone', x: 1485, y: 465 },
+      { role: 'laser_sniper', x: 1565, y: 355 },
+      { role: 'drone', x: 1445, y: 625 },
     ],
   ],
 };

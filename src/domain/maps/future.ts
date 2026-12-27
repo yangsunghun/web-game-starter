@@ -357,8 +357,26 @@ export const MAP_FUT_4_DRONE_FACTORY: BattlefieldConfig = {
       { role: 'spider_bot', x: 955, y: 590, facing: 0 },
       { role: 'spider_bot', x: 915, y: 295, facing: 0 },
       { role: 'spider_bot', x: 565, y: 590, facing: 0 },
-      { role: 'drone', x: 845, y: 175, facing: 0 },
-      { role: 'drone', x: 585, y: 715, facing: 0 },
+      {
+        role: 'drone',
+        x: 845,
+        y: 175,
+        facing: 0,
+        patrol: [
+          { x: 745, y: 175 },
+          { x: 915, y: 175 },
+        ],
+      },
+      {
+        role: 'drone',
+        x: 585,
+        y: 715,
+        facing: 0,
+        patrol: [
+          { x: 495, y: 715 },
+          { x: 695, y: 715 },
+        ],
+      },
       { role: 'shield_heavy', x: 760, y: 445, facing: 0 },
       { role: 'shield_heavy', x: 355, y: 445, facing: 0 },
       { role: 'cyber_blade', x: 620, y: 380, facing: 0 },
