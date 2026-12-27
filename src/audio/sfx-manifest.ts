@@ -1,4 +1,5 @@
 import alertUrl from '../assets/audio/alert.wav';
+import briefingTypeUrl from '../assets/audio/briefing_type.wav';
 import empUrl from '../assets/audio/emp.wav';
 import explosionCrunchUrl from '../assets/audio/explosion_crunch.wav';
 import explosionMiniUrl from '../assets/audio/explosion_mini.wav';
@@ -8,6 +9,7 @@ import grenadeBounceUrl from '../assets/audio/grenade_bounce.wav';
 import hitCoverUrl from '../assets/audio/hit_cover.wav';
 import hitEnemyUrl from '../assets/audio/hit_enemy.wav';
 import launcherUrl from '../assets/audio/launcher.wav';
+import lobbyBgmUrl from '../assets/audio/lobby_bgm.mp3';
 import meleeUrl from '../assets/audio/melee.wav';
 import mgUrl from '../assets/audio/mg.wav';
 import pistolUrl from '../assets/audio/pistol.wav';
@@ -41,7 +43,10 @@ export type SfxKey =
   | 'hit_cover'
   | 'hit_enemy'
   | 'melee'
-  | 'alert';
+  | 'alert'
+  | 'briefing_type';
+
+export const LOBBY_BGM_URL = lobbyBgmUrl;
 
 export const SFX_URLS: Record<SfxKey, string> = {
   rifle: rifleUrl,
@@ -65,4 +70,5 @@ export const SFX_URLS: Record<SfxKey, string> = {
   hit_enemy: hitEnemyUrl,
   melee: meleeUrl,
   alert: alertUrl,
+  briefing_type: briefingTypeUrl,
 };

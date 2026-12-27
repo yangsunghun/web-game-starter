@@ -54,33 +54,41 @@ const hudView = createHudView(ui, listenerOptions, (id) => {
   host.buyUpgrade(id);
 });
 
-const dialogueController = createDialogueController(ui, listenerOptions, (payload) => {
-  const res = recordDialogueCompletion(
-    state.progress,
-    payload.sceneId,
-    payload.trustDeltas,
-    payload.flagsSet,
-  );
-  state.progress = storage.save(res.nextProgress);
-  for (const ch of res.trustChanges) {
-    const profile = NPC_PROFILES[ch.npcId];
-    showToast(ui.toastStack, {
-      eyebrow: 'TRUST UPDATE',
-      title: `${profile.name} ${profile.rank}`,
-      detail: `신뢰도 ${ch.delta > 0 ? `+${ch.delta}` : ch.delta} (현재 ${ch.newValue})`,
-      variant: 'trust',
-    });
-  }
-  notifyAchievements(res.newlyUnlockedAchievements);
-  if (pendingDeployAfterBriefing) {
-    pendingDeployAfterBriefing = false;
-    void ensureGameAndStart();
-    return;
-  }
-  if (state.playState === 'briefing') {
-    renderBriefing();
-  }
-});
+const dialogueController = createDialogueController(
+  ui,
+  listenerOptions,
+  (payload) => {
+    const res = recordDialogueCompletion(
+      state.progress,
+      payload.sceneId,
+      payload.trustDeltas,
+      payload.flagsSet,
+    );
+    state.progress = storage.save(res.nextProgress);
+    for (const ch of res.trustChanges) {
+      const profile = NPC_PROFILES[ch.npcId];
+      showToast(ui.toastStack, {
+        eyebrow: 'TRUST UPDATE',
+        title: `${profile.name} ${profile.rank}`,
+        detail: `신뢰도 ${ch.delta > 0 ? `+${ch.delta}` : ch.delta} (현재 ${ch.newValue})`,
+        variant: 'trust',
+      });
+    }
+    notifyAchievements(res.newlyUnlockedAchievements);
+    if (pendingDeployAfterBriefing) {
+      pendingDeployAfterBriefing = false;
+      void ensureGameAndStart();
+      return;
+    }
+    if (state.playState === 'briefing') {
+      renderBriefing();
+    }
+  },
+  (speaker) => {
+    sound.unlock();
+    sound.playBriefingType(speaker);
+  },
+);
 
 function getStorageText(): string {
   return storage.isPersistent()
@@ -226,6 +234,7 @@ function renderBriefing() {
 function setState(next: PlayState, detail = '') {
   state.playState = next;
   input.setEnabled(next === 'playing');
+  sound.setLobbyBgmActive(next === 'briefing');
   hudView.applyPlayState(next, state.pendingNextStageId, detail);
 }
 
@@ -607,9 +616,18 @@ window.addEventListener(
   listenerOptions,
 );
 
+const unlockOnInteraction = () => {
+  if (!sound.isMuted()) {
+    sound.unlock();
+  }
+};
+window.addEventListener('pointerdown', unlockOnInteraction, listenerOptions);
+window.addEventListener('keydown', unlockOnInteraction, listenerOptions);
+
 document.addEventListener(
   'visibilitychange',
   () => {
+    sound.setPageHidden(document.hidden);
     if (document.hidden && state.playState === 'playing') togglePause();
   },
   listenerOptions,
@@ -641,6 +659,7 @@ if (import.meta.hot) {
     listeners.abort();
     input.destroy();
     host?.destroy();
+    sound.destroy();
   });
 }
 

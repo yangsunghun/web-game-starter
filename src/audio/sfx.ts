@@ -1,5 +1,5 @@
 import type { WeaponId } from '../domain/types';
-import { SFX_URLS, type SfxKey } from './sfx-manifest';
+import { LOBBY_BGM_URL, SFX_URLS, type SfxKey } from './sfx-manifest';
 
 type SampleOptions = {
   volume?: number;
@@ -11,6 +11,7 @@ type SampleOptions = {
 };
 
 const MAX_ACTIVE_VOICES = 20;
+const LOBBY_BGM_TARGET_VOLUME = 0.24;
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -23,6 +24,11 @@ export class SoundEngine {
   private preloadStarted = false;
   private activeVoices = 0;
 
+  private lobbyBgm: HTMLAudioElement | null = null;
+  private lobbyBgmActive = false;
+  private pageHidden = false;
+  private bgmFadeTimer: number | undefined;
+
   isMuted(): boolean {
     return this.muted;
   }
@@ -32,18 +38,125 @@ export class SoundEngine {
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(muted ? 0 : 0.85, this.ctx.currentTime);
     }
+    this.syncLobbyBgm();
+  }
+
+  setLobbyBgmActive(active: boolean): void {
+    this.lobbyBgmActive = active;
+    this.syncLobbyBgm();
+  }
+
+  setPageHidden(hidden: boolean): void {
+    this.pageHidden = hidden;
+    this.syncLobbyBgm();
+  }
+
+  destroy(): void {
+    this.clearBgmFade();
+    if (this.lobbyBgm) {
+      try {
+        this.lobbyBgm.pause();
+      } catch {
+        // Ignore teardown errors.
+      }
+      this.lobbyBgm = null;
+    }
   }
 
   unlock(): void {
     if (this.muted) return;
     const context = this.ensureContext();
-    if (!context) return;
-    if (context.state === 'suspended') {
-      void context.resume().catch(() => {
-        // Ignore autoplay rejection errors gracefully.
-      });
+    if (context) {
+      if (context.state === 'suspended') {
+        void context.resume().catch(() => {
+          // Ignore autoplay rejection errors gracefully.
+        });
+      }
+      this.preloadSamples(context);
     }
-    this.preloadSamples(context);
+    this.syncLobbyBgm();
+  }
+
+  private clearBgmFade(): void {
+    if (this.bgmFadeTimer !== undefined) {
+      window.clearInterval(this.bgmFadeTimer);
+      this.bgmFadeTimer = undefined;
+    }
+  }
+
+  private ensureLobbyBgm(): HTMLAudioElement | null {
+    if (typeof Audio === 'undefined') return null;
+    if (!this.lobbyBgm) {
+      try {
+        const audio = new Audio(LOBBY_BGM_URL);
+        audio.loop = true;
+        audio.preload = 'auto';
+        audio.volume = 0;
+        this.lobbyBgm = audio;
+      } catch {
+        return null;
+      }
+    }
+    return this.lobbyBgm;
+  }
+
+  private fadeLobbyBgmTo(target: number, durationMs: number, pauseAtZero: boolean): void {
+    const audio = this.lobbyBgm;
+    if (!audio || typeof window === 'undefined') return;
+    this.clearBgmFade();
+    const startVol = audio.volume;
+    const delta = target - startVol;
+    if (Math.abs(delta) < 0.005) {
+      audio.volume = target;
+      if (pauseAtZero && target === 0) audio.pause();
+      return;
+    }
+    const stepMs = 30;
+    const steps = Math.max(1, Math.round(durationMs / stepMs));
+    let current = 0;
+    this.bgmFadeTimer = window.setInterval(() => {
+      current += 1;
+      const ratio = Math.min(1, current / steps);
+      audio.volume = Math.max(0, Math.min(1, startVol + delta * ratio));
+      if (ratio >= 1) {
+        this.clearBgmFade();
+        if (pauseAtZero && target === 0) {
+          audio.pause();
+        }
+      }
+    }, stepMs);
+  }
+
+  private syncLobbyBgm(): void {
+    const shouldPlay = this.lobbyBgmActive && !this.muted && !this.pageHidden;
+    if (shouldPlay) {
+      const audio = this.ensureLobbyBgm();
+      if (!audio) return;
+      if (audio.paused) {
+        const playResult = audio.play();
+        if (playResult && typeof playResult.catch === 'function') {
+          void playResult
+            .then(() => {
+              if (this.lobbyBgmActive && !this.muted && !this.pageHidden) {
+                this.fadeLobbyBgmTo(LOBBY_BGM_TARGET_VOLUME, 360, false);
+              }
+            })
+            .catch(() => {
+              // Autoplay blocked until the next user interaction.
+            });
+          return;
+        }
+      }
+      this.fadeLobbyBgmTo(LOBBY_BGM_TARGET_VOLUME, 360, false);
+    } else if (this.lobbyBgm) {
+      if (this.muted || this.pageHidden) {
+        this.clearBgmFade();
+        this.lobbyBgm.volume = 0;
+        this.lobbyBgm.pause();
+      } else {
+        this.fadeLobbyBgmTo(0, 280, true);
+      }
+    }
   }
 
   private ensureContext(): AudioContext | null {
@@ -579,6 +692,30 @@ export class SoundEngine {
     if (this.muted) return;
     this.playTone('triangle', 440, 660, 0.22, 0.1);
     setTimeout(() => this.playTone('triangle', 660, 880, 0.32, 0.12), 140);
+  }
+
+  playBriefingType(speaker?: string): void {
+    if (this.muted) return;
+    const rate =
+      speaker === 'aria'
+        ? 1.28
+        : speaker === 'elena' || speaker === 'vera'
+          ? 1.14
+          : speaker === 'marco' || speaker === 'kaito'
+            ? 0.94
+            : 1.04;
+    if (
+      this.playSample('briefing_type', {
+        volume: 0.14,
+        rate,
+        rateJitter: 0.04,
+        minIntervalMs: 42,
+      })
+    ) {
+      return;
+    }
+    const baseFreq = Math.round(620 * rate);
+    this.playTone('triangle', baseFreq, baseFreq * 0.88, 0.024, 0.032);
   }
 
   playDefeat(): void {

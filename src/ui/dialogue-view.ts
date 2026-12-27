@@ -7,7 +7,12 @@ import {
   getTrustLevel,
   type DialogueRunnerState,
 } from '../core/dialogue/dialogue-runner';
-import { NPC_PROFILES, type DialogueSceneSpec, type NpcId } from '../domain/dialogue';
+import {
+  NPC_PROFILES,
+  type DialogueNode,
+  type DialogueSceneSpec,
+  type NpcId,
+} from '../domain/dialogue';
 import type { UiElements } from './dom';
 import { getNpcPortraitHtml } from './portraits';
 
@@ -21,6 +26,7 @@ export function createDialogueController(
   ui: UiElements,
   listenerOptions: AddEventListenerOptions,
   onComplete: (payload: DialogueCompletionPayload) => void,
+  onTypeChar?: (speaker: DialogueNode['speaker']) => void,
 ) {
   let runner: DialogueRunnerState | null = null;
   let currentProgress: CampaignProgress | null = null;
@@ -195,6 +201,7 @@ export function createDialogueController(
     clearTimers();
     fullText = node.text;
     charIndex = 0;
+    let visibleCount = 0;
     ui.dialogueText.textContent = '';
     ui.dialogueNextIndicator.hidden = true;
 
@@ -204,7 +211,14 @@ export function createDialogueController(
         return;
       }
       charIndex += 1;
+      const ch = fullText[charIndex - 1] ?? '';
       ui.dialogueText.textContent = fullText.slice(0, charIndex);
+      if (ch && !/[\s.,!?()[\]"'-]/.test(ch)) {
+        visibleCount += 1;
+        if (visibleCount % 2 === 1) {
+          onTypeChar?.(node.speaker);
+        }
+      }
       if (charIndex >= fullText.length) {
         finishTypingImmediately();
       }

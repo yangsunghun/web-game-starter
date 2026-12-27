@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SoundEngine } from '../../src/audio/sfx';
-import { SFX_URLS } from '../../src/audio/sfx-manifest';
+import { LOBBY_BGM_URL, SFX_URLS } from '../../src/audio/sfx-manifest';
 
 const originalAudioContext = (globalThis as { AudioContext?: unknown }).AudioContext;
+const originalAudio = (globalThis as { Audio?: unknown }).Audio;
 const originalFetch = globalThis.fetch;
 
 afterEach(() => {
@@ -10,6 +11,11 @@ afterEach(() => {
     delete (globalThis as { AudioContext?: unknown }).AudioContext;
   } else {
     (globalThis as { AudioContext?: unknown }).AudioContext = originalAudioContext;
+  }
+  if (originalAudio === undefined) {
+    delete (globalThis as { Audio?: unknown }).Audio;
+  } else {
+    (globalThis as { Audio?: unknown }).Audio = originalAudio;
   }
   globalThis.fetch = originalFetch;
   vi.restoreAllMocks();
@@ -19,6 +25,10 @@ describe('SoundEngine and SFX manifest', () => {
   it('모든 효과음 키에 비어 있지 않은 URL이 매핑되어 있다', () => {
     const entries = Object.entries(SFX_URLS);
     expect(entries.length).toBeGreaterThanOrEqual(20);
+    expect(typeof LOBBY_BGM_URL).toBe('string');
+    expect(LOBBY_BGM_URL.length).toBeGreaterThan(0);
+    expect(typeof SFX_URLS.briefing_type).toBe('string');
+    expect(SFX_URLS.briefing_type.length).toBeGreaterThan(0);
     for (const [key, url] of entries) {
       expect(key.length).toBeGreaterThan(0);
       expect(typeof url).toBe('string');
@@ -59,7 +69,61 @@ describe('SoundEngine and SFX manifest', () => {
       engine.playCountdownGo();
       engine.playVictory();
       engine.playDefeat();
+      engine.playBriefingType('aria');
+      engine.playBriefingType('elena');
+      engine.playBriefingType('marco');
+      engine.playBriefingType('narrator');
+      engine.setLobbyBgmActive(true);
+      engine.setLobbyBgmActive(false);
+      engine.setPageHidden(true);
+      engine.destroy();
     }).not.toThrow();
+  });
+
+  it('로비 배경음악은 활성 상태, 음소거, 탭 숨김 및 정리 시점에 맞춰 재생과 일시정지를 제어한다', async () => {
+    const play = vi.fn().mockResolvedValue(undefined);
+    const pause = vi.fn();
+    let created = 0;
+
+    class MockAudio {
+      loop = false;
+      preload = 'none';
+      volume = 1;
+      paused = true;
+      constructor(_url: string) {
+        created += 1;
+      }
+      play() {
+        this.paused = false;
+        return play();
+      }
+      pause() {
+        this.paused = true;
+        pause();
+      }
+    }
+
+    (globalThis as { Audio?: unknown }).Audio = MockAudio;
+    const engine = new SoundEngine();
+
+    engine.setLobbyBgmActive(true);
+    expect(created).toBe(1);
+    expect(play).toHaveBeenCalledTimes(1);
+
+    engine.setMuted(true);
+    expect(pause).toHaveBeenCalledTimes(1);
+
+    engine.setMuted(false);
+    expect(play).toHaveBeenCalledTimes(2);
+
+    engine.setPageHidden(true);
+    expect(pause).toHaveBeenCalledTimes(2);
+
+    engine.setPageHidden(false);
+    expect(play).toHaveBeenCalledTimes(3);
+
+    engine.destroy();
+    expect(pause).toHaveBeenCalledTimes(3);
   });
 
   it('디코딩된 샘플이 준비되면 버퍼 소스를 재생하고 음소거 및 쓰로틀을 준수한다', async () => {

@@ -44,7 +44,14 @@ All bundled audio files in `src/assets/audio/` were converted to mono 16-bit PCM
 - Author: rubberduck
 - Source: https://opengameart.org/content/100-cc0-sfx
 - License: CC0 1.0 Universal (Public Domain)
-- Files used: `hit_enemy.wav` (from `hit_02.ogg`), `melee.wav` (from `hit_04.ogg`)
+- Files used: `hit_enemy.wav` (from `hit_02.ogg`), `melee.wav` (from `hit_04.ogg`), `briefing_type.wav` (from `key_open_01.ogg`, trimmed to 65ms)
+
+### Covert Operations (Lobby BGM)
+
+- Author: artisticdude
+- Source: https://opengameart.org/content/covert-operations
+- License: CC0 1.0 Universal (Public Domain)
+- Files used: `lobby_bgm.mp3`
 
 ### 100 CC0 SFX #2
 
