@@ -1023,6 +1023,44 @@ export function drawBattlefieldMarkings(
     );
   }
 
+  // Subtle storytelling micro-props baked once into MAP_LAYER_KEY (spent casings, pebbles, rainwater sheen, leaves)
+  const propRng = mulberry32(width * 53 + height * 97 + mapConfig.theater.length * 43);
+  const propCount = Math.min(180, Math.floor((width * height) / 7200));
+  for (let i = 0; i < propCount; i += 1) {
+    const px = 22 + propRng() * (width - 44);
+    const py = 22 + propRng() * (height - 44);
+    const r = propRng();
+    if (mapConfig.theater === 'bamboo_shrine' || mapConfig.theater === 'shrine_siege') {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(propRng() * Math.PI * 2);
+      ctx.fillStyle = r > 0.45 ? 'rgba(98, 124, 62, 0.45)' : 'rgba(148, 120, 62, 0.42)';
+      ctx.fillRect(-3.5, -1, 7, 2);
+      ctx.restore();
+    } else if (era === 'ww2' && r < 0.28) {
+      // Spent brass shell casing glint
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(propRng() * Math.PI);
+      ctx.fillStyle = 'rgba(214, 178, 86, 0.52)';
+      ctx.fillRect(-2, -0.7, 4, 1.4);
+      ctx.restore();
+    } else if (era === 'modern' && r < 0.16) {
+      // Shallow rainwater sheen puddle
+      const pg = ctx.createRadialGradient(px, py, 2, px, py, 16);
+      pg.addColorStop(0, 'rgba(110, 145, 172, 0.14)');
+      pg.addColorStop(1, 'rgba(110, 145, 172, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(px, py, 16, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Tiny rubble pebble / grit
+      ctx.fillStyle = era === 'future' ? 'rgba(110, 145, 170, 0.16)' : 'rgba(28, 26, 20, 0.34)';
+      ctx.fillRect(px, py, 2.2, 2.2);
+    }
+  }
+
   // Outer armored perimeter border frame
   ctx.strokeStyle = '#0c100d';
   ctx.lineWidth = 10;

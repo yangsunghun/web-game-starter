@@ -18,7 +18,16 @@ import {
   renderCountdownOverlay as drawCountdownOverlay,
   renderObjectives as drawObjectives,
 } from './renderers/objective-renderer';
-import { drawTacticalSoldier } from './renderers/soldier-renderer';
+import {
+  drawSoldierOverlay,
+  drawSoldierUnderlay,
+  type SoldierRenderInput,
+} from './renderers/soldier-renderer';
+import {
+  ensureDroppedWeaponTexture,
+  ensureSoldierTexture,
+  SOLDIER_TEX_SCALE,
+} from './renderers/soldier-textures';
 import { updateVisualEffects } from './systems/fx-system';
 import { finishBattle, updateModeState } from './systems/mode-system';
 import {
@@ -63,7 +72,10 @@ export class BattleScene extends Phaser.Scene {
   private objectiveGfx!: Phaser.GameObjects.Graphics;
   private coverGfx!: Phaser.GameObjects.Graphics;
   private unitsGfx!: Phaser.GameObjects.Graphics;
+  private unitOverlayGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
+  private unitSprites = new Map<number, Phaser.GameObjects.Image>();
+  private dropSprites = new Map<number, Phaser.GameObjects.Image>();
   private crosshairGfx!: Phaser.GameObjects.Graphics;
   private minimapGfx!: Phaser.GameObjects.Graphics;
   private uiCamera!: Phaser.Cameras.Scene2D.Camera;
@@ -118,8 +130,11 @@ export class BattleScene extends Phaser.Scene {
     this.decalGfx = this.add.graphics().setDepth(1);
     this.objectiveGfx = this.add.graphics().setDepth(2);
     this.coverGfx = this.add.graphics().setDepth(3.2);
-    this.unitsGfx = this.add.graphics().setDepth(5);
+    this.unitsGfx = this.add.graphics().setDepth(4.8);
+    this.unitOverlayGfx = this.add.graphics().setDepth(5.4);
     this.fxGfx = this.add.graphics().setDepth(7);
+    this.unitSprites.clear();
+    this.dropSprites.clear();
     this.crosshairGfx = this.add.graphics().setDepth(9);
     this.minimapGfx = this.add.graphics().setDepth(14);
 
@@ -877,7 +892,9 @@ export class BattleScene extends Phaser.Scene {
 
   private renderUnits(): void {
     const g = this.unitsGfx;
+    const og = this.unitOverlayGfx;
     g.clear();
+    og.clear();
 
     const w = this.world;
     const activeSlot = w.weaponController.getActiveState();
@@ -886,49 +903,54 @@ export class BattleScene extends Phaser.Scene {
     const timeMs = this.time.now;
     const emptyHand = activeWeapon === null;
 
-    // Draw dropped enemy/player weapons on the ground
+    // Draw dropped enemy/player weapons with cached 2x Canvas2D sprites
+    const liveDropIds = new Set<number>();
     for (const drop of w.droppedWeapons) {
+      liveDropIds.add(drop.id);
       const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.008 + drop.id);
-      const spec = getWeaponById(drop.weaponId);
-      const cos = Math.cos(drop.angle);
-      const sin = Math.sin(drop.angle);
-      const px = -sin;
-      const py = cos;
-      // Soft ground shadow
       g.fillStyle(0x060805, 0.38);
       g.fillEllipse(drop.x + 2, drop.y + 3, 24, 10);
-      // Highlight pickup ring (brighter when bare-handed)
       g.lineStyle(
         emptyHand ? 2 : 1.1,
         emptyHand ? 0x92f7b0 : 0xf0c96e,
-        emptyHand ? 0.45 + pulse * 0.45 : 0.25 + pulse * 0.18,
+        emptyHand ? 0.48 + pulse * 0.45 : 0.24 + pulse * 0.18,
       );
       g.strokeCircle(drop.x, drop.y, emptyHand ? 15 + pulse * 3 : 12);
-      // Crisp top-down weapon silhouette
-      const len = Math.min(14, 7 + spec.barrelLength * 0.24);
-      g.lineStyle(4.2, 0x151814, 0.95);
-      g.lineBetween(drop.x - cos * len, drop.y - sin * len, drop.x + cos * len, drop.y + sin * len);
-      g.lineStyle(2.4, spec.useHeat ? 0x7be3f6 : spec.era === 'ww2' ? 0x9a7548 : 0x6f7c86, 0.98);
-      g.lineBetween(
-        drop.x - cos * (len * 0.9),
-        drop.y - sin * (len * 0.9),
-        drop.x + cos * (len * 0.2),
-        drop.y + sin * (len * 0.2),
-      );
-      g.lineStyle(1.8, spec.useHeat ? 0xd8ffff : 0xaeb8c0, 0.95);
-      g.lineBetween(
-        drop.x + cos * (len * 0.1),
-        drop.y + sin * (len * 0.1),
-        drop.x + cos * (len * 0.95),
-        drop.y + sin * (len * 0.95),
-      );
-      g.fillStyle(spec.color, 0.85);
-      g.fillCircle(drop.x + px * 0.5, drop.y + py * 0.5, 1.5);
+
+      let ds = this.dropSprites.get(drop.id);
+      if (!ds) {
+        const key = ensureDroppedWeaponTexture(this, drop.weaponId);
+        if (key) {
+          ds = this.add.image(drop.x, drop.y, key).setOrigin(0.5, 0.5).setScale(0.5).setDepth(3.8);
+          this.dropSprites.set(drop.id, ds);
+          this.uiCamera.ignore(ds);
+        }
+      }
+      if (ds) {
+        ds.setPosition(drop.x, drop.y).setRotation(drop.angle);
+      }
+    }
+    for (const [id, sprite] of this.dropSprites) {
+      if (!liveDropIds.has(id)) {
+        sprite.destroy();
+        this.dropSprites.delete(id);
+      }
     }
 
+    // Draw soldiers using cached 2x Canvas2D miniatures + animated underlay/overlay
+    const liveUnitIds = new Set<number>();
     for (const unit of w.units) {
       if (!unit.alive) continue;
-      drawTacticalSoldier(g, {
+      liveUnitIds.add(unit.id);
+
+      const weaponId = unit.isPlayer ? (activeWeapon?.id ?? null) : unit.weaponId;
+      const hover = unit.role === 'drone' ? Math.sin(timeMs * 0.012 + unit.zone.x * 0.1) * 2.5 : 0;
+      const kick = unit.recoilOffset * 4.0;
+      const sway = Math.cos(unit.walkPhase) * 0.85 * unit.walkIntensity;
+      const cos = Math.cos(unit.facing);
+      const sin = Math.sin(unit.facing);
+
+      const renderInput: SoldierRenderInput = {
         x: unit.zone.x,
         y: unit.zone.y,
         radius: unit.radius,
@@ -939,7 +961,7 @@ export class BattleScene extends Phaser.Scene {
         era: this.startConfig.era,
         theater: w.mapConfig.theater,
         hvt: unit.hvt,
-        weaponId: unit.isPlayer ? (activeWeapon?.id ?? null) : unit.weaponId,
+        weaponId,
         walkPhase: unit.walkPhase,
         walkIntensity: unit.walkIntensity,
         recoilOffset: unit.recoilOffset,
@@ -957,7 +979,48 @@ export class BattleScene extends Phaser.Scene {
           unit.role === 'heavy' ||
           unit.role === 'shield_heavy',
         timeMs,
+      };
+
+      drawSoldierUnderlay(g, renderInput);
+
+      const texKey = ensureSoldierTexture(this, {
+        era: this.startConfig.era,
+        team: unit.team,
+        role: unit.role,
+        theater: w.mapConfig.theater,
+        hvt: unit.hvt,
+        isPlayer: unit.isPlayer,
+        weaponId,
       });
+
+      let sprite = this.unitSprites.get(unit.id);
+      if (!sprite && texKey) {
+        sprite = this.add
+          .image(unit.zone.x, unit.zone.y, texKey)
+          .setOrigin(0.5, 0.5)
+          .setScale(1 / SOLDIER_TEX_SCALE)
+          .setDepth(5);
+        this.unitSprites.set(unit.id, sprite);
+        this.uiCamera.ignore(sprite);
+      }
+      if (sprite && texKey) {
+        if (sprite.texture.key !== texKey) sprite.setTexture(texKey);
+        const sx = unit.zone.x - cos * kick - sin * sway;
+        const sy = unit.zone.y + hover - sin * kick + cos * sway;
+        sprite.setPosition(sx, sy).setRotation(unit.facing);
+        sprite.setAlpha(unit.cloaked && unit.hitFlashMs <= 0 ? 0.28 : 1);
+        if (unit.hitFlashMs > 0) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        else sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+      }
+
+      drawSoldierOverlay(og, renderInput);
+    }
+
+    for (const [id, sprite] of this.unitSprites) {
+      if (!liveUnitIds.has(id)) {
+        sprite.destroy();
+        this.unitSprites.delete(id);
+      }
     }
   }
 

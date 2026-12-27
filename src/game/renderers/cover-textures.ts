@@ -174,6 +174,48 @@ export function drawCoverToContext(
       ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Recessed parapet roof coping & rooftop HVAC/bulkhead detail on larger walls
+    if (w >= 48 && h >= 28) {
+      const inset = 5;
+      ctx.fillStyle = era === 'future' ? 'rgba(18, 28, 38, 0.35)' : 'rgba(20, 22, 18, 0.22)';
+      ctx.fillRect(left + inset, top + inset, w - inset * 2, h - inset * 2);
+      ctx.strokeStyle = era === 'future' ? 'rgba(98, 242, 255, 0.2)' : 'rgba(255, 248, 228, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(left + inset + 0.5, top + inset + 0.5, w - inset * 2 - 1, h - inset * 2 - 1);
+      if (w >= 110 || h >= 110) {
+        const vx = left + w * 0.5;
+        const vy = top + h * 0.5;
+        if (era === 'future') {
+          ctx.fillStyle = 'rgba(98, 242, 255, 0.45)';
+          ctx.fillRect(vx - 10, vy - 2, 20, 4);
+        } else {
+          ctx.fillStyle = 'rgba(26, 28, 26, 0.55)';
+          ctx.beginPath();
+          ctx.arc(vx, vy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(160, 165, 160, 0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(vx - 5, vy);
+          ctx.lineTo(vx + 5, vy);
+          ctx.moveTo(vx, vy - 5);
+          ctx.lineTo(vx, vy + 5);
+          ctx.stroke();
+        }
+      }
+    }
+    // Exposed iron rebar on chipped concrete corner (WWII/Modern)
+    if (era !== 'future' && w >= 60 && variant === 1) {
+      ctx.fillStyle = 'rgba(20, 18, 14, 0.72)';
+      ctx.fillRect(left + w - 11, top + h - 8, 9, 6);
+      ctx.strokeStyle = '#8a5838';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left + w - 10, top + h - 6);
+      ctx.lineTo(left + w - 2, top + h - 4);
+      ctx.stroke();
+    }
   } else if (kind === 'sandbag') {
     const vertical = h >= w;
     if (era === 'modern') {
@@ -204,15 +246,26 @@ export function drawCoverToContext(
         'rgba(240, 244, 248, 0.16)',
       );
 
-      // Chipped hazard chevron bands
+      // Chipped hazard chevron bands & forklift lifting notches
       ctx.fillStyle = 'rgba(232, 186, 58, 0.9)';
       if (vertical) {
         ctx.fillRect(left + 2, top + 6, w - 4, 8);
         ctx.fillRect(left + 2, top + h - 14, w - 4, 8);
+        ctx.fillStyle = 'rgba(24, 28, 32, 0.65)';
+        ctx.fillRect(left + 4, top + h * 0.3, w - 8, 3);
+        ctx.fillRect(left + 4, top + h * 0.68, w - 8, 3);
       } else {
         ctx.fillRect(left + 6, top + 2, 8, h - 4);
         ctx.fillRect(left + w - 14, top + 2, 8, h - 4);
+        ctx.fillStyle = 'rgba(24, 28, 32, 0.65)';
+        ctx.fillRect(left + w * 0.3, top + 4, 3, h - 8);
+        ctx.fillRect(left + w * 0.68, top + 4, 3, h - 8);
       }
+      // Subtle tapered concrete base skirt highlight
+      ctx.strokeStyle = 'rgba(220, 226, 232, 0.25)';
+      ctx.lineWidth = 1.2;
+      if (vertical) ctx.strokeRect(left + 3, top + 2, w - 6, h - 4);
+      else ctx.strokeRect(left + 2, top + 3, w - 4, h - 6);
       ctx.strokeStyle = 'rgba(20, 24, 26, 0.72)';
       ctx.lineWidth = 1.4;
       roundRectPath(ctx, left + 0.5, top + 0.5, w - 1, h - 1, 4);
@@ -251,19 +304,46 @@ export function drawCoverToContext(
         roundRectPath(ctx, bx, by, bw, bh, 7);
         ctx.stroke();
 
-        // Woven burlap crease stitch
-        ctx.strokeStyle = 'rgba(55, 44, 24, 0.3)';
-        ctx.lineWidth = 0.8;
+        // Woven burlap crease stitch & tied sack neck knot
+        ctx.strokeStyle = 'rgba(55, 44, 24, 0.34)';
+        ctx.lineWidth = 0.85;
         ctx.beginPath();
         if (vertical) {
           ctx.moveTo(bx + 4, by + bh * 0.5);
           ctx.lineTo(bx + bw - 4, by + bh * 0.5);
+          ctx.moveTo(bx + bw * 0.35, by + 3);
+          ctx.lineTo(bx + bw * 0.35, by + bh - 3);
         } else {
           ctx.moveTo(bx + bw * 0.5, by + 4);
           ctx.lineTo(bx + bw * 0.5, by + bh - 4);
+          ctx.moveTo(bx + 3, by + bh * 0.35);
+          ctx.lineTo(bx + bw - 3, by + bh * 0.35);
         }
         ctx.stroke();
+        // Sack tie knot
+        ctx.fillStyle = '#5a4b30';
+        ctx.beginPath();
+        ctx.arc(
+          vertical ? bx + bw - 4 : bx + bw * 0.5,
+          vertical ? by + bh * 0.5 : by + bh - 4,
+          1.5,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
       }
+      // Spilled sand grit around perimeter
+      speckle(
+        ctx,
+        left - 4,
+        top - 4,
+        w + 8,
+        h + 8,
+        Math.min(60, Math.floor((w + h) / 4)),
+        rng,
+        'rgba(104, 86, 52, 0.25)',
+        'rgba(218, 198, 148, 0.34)',
+      );
     }
   } else if (kind === 'crate') {
     ctx.fillStyle = 'rgba(6, 8, 5, 0.42)';
@@ -304,6 +384,14 @@ export function drawCoverToContext(
       ctx.fillRect(left + w - 7, top, 7, 7);
       ctx.fillRect(left, top + h - 7, 7, 7);
       ctx.fillRect(left + w - 7, top + h - 7, 7, 7);
+      // White military stencil stripe & brass clasp dots
+      ctx.fillStyle = 'rgba(242, 232, 198, 0.52)';
+      ctx.fillRect(left + 8, top + h * 0.5 - 2, Math.max(8, w - 16), 3);
+      ctx.fillStyle = '#9aa0a4';
+      ctx.fillRect(left + 2, top + 2, 2, 2);
+      ctx.fillRect(left + w - 4, top + 2, 2, 2);
+      ctx.fillRect(left + 2, top + h - 4, 2, 2);
+      ctx.fillRect(left + w - 4, top + h - 4, 2, 2);
     } else {
       // Reinforced military steel/polymer cargo case
       const cg = ctx.createLinearGradient(left, top, left + w, top + h);
@@ -379,12 +467,20 @@ export function drawCoverToContext(
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Recessed inner drum rim
+      // Recessed inner drum rim & metallic rolling hoop highlight
       ctx.strokeStyle = 'rgba(255, 190, 175, 0.32)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.76, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 224, 200, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.9, -Math.PI * 0.85, -Math.PI * 0.15);
+      ctx.stroke();
+      // Subtle rust drip streak near bung
+      ctx.fillStyle = 'rgba(84, 34, 18, 0.45)';
+      ctx.fillRect(cx + r * 0.28, cy - r * 0.26, 2.5, 6.5);
 
       // Yellow explosive hazard band
       ctx.fillStyle = 'rgba(248, 204, 86, 0.9)';
@@ -473,6 +569,19 @@ export function drawCoverToContext(
     ctx.fillRect(left + 1, top + 5, 3, 7);
     ctx.fillRect(left + 1, top + h - 12, 3, 7);
 
+    // Side-view mirrors & windshield wiper blades
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(left + w * 0.64, top - 2, 5, 3);
+    ctx.fillRect(left + w * 0.64, top + h - 1, 5, 3);
+    ctx.strokeStyle = 'rgba(18, 22, 26, 0.85)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(left + w * 0.68, top + 9);
+    ctx.lineTo(left + w * 0.72, top + 19);
+    ctx.moveTo(left + w * 0.68, top + h - 18);
+    ctx.lineTo(left + w * 0.72, top + h - 8);
+    ctx.stroke();
+
     ctx.strokeStyle = 'rgba(14, 16, 18, 0.8)';
     ctx.lineWidth = 1.5;
     roundRectPath(ctx, left + 0.5, top + 0.5, w - 1, h - 1, 8);
@@ -525,6 +634,16 @@ export function drawCoverToContext(
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
+    // Hull engine deck ventilation louvers (rear)
+    ctx.strokeStyle = 'rgba(16, 18, 14, 0.65)';
+    ctx.lineWidth = 1.4;
+    for (let lx = -lw * 0.38; lx < -lw * 0.16; lx += 4.5) {
+      ctx.beginPath();
+      ctx.moveTo(lx, -lh * 0.24);
+      ctx.lineTo(lx, lh * 0.24);
+      ctx.stroke();
+    }
+
     // Blown skewed turret & bent steel barrel
     const tr = Math.min(lw, lh) * 0.28;
     const tg = ctx.createRadialGradient(-2, -3, 1, 4, -1, tr);
@@ -535,6 +654,15 @@ export function drawCoverToContext(
     ctx.arc(4, -1, tr, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(12, 12, 10, 0.9)';
+    ctx.stroke();
+
+    // Dark open commander cupola hatch
+    ctx.fillStyle = '#0d0e0b';
+    ctx.beginPath();
+    ctx.arc(1, -3, tr * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#686e60';
+    ctx.lineWidth = 1;
     ctx.stroke();
 
     const angle = variant % 2 === 0 ? -0.58 : 2.38;
@@ -584,6 +712,14 @@ export function drawCoverToContext(
     ctx.beginPath();
     ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
     ctx.fill();
+    // Welded gusset rivets
+    ctx.fillStyle = '#b4bcc2';
+    for (let i = 0; i < 3; i += 1) {
+      const a = 0.25 + (i * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * 2.8, cy + Math.sin(a) * 2.8, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (kind === 'reactor') {
     const r = Math.min(w, h) * 0.48;
     const glow = ctx.createRadialGradient(cx, cy, r * 0.35, cx, cy, r + 11);
