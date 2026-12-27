@@ -221,16 +221,43 @@
   color: #b4baa5;
 }
 
-/* Compact mission stars on stage cards */
-.mission-stars {
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  color: var(--accent);
+/* Compact 3-pip tactical mission indicator on stage cards (no colliding stars) */
+.mission-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ok);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.mission-stars.zero {
-  color: #6a7360;
+.mission-pips .pip {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #4d6b55;
+  background: #0b110c;
+}
+
+.mission-pips .pip.on {
+  border-color: #9ff0ba;
+  background: #5cd483;
+  box-shadow: 0 0 4px #5cd48388;
+}
+
+.mission-pips b {
+  margin-left: 2px;
+  font-weight: 800;
+}
+
+.mission-pips.zero {
+  color: #8e9682;
+}
+
+.mission-pips.zero .pip {
+  border-color: #464f3f;
 }
 
 /* Compact mission chips in loadout dossier */

@@ -884,6 +884,8 @@ export class BattleScene extends Phaser.Scene {
       cameraScrollY: view.y,
       currentCorner: w.minimapCorner,
       worldView: { x: view.x, y: view.y, width: LOGICAL_WIDTH, height: LOGICAL_HEIGHT },
+      era: this.startConfig.era,
+      timeNowMs: this.time.now,
     });
   }
 

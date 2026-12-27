@@ -20,6 +20,19 @@ import { renderRewardChips } from './reward-chips';
 
 const formatScore = new Intl.NumberFormat('ko-KR');
 
+const DIFFICULTY_TEXT: Record<number, string> = {
+  1: 'LV.1 입문',
+  2: 'LV.2 전술',
+  3: 'LV.3 베테랑',
+  4: 'LV.4 정예',
+  5: 'LV.5 극한',
+};
+
+function renderMissionPips(done: number): string {
+  const pips = [0, 1, 2].map((idx) => `<i class="pip${idx < done ? ' on' : ''}"></i>`).join('');
+  return `<span class="mission-pips${done === 0 ? ' zero' : ''}" title="임무 달성 ${done}/3">${pips}<b>${done}/3</b></span>`;
+}
+
 export function renderCampaignView(
   ui: UiElements,
   state: AppState,
@@ -87,10 +100,9 @@ export function renderCampaignView(
     const isSelected = stage.id === activeStage.id;
     const bestScore = state.progress.stageBestScores[stage.id] ?? 0;
     const missionStarsCount = countStageMissionStars(state.progress, stage.id);
-    const missionStarsText = `${'★'.repeat(missionStarsCount)}${'☆'.repeat(3 - missionStarsCount)}`;
     const diff =
       getMapForStage(stage.id, stage.mode, stage.era).difficulty ?? DEFAULT_STAGE_DIFFICULTY;
-    const stars = `${'★'.repeat(diff.tier)}${'☆'.repeat(5 - diff.tier)}`;
+    const diffLabel = DIFFICULTY_TEXT[diff.tier] ?? `LV.${diff.tier}`;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `stage-card${stage.isEvent ? ' event-card' : ''}${cleared ? ' cleared' : ''}${isSelected ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
@@ -115,8 +127,8 @@ export function renderCampaignView(
         </div>
       </div>
       <div class="stage-best">
-        <span class="diff-badge tier-${diff.tier}">${stars} ${diff.label}</span>
-        <span class="mission-stars${missionStarsCount === 0 ? ' zero' : ''}" title="임무 달성 ${missionStarsCount}/3">${missionStarsText}</span>
+        <span class="diff-badge tier-${diff.tier}">${diffLabel}</span>
+        ${renderMissionPips(missionStarsCount)}
         <span>BEST <strong>${formatScore.format(bestScore)}</strong></span>
       </div>
     `;
@@ -145,7 +157,7 @@ export function renderCampaignView(
   ui.previewEra.textContent = activeEraTheme.badge;
   ui.previewEra.classList.toggle('future', activeStage.era === 'future');
   ui.previewDiff.className = `diff-badge tier-${activeDiff.tier}`;
-  ui.previewDiff.textContent = `${'★'.repeat(activeDiff.tier)}${'☆'.repeat(5 - activeDiff.tier)} ${activeDiff.label}`;
+  ui.previewDiff.textContent = DIFFICULTY_TEXT[activeDiff.tier] ?? `LV.${activeDiff.tier}`;
   ui.previewBest.innerHTML = `BEST <strong>${formatScore.format(activeBest)}</strong>`;
   ui.previewTitle.textContent = activeStage.title;
   ui.previewMapBox.innerHTML = renderMapPreviewSvg(activeMap, activeStage.era);
