@@ -4,8 +4,10 @@ import {
   getAllowedWeaponsForEra,
   getNextPlayableStageId,
   getStageById,
+  getStagesByTab,
   getUnlockedThrowables,
   getUnlockedWeapons,
+  isStageUnlocked,
   recordBattleOutcome,
   recordDialogueCompletion,
 } from './core/campaign/progression';
@@ -155,12 +157,17 @@ function renderBriefing() {
     renderCampaignView(ui, state, listenerOptions, {
       onSelectTab: (tab) => {
         state.selectedTab = tab;
+        const tabStages = getStagesByTab(tab);
+        if (!tabStages.some((s) => s.id === state.selectedStageId)) {
+          const firstUnlocked = tabStages.find((s) => isStageUnlocked(s.id, state.progress));
+          if (firstUnlocked) state.selectedStageId = firstUnlocked.id;
+        }
         renderBriefing();
       },
-      onSelectStage: (stageId, tab) => {
+      onPreviewStage: (stageId, tab) => {
         state.selectedStageId = stageId;
         state.selectedTab = tab;
-        setBriefingView('loadout');
+        renderBriefing();
       },
     });
   } else if (view === 'records') {
@@ -489,19 +496,19 @@ for (const tab of ui.filterTabs) {
   );
 }
 
-ui.startBattle.addEventListener(
-  'click',
-  () => {
-    const briefing = getBriefingForStage(state.selectedStageId);
-    if (briefing) {
-      pendingDeployAfterBriefing = true;
-      dialogueController.open(briefing, state.progress, { skipLabel: '즉시 출격' });
-      return;
-    }
-    void ensureGameAndStart();
-  },
-  listenerOptions,
-);
+function startSelectedStageWithBriefing() {
+  const briefing = getBriefingForStage(state.selectedStageId);
+  if (briefing) {
+    pendingDeployAfterBriefing = true;
+    dialogueController.open(briefing, state.progress, { skipLabel: '즉시 출격' });
+    return;
+  }
+  void ensureGameAndStart();
+}
+
+ui.campaignLoadoutBtn.addEventListener('click', () => setBriefingView('loadout'), listenerOptions);
+ui.campaignStartBtn.addEventListener('click', startSelectedStageWithBriefing, listenerOptions);
+ui.startBattle.addEventListener('click', startSelectedStageWithBriefing, listenerOptions);
 ui.openBriefing.addEventListener('click', () => openBriefing('campaign'), listenerOptions);
 ui.messageBriefing.addEventListener('click', () => openBriefing('campaign'), listenerOptions);
 ui.pause.addEventListener('click', togglePause, listenerOptions);

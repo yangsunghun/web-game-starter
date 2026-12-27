@@ -127,19 +127,68 @@
               </div>
             </div>
 
-            <div id="campaign-banner" class="campaign-hero-info">
-              <div class="campaign-banner-meta">
-                <span id="campaign-banner-year" class="campaign-year">1944</span>
-                <span id="campaign-clear-label" class="campaign-clear-label">0 / 3 CLEARED</span>
+            <div id="campaign-banner" class="campaign-hero-strip">
+              <div class="campaign-hero-left">
+                <div class="campaign-banner-meta">
+                  <span id="campaign-banner-year" class="campaign-year">1944</span>
+                  <span id="campaign-clear-label" class="campaign-clear-label">0 / 10 CLEARED</span>
+                </div>
+                <h2 id="campaign-banner-title">WWII FRONT</h2>
               </div>
-              <h2 id="campaign-banner-title">WWII FRONT</h2>
-              <p id="campaign-banner-sub">참호 벙커, 포병 진지, 사령관 요새</p>
-              <div class="campaign-progress-track" aria-hidden="true">
-                <div id="campaign-clear-fill" class="campaign-progress-fill"></div>
+              <div class="campaign-hero-right">
+                <p id="campaign-banner-sub">2차 세계대전 전선 (10)</p>
+                <div class="campaign-progress-track" aria-hidden="true">
+                  <div id="campaign-clear-fill" class="campaign-progress-fill"></div>
+                </div>
               </div>
             </div>
 
-            <div id="stage-grid" class="stage-grid" role="group" aria-label="스테이지 목록"></div>
+            <div class="campaign-workspace">
+              <div id="stage-grid" class="stage-grid" role="group" aria-label="스테이지 목록"></div>
+
+              <aside
+                id="stage-detail-panel"
+                class="stage-detail-panel"
+                aria-label="선택 스테이지 미리보기"
+              >
+                <div class="preview-meta-row">
+                  <span id="preview-code" class="dossier-code">STAGE 1-1</span>
+                  <span id="preview-mode" class="tag mode">SPEC-OPS</span>
+                  <span id="preview-era" class="tag era">WWII</span>
+                  <span id="preview-diff" class="diff-badge tier-1">★☆☆☆☆</span>
+                  <span id="preview-best" class="preview-best">BEST <strong>0</strong></span>
+                </div>
+
+                <h3 id="preview-title" class="preview-title">참호 벙커 잠입 암살</h3>
+
+                <div class="preview-map-wrap">
+                  <div id="preview-map-box" class="preview-map-box"></div>
+                  <div class="preview-legend" aria-hidden="true">
+                    <span><i class="lg player"></i>아군</span>
+                    <span><i class="lg enemy"></i>적</span>
+                    <span><i class="lg hvt"></i>표적</span>
+                    <span><i class="lg barrel"></i>폭발물</span>
+                    <span><i class="lg obj"></i>목표/탈출</span>
+                  </div>
+                </div>
+
+                <p id="preview-desc" class="preview-desc"></p>
+
+                <div class="preview-sub-row">
+                  <div id="preview-missions" class="preview-missions"></div>
+                  <div id="preview-rewards" class="preview-rewards"></div>
+                </div>
+
+                <div class="preview-actions">
+                  <button type="button" id="campaign-loadout-btn" class="btn secondary">
+                    무장 설정
+                  </button>
+                  <button type="button" id="campaign-start-btn" class="btn deploy-btn">
+                    작전 시작
+                  </button>
+                </div>
+              </aside>
+            </div>
           </div>
         </div>
 

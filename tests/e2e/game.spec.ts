@@ -116,6 +116,12 @@ test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 
   await expect(page.locator('#stage-grid [data-stage]')).toHaveCount(10);
 
   await page.locator('[data-stage="ww2-1"]').click();
+  await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
+  await expect(page.locator('#stage-detail-panel')).toHaveAttribute('data-stage-preview', 'ww2-1');
+  await expect(page.locator('#preview-map-box .map-preview-svg')).toBeVisible();
+  await expect(page.locator('#preview-desc')).not.toBeEmpty();
+  await expect(page.locator('#campaign-start-btn')).toBeVisible();
+  await page.locator('#campaign-loadout-btn').click();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
   // Era-restricted: WWII loadout shows ONLY the 8 WWII weapons (2 unlocked, 6 locked)
   await expect(page.locator('#armory-count')).toHaveText('WWII 전용 2 / 8');
@@ -183,7 +189,16 @@ test('신규 저장 상태에서도 EVENT OPS 6종이 상시 개방되고 정상
   }
 
   await page.locator('[data-stage="ev-defense"]').click();
-  await deployFromLoadout(page);
+  await expect(page.locator('#stage-detail-panel')).toHaveAttribute(
+    'data-stage-preview',
+    'ev-defense',
+  );
+  await expect(page.locator('#preview-map-box .map-preview-svg')).toBeVisible();
+  await page.locator('#campaign-start-btn').click();
+  await expect(page.locator('#dialogue-overlay')).toBeVisible();
+  await expect(page.locator('#dialogue-skip-btn')).toHaveText('즉시 출격');
+  await page.locator('#dialogue-skip-btn').click();
+  await expect(page.locator('#dialogue-overlay')).toBeHidden();
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
   });
@@ -227,6 +242,7 @@ test('전체 캠페인 해금 시 현대 고정 키트(MP5SD)와 근미래 점�
   await page.locator('#menu-campaign').click();
   await page.locator('[data-campaign-tab="modern"]').click();
   await page.locator('[data-stage="mod-2"]').click();
+  await page.locator('#campaign-loadout-btn').click();
   await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
   await expect(page.locator('#armory-grid [data-armory-weapon]')).toHaveCount(4);
   await deployFromLoadout(page);
@@ -244,6 +260,7 @@ test('전체 캠페인 해금 시 현대 고정 키트(MP5SD)와 근미래 점�
   await page.locator('[data-campaign-tab="future"]').click();
   await expect(page.locator('#stage-grid [data-stage]')).toHaveCount(10);
   await page.locator('[data-stage="fut-10"]').click();
+  await page.locator('#campaign-loadout-btn').click();
   await expect(page.locator('#shell')).toHaveAttribute('data-era', 'future');
   await expect(page.locator('#armory-count')).toHaveText('SF 전용 4 / 4');
   await expect(page.locator('#armory-grid [data-armory-weapon]')).toHaveCount(4);
@@ -310,6 +327,7 @@ test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시
   await page.waitForTimeout(800);
 
   await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#campaign-loadout-btn').click();
   await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
 
@@ -331,6 +349,7 @@ test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
   await page.waitForTimeout(800);
   await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#campaign-loadout-btn').click();
   await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
   await page.locator('#open-briefing').click();
@@ -410,6 +429,7 @@ test('임무 및 훈장 갤러리 필터링과 출격 준비 브리핑 오버레
 
   await page.locator('#records-to-campaign').click();
   await page.locator('[data-stage="ww2-1"]').click();
+  await page.locator('#campaign-loadout-btn').click();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
   await expect(page.locator('#dossier-missions .mission-chip')).toHaveCount(3);
 

@@ -7,11 +7,15 @@ import {
   isCampaignUnlocked,
   isStageUnlocked,
 } from '../core/campaign/progression';
+import { GAME_MODES } from '../core/modes/mode-engine';
 import { COVER_ART_URL, ERA_ART_URLS } from '../domain/art-assets';
+import { ERA_THEMES } from '../domain/eras';
 import { DEFAULT_STAGE_DIFFICULTY, getMapForStage } from '../domain/maps';
+import { getStageMissions } from '../domain/missions';
 import type { CampaignTabId, StageId } from '../domain/types';
 import type { UiElements } from './dom';
 import { getHudIconSvg, getModeIconSvg } from './icons';
+import { buildStageTacticalSummary, renderMapPreviewSvg } from './map-preview';
 import { renderRewardChips } from './reward-chips';
 
 const formatScore = new Intl.NumberFormat('ko-KR');
@@ -22,7 +26,7 @@ export function renderCampaignView(
   listenerOptions: AddEventListenerOptions,
   callbacks: {
     onSelectTab: (tab: CampaignTabId) => void;
-    onSelectStage: (stageId: StageId, tab: CampaignTabId) => void;
+    onPreviewStage: (stageId: StageId, tab: CampaignTabId) => void;
   },
 ) {
   ui.campaignTabs.innerHTML = '';
@@ -68,10 +72,19 @@ export function renderCampaignView(
     ui.campaignClearFill.style.width = `${Math.round((tabCleared / tabStages.length) * 100)}%`;
   }
 
+  let activeStage = tabStages.find((s) => s.id === state.selectedStageId);
+  if (!activeStage) {
+    activeStage = tabStages.find((s) => isStageUnlocked(s.id, state.progress)) ?? tabStages[0]!;
+    if (isStageUnlocked(activeStage.id, state.progress)) {
+      state.selectedStageId = activeStage.id;
+    }
+  }
+
   ui.stageGrid.innerHTML = '';
   for (const stage of tabStages) {
     const unlocked = isStageUnlocked(stage.id, state.progress);
     const cleared = state.progress.clearedStages.includes(stage.id);
+    const isSelected = stage.id === activeStage.id;
     const bestScore = state.progress.stageBestScores[stage.id] ?? 0;
     const missionStarsCount = countStageMissionStars(state.progress, stage.id);
     const missionStarsText = `${'★'.repeat(missionStarsCount)}${'☆'.repeat(3 - missionStarsCount)}`;
@@ -80,9 +93,10 @@ export function renderCampaignView(
     const stars = `${'★'.repeat(diff.tier)}${'☆'.repeat(5 - diff.tier)}`;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `stage-card${stage.isEvent ? ' event-card' : ''}${cleared ? ' cleared' : ''}${unlocked ? '' : ' locked'}`;
+    btn.className = `stage-card${stage.isEvent ? ' event-card' : ''}${cleared ? ' cleared' : ''}${isSelected ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
     btn.dataset.stage = stage.id;
     btn.disabled = !unlocked;
+    btn.setAttribute('aria-current', isSelected ? 'true' : 'false');
     const statusHtml = cleared
       ? `<span class="stage-status cleared">${getHudIconSvg('check')}CLEARED</span>`
       : unlocked
@@ -100,33 +114,63 @@ export function renderCampaignView(
           <strong>${stage.title}</strong>
         </div>
       </div>
-      <div class="stage-rewards"></div>
       <div class="stage-best">
         <span class="diff-badge tier-${diff.tier}">${stars} ${diff.label}</span>
         <span class="mission-stars${missionStarsCount === 0 ? ' zero' : ''}" title="임무 달성 ${missionStarsCount}/3">${missionStarsText}</span>
         <span>BEST <strong>${formatScore.format(bestScore)}</strong></span>
       </div>
     `;
-    const rewardBox = btn.querySelector<HTMLElement>('.stage-rewards');
-    if (rewardBox) {
-      if (
-        stage.isEvent &&
-        stage.rewardWeapons.length === 0 &&
-        stage.rewardThrowables.length === 0
-      ) {
-        rewardBox.innerHTML = '<span class="event-chip">SPECIAL EVENT (상시 개방)</span>';
-      } else {
-        renderRewardChips(rewardBox, stage.rewardWeapons, stage.rewardThrowables);
-      }
-    }
     btn.addEventListener(
       'click',
       () => {
         if (!unlocked) return;
-        callbacks.onSelectStage(stage.id, stage.isEvent ? 'event' : stage.campaignId);
+        callbacks.onPreviewStage(stage.id, stage.isEvent ? 'event' : stage.campaignId);
       },
       listenerOptions,
     );
     ui.stageGrid.appendChild(btn);
   }
+
+  // Right-side obsidian dark map preview & tactical briefing panel
+  const activeUnlocked = isStageUnlocked(activeStage.id, state.progress);
+  const activeMap = getMapForStage(activeStage.id, activeStage.mode, activeStage.era);
+  const activeModeMeta = GAME_MODES.find((m) => m.id === activeStage.mode) ?? GAME_MODES[0]!;
+  const activeEraTheme = ERA_THEMES[activeStage.era];
+  const activeDiff = activeMap.difficulty ?? DEFAULT_STAGE_DIFFICULTY;
+  const activeBest = state.progress.stageBestScores[activeStage.id] ?? 0;
+
+  ui.stageDetailPanel.dataset.stagePreview = activeStage.id;
+  ui.previewCode.textContent = activeStage.isEvent ? activeStage.code : `STAGE ${activeStage.code}`;
+  ui.previewMode.textContent = activeModeMeta.subtitle;
+  ui.previewEra.textContent = activeEraTheme.badge;
+  ui.previewEra.classList.toggle('future', activeStage.era === 'future');
+  ui.previewDiff.className = `diff-badge tier-${activeDiff.tier}`;
+  ui.previewDiff.textContent = `${'★'.repeat(activeDiff.tier)}${'☆'.repeat(5 - activeDiff.tier)} ${activeDiff.label}`;
+  ui.previewBest.innerHTML = `BEST <strong>${formatScore.format(activeBest)}</strong>`;
+  ui.previewTitle.textContent = activeStage.title;
+  ui.previewMapBox.innerHTML = renderMapPreviewSvg(activeMap, activeStage.era);
+  ui.previewDesc.textContent = buildStageTacticalSummary(activeStage, activeMap);
+
+  const stageMissions = getStageMissions(activeStage.id);
+  const doneIds = new Set(state.progress.stageMissions[activeStage.id] ?? []);
+  ui.previewMissions.innerHTML = stageMissions
+    .map((mission) => {
+      const done = doneIds.has(mission.id);
+      return `<span class="mission-chip${done ? ' done' : ''}">${done ? '✓' : '○'} ${mission.label}</span>`;
+    })
+    .join('');
+
+  if (
+    activeStage.isEvent &&
+    activeStage.rewardWeapons.length === 0 &&
+    activeStage.rewardThrowables.length === 0
+  ) {
+    ui.previewRewards.innerHTML = '<span class="event-chip">SPECIAL EVENT (상시 개방)</span>';
+  } else {
+    renderRewardChips(ui.previewRewards, activeStage.rewardWeapons, activeStage.rewardThrowables);
+  }
+
+  ui.campaignLoadoutBtn.disabled = !activeUnlocked;
+  ui.campaignStartBtn.disabled = !activeUnlocked;
+  ui.campaignStartBtn.textContent = activeUnlocked ? '작전 시작' : '잠김';
 }
