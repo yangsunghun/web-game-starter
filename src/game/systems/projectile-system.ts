@@ -501,6 +501,7 @@ export function updateProjectiles(
           p.coverDamageMultiplier,
           p.knockback,
           p.team === 'ally',
+          'explosion',
         );
         consumed = true;
         break;
@@ -520,6 +521,7 @@ export function updateProjectiles(
           sourceX: prevX,
           sourceY: prevY,
           bypassShield: p.kind === 'flame' || p.blastRadius > 0 || p.ignoresCover,
+          attackerRole: p.sourceRole,
         },
       );
       if (p.burnDps > 0 && p.burnDurationMs > 0) {
@@ -642,6 +644,7 @@ export function detonateThrowable(
       if (Math.hypot(et.x - x, et.y - y) <= spec.blastRadius) {
         et.alive = false;
         et.hp = 0;
+        world.runStats.empDisables += 1;
         spawnSparks(world, et.x, et.y, 0x62f2ff, 16, 230);
       }
     }
@@ -706,6 +709,7 @@ export function detonateThrowable(
     spec.coverDamageMultiplier,
     spec.knockback,
     true,
+    'throwable',
   );
 }
 
@@ -719,6 +723,7 @@ export function triggerExplosion(
   coverMultiplier: number,
   knockback: number,
   fromPlayerOrAlly: boolean,
+  damageSource: 'explosion' | 'barrel' | 'throwable' = 'explosion',
 ): void {
   ctx.sound.playExplosion(radius / 120);
   emitNoise(world, ctx, x, y, 720, 0xff8a30);
@@ -755,7 +760,7 @@ export function triggerExplosion(
       nx * knockback * falloff,
       ny * knockback * falloff,
       fromPlayerOrAlly,
-      { bypassShield: true },
+      { bypassShield: true, damageSource },
     );
   }
 
@@ -798,6 +803,7 @@ export function triggerExplosion(
         2.6,
         260,
         true,
+        'barrel',
       );
     });
   }
@@ -844,6 +850,7 @@ export function applyCoverDamage(
       2.6,
       260,
       true,
+      'barrel',
     );
   }
 }

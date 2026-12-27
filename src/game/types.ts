@@ -4,6 +4,7 @@ import type { AlertState, AwarenessState } from '../core/ai/awareness';
 import type { CoverEntity } from '../core/cover/cover-system';
 import type { DirectionInput } from '../core/direction-input';
 import type { UpgradeId } from '../core/modes/defense-economy';
+import type { BattleRunStats } from '../domain/missions';
 import type {
   BattleTheater,
   EraId,
@@ -101,8 +102,8 @@ export type BattleSceneOptions = {
   onCountdown?: (hud: BattleHudState) => void;
   onReady: (hud: BattleHudState) => void;
   onHudUpdate: (hud: BattleHudState) => void;
-  onVictory: (hud: BattleHudState) => void;
-  onDefeat: (hud: BattleHudState) => void;
+  onVictory: (hud: BattleHudState, stats: BattleRunStats) => void;
+  onDefeat: (hud: BattleHudState, stats: BattleRunStats) => void;
   onAnnounce: (text: string) => void;
 };
 
@@ -217,6 +218,7 @@ export type Projectile = {
   trailTimerMs: number;
   homingTurnRate: number;
   overclocked: boolean;
+  sourceRole?: UnitRole;
 };
 
 export type Grenade = {

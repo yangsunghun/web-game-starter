@@ -160,15 +160,43 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private finalizeRunStats(victory: boolean) {
+    const w = this.world;
+    const hpRemaining = w.playerUnit ? Math.max(0, Math.round(w.playerUnit.hp)) : 0;
+    const maxHp = w.playerUnit ? Math.round(w.playerUnit.maxHp) : 0;
+    const hqHpRatio = w.hqMaxHp > 0 ? Math.max(0, Math.min(1, w.hqHp / w.hqMaxHp)) : 1;
+    return {
+      ...w.runStats,
+      alertCount: w.alertCount,
+      hpRemaining,
+      maxHp,
+      kills: w.kills,
+      hqHpRatio,
+      score: Math.round(w.score),
+      victory,
+      killsByRole: { ...w.runStats.killsByRole },
+      hitsByRole: { ...w.runStats.hitsByRole },
+    };
+  }
+
   private createSystemContext(): BattleSystemContext {
     return {
       sound: this.options.sound,
       onAnnounce: (text) => this.options.onAnnounce(text),
-      onVictory: () => this.options.onVictory(this.buildHudState()),
-      onDefeat: () => this.options.onDefeat(this.buildHudState()),
+      onVictory: () => this.options.onVictory(this.buildHudState(), this.finalizeRunStats(true)),
+      onDefeat: () => this.options.onDefeat(this.buildHudState(), this.finalizeRunStats(false)),
       emitHud: () => this.emitHud(),
       finishBattle: (victory) => finishBattle(this.world, this.ctx, victory),
-      triggerExplosion: (x, y, radius, maxDamage, coverMultiplier, knockback, fromPlayerOrAlly) =>
+      triggerExplosion: (
+        x,
+        y,
+        radius,
+        maxDamage,
+        coverMultiplier,
+        knockback,
+        fromPlayerOrAlly,
+        damageSource,
+      ) =>
         triggerExplosionAction(
           this.world,
           this.ctx,
@@ -179,6 +207,7 @@ export class BattleScene extends Phaser.Scene {
           coverMultiplier,
           knockback,
           fromPlayerOrAlly,
+          damageSource,
         ),
       shakeCamera: (durationMs, intensity) => this.cameras.main.shake(durationMs, intensity),
       addScorchDecal: (x, y, radius) => {
@@ -570,6 +599,7 @@ export class BattleScene extends Phaser.Scene {
     const player = w.playerUnit;
     if (!player || !player.alive) return;
 
+    w.runStats.elapsedMs += dtMs;
     if (w.hqHitFlashMs > 0) w.hqHitFlashMs = Math.max(0, w.hqHitFlashMs - dtMs);
     this.syncAimWorldPoint();
 

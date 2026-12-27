@@ -220,7 +220,7 @@ export function triggerMelee(world: BattleWorldState, ctx: BattleSystemContext):
       Math.cos(player.facing) * 140,
       Math.sin(player.facing) * 140,
       true,
-      { bypassShield: true },
+      { bypassShield: true, damageSource: 'melee' },
     );
     spawnSparks(world, best.zone.x, best.zone.y, 0xffe49c, 10, 210);
     ctx.shakeCamera(90, 0.007);
@@ -329,7 +329,14 @@ export function applyUnitDamage(
   kbX: number,
   kbY: number,
   fromPlayerOrAlly: boolean,
-  opts?: { sourceX?: number; sourceY?: number; bypassShield?: boolean; isEmp?: boolean },
+  opts?: {
+    sourceX?: number;
+    sourceY?: number;
+    bypassShield?: boolean;
+    isEmp?: boolean;
+    attackerRole?: UnitRole;
+    damageSource?: 'weapon' | 'melee' | 'explosion' | 'barrel' | 'throwable';
+  },
 ): void {
   if (!unit.alive || damage <= 0) return;
 
@@ -392,6 +399,13 @@ export function applyUnitDamage(
 
   unit.hp -= finalDamage;
   unit.hitFlashMs = 95;
+  if (unit.isPlayer && finalDamage > 0) {
+    world.runStats.damageTaken += finalDamage;
+    if (opts?.attackerRole) {
+      world.runStats.hitsByRole[opts.attackerRole] =
+        (world.runStats.hitsByRole[opts.attackerRole] ?? 0) + 1;
+    }
+  }
   if (isAmbush) {
     ctx.sound.playAmbush();
     spawnSparks(world, unit.zone.x, unit.zone.y, 0xffe885, 8, 220);
@@ -445,6 +459,15 @@ export function applyUnitDamage(
 
     if (unit.team === 'enemy') {
       world.kills += 1;
+      world.runStats.killsByRole[unit.role] = (world.runStats.killsByRole[unit.role] ?? 0) + 1;
+      if (opts?.damageSource === 'melee') world.runStats.meleeKills += 1;
+      if (isAmbush) world.runStats.ambushKills += 1;
+      if (opts?.damageSource === 'explosion') world.runStats.explosionKills += 1;
+      if (opts?.damageSource === 'barrel') world.runStats.barrelKills += 1;
+      if (opts?.damageSource === 'throwable') world.runStats.throwableKills += 1;
+      if (opts?.isEmp && (unit.role === 'drone' || unit.role === 'spider_bot')) {
+        world.runStats.empDisables += 1;
+      }
       world.score += unit.hvt
         ? 500
         : unit.role === 'heavy' || unit.role === 'shield_heavy'
@@ -764,6 +787,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
           trailTimerMs: 0,
           homingTurnRate: 0,
           overclocked: false,
+          sourceRole: unit.role,
         });
         world.muzzleFlashes.push({
           x: mx,
@@ -843,7 +867,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
               Math.cos(unit.facing) * 110,
               Math.sin(unit.facing) * 110,
               false,
-              { bypassShield: true },
+              { bypassShield: true, attackerRole: unit.role },
             );
             spawnSparks(
               world,
@@ -918,6 +942,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         trailTimerMs: 0,
         homingTurnRate: 0,
         overclocked: false,
+        sourceRole: unit.role,
       });
 
       world.muzzleFlashes.push({

@@ -13,6 +13,7 @@ import {
   type StageDifficulty,
   DEFAULT_STAGE_DIFFICULTY,
 } from '../domain/maps';
+import { createEmptyRunStats, type BattleRunStats } from '../domain/missions';
 import type { SquadOrder } from '../domain/types';
 import {
   getThrowableById,
@@ -68,6 +69,7 @@ export type BattleWorldState = {
   meleeCooldownMs: number;
   hvtTotal: number;
   alertCount: number;
+  runStats: BattleRunStats;
   hqZone?: Phaser.GameObjects.Zone;
 
   coverDirty: boolean;
@@ -127,6 +129,7 @@ export type BattleSystemContext = {
     coverMultiplier: number,
     knockback: number,
     fromPlayerOrAlly: boolean,
+    damageSource?: 'explosion' | 'barrel' | 'throwable',
   ) => void;
   shakeCamera: (durationMs: number, intensity: number) => void;
   addScorchDecal: (x: number, y: number, radius: number) => void;
@@ -206,6 +209,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     meleeCooldownMs: 0,
     hvtTotal: 0,
     alertCount: 0,
+    runStats: createEmptyRunStats(),
     hqZone: undefined,
 
     coverDirty: true,

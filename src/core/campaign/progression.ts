@@ -1,3 +1,5 @@
+import { NPC_IDS, type NpcId } from '../../domain/dialogue';
+import type { BattleRunStats } from '../../domain/missions';
 import type {
   CampaignId,
   CampaignTabId,
@@ -8,6 +10,13 @@ import type {
   WeaponId,
 } from '../../domain/types';
 import { ERA_FALLBACK_WEAPONS, getWeaponById, STEALTH_KITS } from '../../domain/weapons';
+import {
+  createEmptyLifetimeStats,
+  evaluateAchievements,
+  mergeLifetimeStats,
+  type LifetimeStats,
+} from '../achievements/achievement-engine';
+import { evaluateStageMissions, type MissionEvaluationResult } from '../missions/mission-evaluator';
 
 export type { CampaignId, CampaignTabId, StageId };
 
@@ -36,6 +45,12 @@ export type StageSpec = {
 export type CampaignProgress = {
   clearedStages: StageId[];
   stageBestScores: Partial<Record<StageId, number>>;
+  stageMissions: Partial<Record<StageId, string[]>>;
+  unlockedAchievements: string[];
+  lifetimeStats: LifetimeStats;
+  seenDialogues: string[];
+  npcTrust: Record<NpcId, number>;
+  dialogueFlags: string[];
 };
 
 export const CAMPAIGN_STORAGE_KEY = 'web-game:endless-war:campaign:v1';
@@ -485,8 +500,38 @@ export const ALL_STAGES: readonly StageSpec[] = [...STAGES, ...EVENT_STAGES];
 const VALID_STAGE_IDS = new Set<StageId>(ALL_STAGES.map((s) => s.id));
 const MAIN_STAGE_IDS = new Set<StageId>(STAGES.map((s) => s.id));
 
+function createEmptyNpcTrust(): Record<NpcId, number> {
+  return { elena: 0, marco: 0, kaito: 0, vera: 0, aria: 0 };
+}
+
+function cloneProgress(progress: CampaignProgress): CampaignProgress {
+  const stageMissions: Partial<Record<StageId, string[]>> = {};
+  for (const [k, v] of Object.entries(progress.stageMissions)) {
+    if (Array.isArray(v)) stageMissions[k as StageId] = [...v];
+  }
+  return {
+    clearedStages: [...progress.clearedStages],
+    stageBestScores: { ...progress.stageBestScores },
+    stageMissions,
+    unlockedAchievements: [...progress.unlockedAchievements],
+    lifetimeStats: { ...progress.lifetimeStats },
+    seenDialogues: [...progress.seenDialogues],
+    npcTrust: { ...progress.npcTrust },
+    dialogueFlags: [...progress.dialogueFlags],
+  };
+}
+
 export function createEmptyProgress(): CampaignProgress {
-  return { clearedStages: [], stageBestScores: {} };
+  return {
+    clearedStages: [],
+    stageBestScores: {},
+    stageMissions: {},
+    unlockedAchievements: [],
+    lifetimeStats: createEmptyLifetimeStats(),
+    seenDialogues: [],
+    npcTrust: createEmptyNpcTrust(),
+    dialogueFlags: [],
+  };
 }
 
 export function getStageById(id: StageId): StageSpec {
@@ -581,6 +626,58 @@ export function getNextPlayableStageId(progress: CampaignProgress): StageId {
   return STAGES[STAGES.length - 1]!.id;
 }
 
+export function countStageMissionStars(progress: CampaignProgress, stageId: StageId): number {
+  return progress.stageMissions[stageId]?.length ?? 0;
+}
+
+export function countTotalMissionStars(progress: CampaignProgress): number {
+  let total = 0;
+  for (const stage of ALL_STAGES) {
+    total += countStageMissionStars(progress, stage.id);
+  }
+  return total;
+}
+
+export function getMaxMissionStars(): number {
+  return ALL_STAGES.length * 3;
+}
+
+const WW2_STAGE_IDS = STAGES.filter((s) => s.campaignId === 'ww2').map((s) => s.id);
+const MODERN_STAGE_IDS = STAGES.filter((s) => s.campaignId === 'modern').map((s) => s.id);
+const FUTURE_STAGE_IDS = STAGES.filter((s) => s.campaignId === 'future').map((s) => s.id);
+const EVENT_STAGE_IDS = EVENT_STAGES.map((s) => s.id);
+
+function appendNewAchievements(progress: CampaignProgress): {
+  nextUnlockedAchievements: string[];
+  newlyUnlockedAchievements: string[];
+} {
+  const qualified = evaluateAchievements({
+    clearedStages: progress.clearedStages,
+    stageMissions: progress.stageMissions,
+    lifetimeStats: progress.lifetimeStats,
+    seenDialogues: progress.seenDialogues,
+    npcTrust: progress.npcTrust,
+    unlockedWeaponCount: getUnlockedWeapons(progress).size,
+    mainWw2Ids: WW2_STAGE_IDS,
+    mainModernIds: MODERN_STAGE_IDS,
+    mainFutureIds: FUTURE_STAGE_IDS,
+    eventIds: EVENT_STAGE_IDS,
+    totalStars: countTotalMissionStars(progress),
+  });
+  const currentSet = new Set(progress.unlockedAchievements);
+  const newlyUnlockedAchievements: string[] = [];
+  for (const id of qualified) {
+    if (!currentSet.has(id)) {
+      currentSet.add(id);
+      newlyUnlockedAchievements.push(id);
+    }
+  }
+  return {
+    nextUnlockedAchievements: Array.from(currentSet),
+    newlyUnlockedAchievements,
+  };
+}
+
 export function recordStageScore(
   progress: CampaignProgress,
   stageId: StageId,
@@ -589,10 +686,9 @@ export function recordStageScore(
   const safeScore = Number.isSafeInteger(score) && score >= 0 ? score : 0;
   const prevBest = progress.stageBestScores[stageId] ?? 0;
   if (safeScore <= prevBest) return progress;
-  return {
-    clearedStages: [...progress.clearedStages],
-    stageBestScores: { ...progress.stageBestScores, [stageId]: safeScore },
-  };
+  const next = cloneProgress(progress);
+  next.stageBestScores[stageId] = safeScore;
+  return next;
 }
 
 export function recordStageClear(
@@ -609,19 +705,16 @@ export function recordStageClear(
   const prevWeapons = getUnlockedWeapons(progress);
   const prevThrowables = getUnlockedThrowables(progress);
 
-  const alreadyCleared = progress.clearedStages.includes(stageId);
-  const clearedStages = alreadyCleared
-    ? [...progress.clearedStages]
-    : [...progress.clearedStages, stageId];
-
+  const nextProgress = cloneProgress(progress);
+  if (!nextProgress.clearedStages.includes(stageId)) {
+    nextProgress.clearedStages.push(stageId);
+  }
   const safeScore = Number.isSafeInteger(score) && score >= 0 ? score : 0;
-  const prevBest = progress.stageBestScores[stageId] ?? 0;
-  const stageBestScores =
-    safeScore > prevBest
-      ? { ...progress.stageBestScores, [stageId]: safeScore }
-      : { ...progress.stageBestScores };
+  const prevBest = nextProgress.stageBestScores[stageId] ?? 0;
+  if (safeScore > prevBest) {
+    nextProgress.stageBestScores[stageId] = safeScore;
+  }
 
-  const nextProgress: CampaignProgress = { clearedStages, stageBestScores };
   if (stage.isEvent) {
     return {
       nextProgress,
@@ -649,7 +742,106 @@ export function recordStageClear(
   return { nextProgress, newlyUnlockedWeapons, newlyUnlockedThrowables, nextStageId };
 }
 
+export function recordBattleOutcome(
+  progress: CampaignProgress,
+  stageId: StageId,
+  stats: BattleRunStats,
+): {
+  nextProgress: CampaignProgress;
+  newlyUnlockedWeapons: WeaponId[];
+  newlyUnlockedThrowables: ThrowableId[];
+  nextStageId: StageId | null;
+  missionResults: MissionEvaluationResult[];
+  newlyCompletedMissions: string[];
+  newlyUnlockedAchievements: string[];
+} {
+  const stage = getStageById(stageId);
+  let nextProgress: CampaignProgress;
+  let newlyUnlockedWeapons: WeaponId[] = [];
+  let newlyUnlockedThrowables: ThrowableId[] = [];
+  let nextStageId: StageId | null = null;
+
+  if (stats.victory) {
+    const clearRes = recordStageClear(progress, stageId, stats.score);
+    nextProgress = clearRes.nextProgress;
+    newlyUnlockedWeapons = clearRes.newlyUnlockedWeapons;
+    newlyUnlockedThrowables = clearRes.newlyUnlockedThrowables;
+    nextStageId = clearRes.nextStageId;
+  } else {
+    nextProgress = cloneProgress(recordStageScore(progress, stageId, stats.score));
+  }
+
+  nextProgress.lifetimeStats = mergeLifetimeStats(nextProgress.lifetimeStats, stats, stage.mode);
+
+  const evalMissions = evaluateStageMissions(stageId, stats);
+  const prevMissionIds = new Set(nextProgress.stageMissions[stageId] ?? []);
+  const newlyCompletedMissions: string[] = [];
+  for (const id of evalMissions.completedIds) {
+    if (!prevMissionIds.has(id)) {
+      prevMissionIds.add(id);
+      newlyCompletedMissions.push(id);
+    }
+  }
+  if (prevMissionIds.size > 0) {
+    nextProgress.stageMissions[stageId] = Array.from(prevMissionIds);
+  }
+
+  const achRes = appendNewAchievements(nextProgress);
+  nextProgress.unlockedAchievements = achRes.nextUnlockedAchievements;
+
+  return {
+    nextProgress,
+    newlyUnlockedWeapons,
+    newlyUnlockedThrowables,
+    nextStageId,
+    missionResults: evalMissions.results,
+    newlyCompletedMissions,
+    newlyUnlockedAchievements: achRes.newlyUnlockedAchievements,
+  };
+}
+
+export function recordDialogueCompletion(
+  progress: CampaignProgress,
+  sceneId: string,
+  trustDeltas: Partial<Record<NpcId, number>>,
+  flagsSet: readonly string[],
+): {
+  nextProgress: CampaignProgress;
+  newlyUnlockedAchievements: string[];
+  trustChanges: { npcId: NpcId; delta: number; newValue: number }[];
+} {
+  const nextProgress = cloneProgress(progress);
+  if (!nextProgress.seenDialogues.includes(sceneId)) {
+    nextProgress.seenDialogues.push(sceneId);
+  }
+  const trustChanges: { npcId: NpcId; delta: number; newValue: number }[] = [];
+  for (const npcId of NPC_IDS) {
+    const delta = trustDeltas[npcId];
+    if (typeof delta === 'number' && Number.isFinite(delta) && delta !== 0) {
+      const nextVal = Math.max(0, Math.round((nextProgress.npcTrust[npcId] ?? 0) + delta));
+      nextProgress.npcTrust[npcId] = nextVal;
+      trustChanges.push({ npcId, delta: Math.round(delta), newValue: nextVal });
+    }
+  }
+  for (const flag of flagsSet) {
+    if (flag && !nextProgress.dialogueFlags.includes(flag)) {
+      nextProgress.dialogueFlags.push(flag);
+    }
+  }
+  const achRes = appendNewAchievements(nextProgress);
+  nextProgress.unlockedAchievements = achRes.nextUnlockedAchievements;
+  return {
+    nextProgress,
+    newlyUnlockedAchievements: achRes.newlyUnlockedAchievements,
+    trustChanges,
+  };
+}
+
 type ProgressStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+function toSafeNonNegInt(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+}
 
 function sanitizeProgress(raw: unknown): CampaignProgress {
   if (!raw || typeof raw !== 'object') return createEmptyProgress();
@@ -675,7 +867,75 @@ function sanitizeProgress(raw: unknown): CampaignProgress {
       }
     }
   }
-  return { clearedStages, stageBestScores };
+  const stageMissions: Partial<Record<StageId, string[]>> = {};
+  if (obj.stageMissions && typeof obj.stageMissions === 'object') {
+    for (const [k, v] of Object.entries(obj.stageMissions as Record<string, unknown>)) {
+      if (!VALID_STAGE_IDS.has(k as StageId) || !Array.isArray(v)) continue;
+      const validIds = Array.from(
+        new Set(v.filter((id): id is string => typeof id === 'string' && id.length > 0)),
+      );
+      if (validIds.length > 0) stageMissions[k as StageId] = validIds;
+    }
+  }
+  const unlockedAchievements = Array.isArray(obj.unlockedAchievements)
+    ? Array.from(
+        new Set(
+          obj.unlockedAchievements.filter(
+            (id): id is string => typeof id === 'string' && id.length > 0,
+          ),
+        ),
+      )
+    : [];
+  const rawStats = (
+    obj.lifetimeStats && typeof obj.lifetimeStats === 'object' ? obj.lifetimeStats : {}
+  ) as Record<string, unknown>;
+  const lifetimeStats: LifetimeStats = {
+    totalKills: toSafeNonNegInt(rawStats.totalKills),
+    meleeKills: toSafeNonNegInt(rawStats.meleeKills),
+    ambushKills: toSafeNonNegInt(rawStats.ambushKills),
+    explosionKills: toSafeNonNegInt(rawStats.explosionKills),
+    barrelKills: toSafeNonNegInt(rawStats.barrelKills),
+    throwableKills: toSafeNonNegInt(rawStats.throwableKills),
+    empDisables: toSafeNonNegInt(rawStats.empDisables),
+    ghostClears: toSafeNonNegInt(rawStats.ghostClears),
+    flawlessClears: toSafeNonNegInt(rawStats.flawlessClears),
+    shieldEnemyKills: toSafeNonNegInt(rawStats.shieldEnemyKills),
+    katanaNoHitClears: toSafeNonNegInt(rawStats.katanaNoHitClears),
+    defenseHighHqClears: toSafeNonNegInt(rawStats.defenseHighHqClears),
+  };
+  const seenDialogues = Array.isArray(obj.seenDialogues)
+    ? Array.from(
+        new Set(
+          obj.seenDialogues.filter((id): id is string => typeof id === 'string' && id.length > 0),
+        ),
+      )
+    : [];
+  const rawTrust = (obj.npcTrust && typeof obj.npcTrust === 'object' ? obj.npcTrust : {}) as Record<
+    string,
+    unknown
+  >;
+  const npcTrust = createEmptyNpcTrust();
+  for (const id of NPC_IDS) {
+    npcTrust[id] = toSafeNonNegInt(rawTrust[id]);
+  }
+  const dialogueFlags = Array.isArray(obj.dialogueFlags)
+    ? Array.from(
+        new Set(
+          obj.dialogueFlags.filter((id): id is string => typeof id === 'string' && id.length > 0),
+        ),
+      )
+    : [];
+
+  return {
+    clearedStages,
+    stageBestScores,
+    stageMissions,
+    unlockedAchievements,
+    lifetimeStats,
+    seenDialogues,
+    npcTrust,
+    dialogueFlags,
+  };
 }
 
 export function createCampaignStorage(
@@ -696,10 +956,7 @@ export function createCampaignStorage(
     } catch {
       persistent = false;
     }
-    return {
-      clearedStages: [...memory.clearedStages],
-      stageBestScores: { ...memory.stageBestScores },
-    };
+    return cloneProgress(memory);
   }
 
   function save(progress: CampaignProgress): CampaignProgress {
@@ -710,10 +967,7 @@ export function createCampaignStorage(
     } catch {
       persistent = false;
     }
-    return {
-      clearedStages: [...memory.clearedStages],
-      stageBestScores: { ...memory.stageBestScores },
-    };
+    return cloneProgress(memory);
   }
 
   function reset(): CampaignProgress {

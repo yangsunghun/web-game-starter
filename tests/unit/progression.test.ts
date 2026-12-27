@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMPAIGN_STORAGE_KEY,
   countMainCleared,
+  countStageMissionStars,
+  countTotalMissionStars,
   createCampaignStorage,
   createEmptyProgress,
   EVENT_STAGES,
   getAllowedWeaponsForEra,
+  getMaxMissionStars,
   getNextPlayableStageId,
   getThrowableUnlockStage,
   getUnlockedThrowables,
@@ -13,12 +16,15 @@ import {
   getWeaponUnlockStage,
   isCampaignUnlocked,
   isStageUnlocked,
+  recordBattleOutcome,
+  recordDialogueCompletion,
   recordStageClear,
   recordStageScore,
   STAGES,
   STARTER_THROWABLES,
   STARTER_WEAPONS,
 } from '../../src/core/campaign/progression';
+import { createEmptyRunStats } from '../../src/domain/missions';
 import { getWeaponById, STEALTH_KITS, THROWABLES, WEAPONS } from '../../src/domain/weapons';
 
 describe('campaign progression', () => {
@@ -190,5 +196,51 @@ describe('campaign progression', () => {
     blocked.save(cleared);
     expect(blocked.isPersistent()).toBe(false);
     expect(blocked.read().clearedStages).toEqual(['ww2-1']);
+  });
+
+  it('v1 저장 데이터를 손실 없이 마이그레이션하고 임무/훈장/대화를 영속화한다', () => {
+    const map = new Map<string, string>();
+    map.set(
+      CAMPAIGN_STORAGE_KEY,
+      JSON.stringify({ clearedStages: ['ww2-1'], stageBestScores: { 'ww2-1': 900 } }),
+    );
+    const storage = createCampaignStorage(() => ({
+      getItem: (k) => map.get(k) ?? null,
+      setItem: (k, v) => void map.set(k, v),
+      removeItem: (k) => void map.delete(k),
+    }));
+
+    const loaded = storage.read();
+    expect(loaded.clearedStages).toEqual(['ww2-1']);
+    expect(loaded.stageBestScores['ww2-1']).toBe(900);
+    expect(loaded.unlockedAchievements).toEqual([]);
+    expect(loaded.npcTrust.elena).toBe(0);
+
+    const battle = recordBattleOutcome(loaded, 'ww2-1', {
+      ...createEmptyRunStats(),
+      victory: true,
+      alertCount: 0,
+      meleeKills: 2,
+      score: 1400,
+    });
+    expect(countStageMissionStars(battle.nextProgress, 'ww2-1')).toBe(3);
+    expect(countTotalMissionStars(battle.nextProgress)).toBe(3);
+    expect(getMaxMissionStars()).toBe(108);
+    expect(battle.newlyUnlockedAchievements).toContain('first_clear');
+    expect(battle.newlyUnlockedAchievements).toContain('ghost_agent');
+
+    const dlg = recordDialogueCompletion(battle.nextProgress, 'lounge-elena-1', { elena: 55 }, [
+      'elena_survival_first',
+    ]);
+    expect(dlg.nextProgress.seenDialogues).toContain('lounge-elena-1');
+    expect(dlg.nextProgress.npcTrust.elena).toBe(55);
+    expect(dlg.newlyUnlockedAchievements).toContain('command_briefing');
+    expect(dlg.newlyUnlockedAchievements).toContain('command_trust_max');
+
+    storage.save(dlg.nextProgress);
+    const reloaded = storage.read();
+    expect(reloaded.stageMissions['ww2-1']?.length).toBe(3);
+    expect(reloaded.unlockedAchievements).toContain('command_trust_max');
+    expect(reloaded.dialogueFlags).toContain('elena_survival_first');
   });
 });
