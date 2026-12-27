@@ -5,6 +5,7 @@ import type { UpgradeId } from '../core/modes/defense-economy';
 import { UNIT_SPRITE_URLS, type UnitSpriteKey } from '../domain/art-assets';
 import type { SquadOrder } from '../domain/types';
 import { getWeaponById } from '../domain/weapons';
+import { bindBattleInput } from './battle-input';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/render-scale';
 import { drawTacticalCover } from './renderers/cover-renderer';
@@ -19,35 +20,25 @@ import {
   renderCountdownOverlay as drawCountdownOverlay,
   renderObjectives as drawObjectives,
 } from './renderers/objective-renderer';
-import {
-  drawSoldierOverlay,
-  drawSoldierUnderlay,
-  type SoldierRenderInput,
-} from './renderers/soldier-renderer';
-import {
-  ensureDroppedWeaponTexture,
-  ensureSoldierTexture,
-  getUnitDisplaySize,
-  getUnitTextureKey,
-  resolveUnitSpriteKey,
-  SOLDIER_TEX_SCALE,
-} from './renderers/soldier-textures';
+import { getUnitTextureKey } from './renderers/soldier-textures';
+import { syncBattleUnitSprites } from './renderers/unit-sprite-renderer';
 import { updateVisualEffects } from './systems/fx-system';
 import { finishBattle, updateModeState } from './systems/mode-system';
+import { handlePlayerShot, updateProjectiles } from './systems/projectile-system';
 import {
-  handlePlayerShot,
   triggerExplosion as triggerExplosionAction,
   tryThrowGrenade,
   updateGrenades,
-  updateProjectiles,
-} from './systems/projectile-system';
+} from './systems/throwable-system';
 import { updateTurrets } from './systems/turret-system';
 import {
-  buyUpgrade as buyUpgradeAction,
   setSquadOrder as setSquadOrderAction,
+  triggerMelee as triggerMeleeAction,
+} from './systems/unit-combat-system';
+import {
+  buyUpgrade as buyUpgradeAction,
   spawnUnit,
   spawnWave,
-  triggerMelee as triggerMeleeAction,
   updateUnits,
 } from './systems/unit-system';
 import type { BattleHudState, BattleSceneOptions, BattleStartConfig } from './types';
@@ -89,7 +80,7 @@ export class BattleScene extends Phaser.Scene {
   private countdownSubText!: Phaser.GameObjects.Text;
   private spawnFocusLabel!: Phaser.GameObjects.Text;
 
-  private keydownHandler?: (event: KeyboardEvent) => void;
+  private cleanupInput?: () => void;
   private readonly tempWorldPoint = new Phaser.Math.Vector2();
 
   constructor(private readonly options: BattleSceneOptions) {
@@ -521,120 +512,24 @@ export class BattleScene extends Phaser.Scene {
 
   private bindInputListeners(): void {
     this.cleanupListeners();
-
-    this.input.on('pointermove', this.handlePointerMove, this);
-    this.input.on('pointerdown', this.handlePointerDown, this);
-    this.input.on('pointerup', this.handlePointerUp, this);
-    this.input.on('wheel', this.handleWheel, this);
-
-    this.keydownHandler = (event: KeyboardEvent) => {
-      if (this.world.ended || !this.scene.isActive()) return;
-      if (event.ctrlKey || event.altKey || event.metaKey) return;
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
-      ) {
-        return;
-      }
-
-      if (event.code.startsWith('Digit')) {
-        const num = Number(event.code.replace('Digit', ''));
-        if (num >= 1 && num <= this.world.activeWeapons.length) {
-          event.preventDefault();
-          this.selectWeapon(num - 1);
-        }
-        return;
-      }
-
-      if (event.repeat) return;
-      switch (event.code) {
-        case 'KeyR':
-          event.preventDefault();
-          this.triggerReload();
-          break;
-        case 'KeyG':
-          event.preventDefault();
-          this.throwGrenade();
-          break;
-        case 'KeyF':
-        case 'Space':
-          event.preventDefault();
-          this.triggerMelee();
-          break;
-        case 'KeyQ':
-          event.preventDefault();
-          this.dropActiveWeapon();
-          break;
-        case 'KeyZ':
-          event.preventDefault();
-          this.setSquadOrder('follow');
-          break;
-        case 'KeyX':
-          event.preventDefault();
-          this.setSquadOrder('charge');
-          break;
-        case 'KeyC':
-          event.preventDefault();
-          this.setSquadOrder('hold');
-          break;
-      }
-    };
-    window.addEventListener('keydown', this.keydownHandler);
+    this.cleanupInput = bindBattleInput({
+      scene: this,
+      getWorld: () => this.world,
+      unlockSound: () => this.options.sound.unlock(),
+      syncAimWorldPoint: () => this.syncAimWorldPoint(),
+      selectWeapon: (index) => this.selectWeapon(index),
+      dropActiveWeapon: () => this.dropActiveWeapon(),
+      triggerReload: () => this.triggerReload(),
+      throwGrenade: () => this.throwGrenade(),
+      triggerMelee: () => this.triggerMelee(),
+      setSquadOrder: (order) => this.setSquadOrder(order),
+      emitHud: () => this.emitHud(),
+    });
   }
 
   private cleanupListeners(): void {
-    this.input.off('pointermove', this.handlePointerMove, this);
-    this.input.off('pointerdown', this.handlePointerDown, this);
-    this.input.off('pointerup', this.handlePointerUp, this);
-    this.input.off('wheel', this.handleWheel, this);
-    if (this.keydownHandler) {
-      window.removeEventListener('keydown', this.keydownHandler);
-      this.keydownHandler = undefined;
-    }
-  }
-
-  private handlePointerMove(pointer: Phaser.Input.Pointer): void {
-    this.world.hasPointerMoved = true;
-    this.world.pointerScreenX = pointer.x;
-    this.world.pointerScreenY = pointer.y;
-    this.syncAimWorldPoint();
-  }
-
-  private handlePointerDown(pointer: Phaser.Input.Pointer): void {
-    this.options.sound.unlock();
-    this.world.hasPointerMoved = true;
-    this.world.pointerScreenX = pointer.x;
-    this.world.pointerScreenY = pointer.y;
-    this.syncAimWorldPoint();
-
-    if (this.world.ended) return;
-    if (pointer.rightButtonDown() || pointer.button === 2) {
-      this.world.grenadeRequested = true;
-    } else if (pointer.button === 0) {
-      this.world.fireHeld = true;
-      this.world.fireJustPressed = true;
-    }
-  }
-
-  private handlePointerUp(pointer: Phaser.Input.Pointer): void {
-    if (pointer.button === 0) {
-      this.world.fireHeld = false;
-      this.world.fireJustReleased = true;
-    }
-  }
-
-  private handleWheel(
-    _pointer: Phaser.Input.Pointer,
-    _gameObjects: Phaser.GameObjects.GameObject[],
-    _deltaX: number,
-    deltaY: number,
-  ): void {
-    if (this.world.ended || deltaY === 0) return;
-    const step = deltaY > 0 ? 1 : -1;
-    if (this.world.weaponController.cycle(step)) {
-      this.emitHud();
-    }
+    this.cleanupInput?.();
+    this.cleanupInput = undefined;
   }
 
   private syncAimWorldPoint(): void {
@@ -904,144 +799,17 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private renderUnits(): void {
-    const g = this.unitsGfx;
-    const og = this.unitOverlayGfx;
-    g.clear();
-    og.clear();
-
-    const w = this.world;
-    const activeSlot = w.weaponController.getActiveState();
-    const activeWeapon = activeSlot.weapon;
-    const chargeRatio = activeWeapon?.chargeMs ? activeSlot.chargeMs / activeWeapon.chargeMs : 0;
-    const timeMs = this.time.now;
-    const emptyHand = activeWeapon === null;
-
-    // Draw dropped enemy/player weapons with cached 2x Canvas2D sprites
-    const liveDropIds = new Set<number>();
-    for (const drop of w.droppedWeapons) {
-      liveDropIds.add(drop.id);
-      const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.008 + drop.id);
-      g.fillStyle(0x060805, 0.38);
-      g.fillEllipse(drop.x + 2, drop.y + 3, 24, 10);
-      g.lineStyle(
-        emptyHand ? 2 : 1.1,
-        emptyHand ? 0x92f7b0 : 0xf0c96e,
-        emptyHand ? 0.48 + pulse * 0.45 : 0.24 + pulse * 0.18,
-      );
-      g.strokeCircle(drop.x, drop.y, emptyHand ? 15 + pulse * 3 : 12);
-
-      let ds = this.dropSprites.get(drop.id);
-      if (!ds) {
-        const key = ensureDroppedWeaponTexture(this, drop.weaponId);
-        if (key) {
-          ds = this.add.image(drop.x, drop.y, key).setOrigin(0.5, 0.5).setScale(0.5).setDepth(3.8);
-          this.dropSprites.set(drop.id, ds);
-          this.uiCamera.ignore(ds);
-        }
-      }
-      if (ds) {
-        ds.setPosition(drop.x, drop.y).setRotation(drop.angle);
-      }
-    }
-    for (const [id, sprite] of this.dropSprites) {
-      if (!liveDropIds.has(id)) {
-        sprite.destroy();
-        this.dropSprites.delete(id);
-      }
-    }
-
-    // Draw soldiers using cached 2x Canvas2D miniatures + animated underlay/overlay
-    const liveUnitIds = new Set<number>();
-    for (const unit of w.units) {
-      if (!unit.alive) continue;
-      liveUnitIds.add(unit.id);
-
-      const weaponId = unit.isPlayer ? (activeWeapon?.id ?? null) : unit.weaponId;
-      const hover = unit.role === 'drone' ? Math.sin(timeMs * 0.012 + unit.zone.x * 0.1) * 2.5 : 0;
-      const kick = unit.recoilOffset * 4.0;
-      const sway = Math.cos(unit.walkPhase) * 0.85 * unit.walkIntensity;
-      const cos = Math.cos(unit.facing);
-      const sin = Math.sin(unit.facing);
-
-      const renderInput: SoldierRenderInput = {
-        x: unit.zone.x,
-        y: unit.zone.y,
-        radius: unit.radius,
-        facing: unit.facing,
-        team: unit.team,
-        role: unit.role,
-        isPlayer: unit.isPlayer,
-        era: this.startConfig.era,
-        theater: w.mapConfig.theater,
-        hvt: unit.hvt,
-        weaponId,
-        walkPhase: unit.walkPhase,
-        walkIntensity: unit.walkIntensity,
-        recoilOffset: unit.recoilOffset,
-        isReloading: unit.isPlayer && activeSlot.reloadingMs > 0,
-        chargeRatio: unit.isPlayer ? chargeRatio : 0,
-        hitFlash: unit.hitFlashMs > 0,
-        burning: unit.burnRemainingMs > 0,
-        stunned: unit.stunRemainingMs > 0,
-        hpRatio: unit.maxHp > 0 ? unit.hp / unit.maxHp : 0,
-        shieldRatio: unit.maxShieldHp > 0 ? unit.shieldHp / unit.maxShieldHp : 0,
-        cloaked: unit.cloaked,
-        showHpBar:
-          unit.hp < unit.maxHp ||
-          unit.shieldHp > 0 ||
-          unit.role === 'heavy' ||
-          unit.role === 'shield_heavy',
-        timeMs,
-      };
-
-      drawSoldierUnderlay(g, renderInput);
-
-      const paintedKey = getUnitTextureKey(
-        resolveUnitSpriteKey(this.startConfig.era, unit.team, unit.role, weaponId === null),
-      );
-      const hasPainted = this.textures.exists(paintedKey);
-      const texKey = hasPainted
-        ? paintedKey
-        : ensureSoldierTexture(this, {
-            era: this.startConfig.era,
-            team: unit.team,
-            role: unit.role,
-            theater: w.mapConfig.theater,
-            hvt: unit.hvt,
-            isPlayer: unit.isPlayer,
-            weaponId,
-          });
-      const displaySize = getUnitDisplaySize(unit.role, unit.isPlayer);
-
-      let sprite = this.unitSprites.get(unit.id);
-      if (!sprite && texKey) {
-        sprite = this.add.image(unit.zone.x, unit.zone.y, texKey).setOrigin(0.5, 0.5).setDepth(5);
-        if (hasPainted) sprite.setDisplaySize(displaySize, displaySize);
-        else sprite.setScale(1 / SOLDIER_TEX_SCALE);
-        this.unitSprites.set(unit.id, sprite);
-        this.uiCamera.ignore(sprite);
-      }
-      if (sprite && texKey) {
-        if (sprite.texture.key !== texKey) sprite.setTexture(texKey);
-        if (hasPainted) sprite.setDisplaySize(displaySize, displaySize);
-        else sprite.setScale(1 / SOLDIER_TEX_SCALE);
-        const sx = unit.zone.x - cos * kick - sin * sway;
-        const sy = unit.zone.y + hover - sin * kick + cos * sway;
-        sprite.setPosition(sx, sy).setRotation(unit.facing);
-        sprite.setAlpha(unit.cloaked && unit.hitFlashMs <= 0 ? 0.28 : 1);
-        if (unit.hitFlashMs > 0) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-        else sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
-      }
-
-      drawSoldierOverlay(og, renderInput);
-    }
-
-    for (const [id, sprite] of this.unitSprites) {
-      if (!liveUnitIds.has(id)) {
-        sprite.destroy();
-        this.unitSprites.delete(id);
-      }
-    }
+    syncBattleUnitSprites({
+      scene: this,
+      world: this.world,
+      era: this.startConfig.era,
+      timeMs: this.time.now,
+      unitsGfx: this.unitsGfx,
+      unitOverlayGfx: this.unitOverlayGfx,
+      unitSprites: this.unitSprites,
+      dropSprites: this.dropSprites,
+      uiCamera: this.uiCamera,
+    });
   }
 
   private renderEffects(): void {
