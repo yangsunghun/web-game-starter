@@ -350,6 +350,98 @@ export function drawBattlefieldMarkings(
       g.fillEllipse(z.x, z.y, z.width * 0.62, z.height * 0.62);
       g.lineStyle(2, 0x5b513a, 0.34);
       g.strokeEllipse(z.x, z.y, Math.max(4, rx * 1.9), Math.max(4, ry * 1.9));
+    } else if (z.kind === 'bamboo') {
+      g.fillStyle(0x2c4a2b, 0.88);
+      g.fillRect(left, top, z.width, z.height);
+      const rng = mulberry32(Math.round(z.x * 29 + z.y * 17));
+      const stalks = Math.max(10, Math.floor((z.width * z.height) / 3600));
+      for (let i = 0; i < stalks; i += 1) {
+        const bx = left + 8 + rng() * Math.max(8, z.width - 16);
+        const by = top + 8 + rng() * Math.max(8, z.height - 16);
+        g.fillStyle(0x172b17, 0.55);
+        g.fillCircle(bx + 2, by + 3, 5 + rng() * 3);
+        g.fillStyle(rng() > 0.45 ? 0x557e3f : 0x6f9952, 0.9);
+        g.fillCircle(bx, by, 4 + rng() * 2.5);
+      }
+      g.lineStyle(2, 0x1d331d, 0.65);
+      g.strokeRect(left, top, z.width, z.height);
+    } else if (z.kind === 'shrine_floor') {
+      g.fillStyle(0x6e2b23, 0.94);
+      g.fillRect(left, top, z.width, z.height);
+      g.fillStyle(0x4f3526, 0.82);
+      g.fillRect(left + 10, top + 10, Math.max(0, z.width - 20), Math.max(0, z.height - 20));
+      g.lineStyle(1.5, 0x2f1e14, 0.5);
+      for (let x = left + 22; x < left + z.width - 12; x += 22) {
+        g.lineBetween(x, top + 10, x, top + z.height - 10);
+      }
+      g.lineStyle(4, 0xb83828, 0.9);
+      g.strokeRect(left + 2, top + 2, Math.max(0, z.width - 4), Math.max(0, z.height - 4));
+    } else if (z.kind === 'snow') {
+      g.fillStyle(0xcfdbe3, 0.92);
+      g.fillRect(left, top, z.width, z.height);
+      const rng = mulberry32(Math.round(z.x * 31 + z.y * 13));
+      const drifts = Math.max(8, Math.floor((z.width * z.height) / 14000));
+      for (let i = 0; i < drifts; i += 1) {
+        const px = left + rng() * z.width;
+        const py = top + rng() * z.height;
+        g.fillStyle(rng() > 0.5 ? 0xe5eef2 : 0xb0c2cf, 0.45);
+        g.fillEllipse(px, py, 32 + rng() * 54, 14 + rng() * 24);
+      }
+      g.lineStyle(2, 0x8ea3b3, 0.35);
+      g.strokeRect(left, top, z.width, z.height);
+    } else if (z.kind === 'rail_track' || z.kind === 'subway_track') {
+      const isSubway = z.kind === 'subway_track';
+      g.fillStyle(isSubway ? 0x1c2026 : 0x453d34, 0.95);
+      g.fillRect(left, top, z.width, z.height);
+      const horiz = z.width >= z.height;
+      g.lineStyle(4, isSubway ? 0x2f2d2a : 0x38281c, 0.85);
+      if (horiz) {
+        for (let x = left + 10; x < left + z.width - 6; x += 22) {
+          g.lineBetween(x, top + 8, x, top + z.height - 8);
+        }
+        g.lineStyle(3, isSubway ? 0x8f9aa6 : 0x9aa0a6, 0.92);
+        g.lineBetween(left, top + z.height * 0.28, left + z.width, top + z.height * 0.28);
+        g.lineBetween(left, top + z.height * 0.72, left + z.width, top + z.height * 0.72);
+      } else {
+        for (let y = top + 10; y < top + z.height - 6; y += 22) {
+          g.lineBetween(left + 8, y, left + z.width - 8, y);
+        }
+        g.lineStyle(3, isSubway ? 0x8f9aa6 : 0x9aa0a6, 0.92);
+        g.lineBetween(left + z.width * 0.28, top, left + z.width * 0.28, top + z.height);
+        g.lineBetween(left + z.width * 0.72, top, left + z.width * 0.72, top + z.height);
+      }
+      if (isSubway) {
+        g.lineStyle(3, 0xd4a438, 0.65);
+        g.strokeRect(left + 1.5, top + 1.5, z.width - 3, z.height - 3);
+      }
+    } else if (z.kind === 'ship_deck') {
+      g.fillStyle(0x3b4852, 0.96);
+      g.fillRect(left, top, z.width, z.height);
+      g.lineStyle(1.5, 0x28323a, 0.55);
+      for (let x = left + 48; x < left + z.width; x += 48) {
+        g.lineBetween(x, top, x, top + z.height);
+      }
+      for (let y = top + 48; y < top + z.height; y += 48) {
+        g.lineBetween(left, y, left + z.width, y);
+      }
+      g.lineStyle(5, 0x944134, 0.85);
+      g.strokeRect(left + 2.5, top + 2.5, z.width - 5, z.height - 5);
+    } else if (z.kind === 'conveyor') {
+      g.fillStyle(0x212830, 0.96);
+      g.fillRect(left, top, z.width, z.height);
+      const horiz = z.width >= z.height;
+      g.lineStyle(3, 0x3b4b59, 0.78);
+      if (horiz) {
+        for (let x = left + 12; x < left + z.width - 6; x += 20) {
+          g.lineBetween(x, top + 6, x, top + z.height - 6);
+        }
+      } else {
+        for (let y = top + 12; y < top + z.height - 6; y += 20) {
+          g.lineBetween(left + 6, y, left + z.width - 6, y);
+        }
+      }
+      g.lineStyle(2.5, 0xffaa33, 0.65);
+      g.strokeRect(left + 1, top + 1, z.width - 2, z.height - 2);
     }
   }
 

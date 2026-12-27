@@ -10,13 +10,13 @@ export const MAP_FUT_1_LAB_STEALTH: BattlefieldConfig = {
   width: 960,
   height: 580,
   difficulty: {
-    tier: 4,
-    label: 'ELITE',
-    enemyHpMult: 1.32,
+    tier: 5,
+    label: 'NIGHTMARE',
+    enemyHpMult: 1.34,
     enemyDamageMult: 1.3,
     enemyFireRateMult: 1.22,
-    enemySpeedMult: 1.12,
-    enemyDetectMult: 1.18,
+    enemySpeedMult: 1.14,
+    enemyDetectMult: 1.16,
     turretHp: 125,
     turretDamage: 14,
     turretFireIntervalMs: 320,
@@ -102,11 +102,11 @@ export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
   difficulty: {
     tier: 5,
     label: 'NIGHTMARE',
-    enemyHpMult: 1.42,
-    enemyDamageMult: 1.38,
-    enemyFireRateMult: 1.28,
-    enemySpeedMult: 1.16,
-    enemyDetectMult: 1.22,
+    enemyHpMult: 1.38,
+    enemyDamageMult: 1.34,
+    enemyFireRateMult: 1.25,
+    enemySpeedMult: 1.15,
+    enemyDetectMult: 1.18,
     turretHp: 145,
     turretDamage: 16,
     turretFireIntervalMs: 280,
@@ -212,7 +212,163 @@ export const MAP_FUT_2_REACTOR_PUSH: BattlefieldConfig = {
   ],
 };
 
-// ==================== 3-3: FUTURE OMEGA CORE ARENA DOMINATION (1360x1040) ====================
+// ==================== 3-3: FUTURE ORBITAL ELEVATOR SECURITY DOME (1280x1020, S -> N) ====================
+
+export const MAP_FUT_3_ORBITAL_DOME: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'orbital_dome',
+  stealthMode: true,
+  width: 1280,
+  height: 1020,
+  difficulty: {
+    tier: 5,
+    label: 'NIGHTMARE',
+    enemyHpMult: 1.42,
+    enemyDamageMult: 1.38,
+    enemyFireRateMult: 1.28,
+    enemySpeedMult: 1.16,
+    enemyDetectMult: 1.2,
+    turretHp: 150,
+    turretDamage: 16,
+    turretFireIntervalMs: 270,
+  },
+  objectiveHint:
+    'SPEC-OPS: 궤도 엘리베이터 보안 돔, 광학 위장 사이보그를 경계하며 HVT 3명을 제거하세요',
+  playerSpawn: { x: 640, y: 915, hp: 130, speed: 146 },
+  allies: [],
+  enemyTurrets: [
+    { x: 640, y: 405, baseAngle: Math.PI / 2, sweepRad: 1.0, range: 280 },
+    { x: 255, y: 385, baseAngle: 0, sweepRad: 0.72, range: 265 },
+    { x: 1025, y: 385, baseAngle: Math.PI, sweepRad: 0.72, range: 265 },
+  ],
+  zones: [
+    { kind: 'indoor', x: 640, y: 510, width: 1240, height: 980 },
+    { kind: 'plaza', x: 640, y: 500, width: 520, height: 420 },
+    { kind: 'coolant', x: 640, y: 500, width: 140, height: 140 },
+    { kind: 'indoor', x: 640, y: 155, width: 420, height: 210 },
+  ],
+  covers: [
+    // South airlock bulkhead sealing (640, 915) on frame 0
+    { kind: 'wall', x: 640, y: 815, width: 210, height: 28 },
+    { kind: 'wall', x: 465, y: 920, width: 28, height: 200 },
+    { kind: 'wall', x: 815, y: 920, width: 28, height: 200 },
+    { kind: 'wall', x: 465, y: 710, width: 170, height: 28 },
+    { kind: 'wall', x: 815, y: 710, width: 170, height: 28 },
+    // Concentric security ring walls & EMP barriers
+    { kind: 'wall', x: 355, y: 500, width: 32, height: 240 },
+    { kind: 'wall', x: 925, y: 500, width: 32, height: 240 },
+    { kind: 'energy_barrier', x: 500, y: 340, width: 120, height: 22 },
+    { kind: 'energy_barrier', x: 780, y: 340, width: 120, height: 22 },
+    { kind: 'reactor', x: 640, y: 500, width: 78, height: 78 },
+    { kind: 'barrel', x: 495, y: 505, width: 30, height: 30 },
+    { kind: 'barrel', x: 785, y: 505, width: 30, height: 30 },
+    { kind: 'crate', x: 240, y: 635, width: 46, height: 46 },
+    { kind: 'crate', x: 1040, y: 635, width: 46, height: 46 },
+    // North executive wing walls
+    { kind: 'wall', x: 440, y: 155, width: 28, height: 165 },
+    { kind: 'wall', x: 840, y: 155, width: 28, height: 165 },
+  ],
+  waves: [
+    [
+      {
+        role: 'cyber_blade',
+        x: 495,
+        y: 625,
+        facing: Math.PI / 2,
+        patrol: [
+          { x: 435, y: 625 },
+          { x: 585, y: 625 },
+        ],
+      },
+      { role: 'cyber_blade', x: 785, y: 625, facing: Math.PI / 2 },
+      { role: 'cyber_blade', x: 640, y: 275, facing: Math.PI / 2 },
+      { role: 'shield_heavy', x: 265, y: 265, facing: Math.PI / 2 },
+      { role: 'shield_heavy', x: 1015, y: 265, facing: Math.PI / 2 },
+      { role: 'assault', x: 455, y: 425, facing: Math.PI / 2 },
+      { role: 'assault', x: 825, y: 425, facing: Math.PI / 2 },
+      // 3 orbital dome HVTs
+      { role: 'heavy', x: 640, y: 145, hvt: true, facing: Math.PI / 2 },
+      { role: 'heavy', x: 185, y: 215, hvt: true, facing: 0 },
+      { role: 'heavy', x: 1095, y: 215, hvt: true, facing: Math.PI },
+    ],
+  ],
+};
+
+// ==================== 3-4: FUTURE DRONE ASSEMBLY FACTORY (1460x900, SE -> W) ====================
+
+export const MAP_FUT_4_DRONE_FACTORY: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'drone_factory',
+  stealthMode: true,
+  width: 1460,
+  height: 900,
+  difficulty: {
+    tier: 5,
+    label: 'NIGHTMARE',
+    enemyHpMult: 1.46,
+    enemyDamageMult: 1.42,
+    enemyFireRateMult: 1.31,
+    enemySpeedMult: 1.18,
+    enemyDetectMult: 1.22,
+    turretHp: 160,
+    turretDamage: 17,
+    turretFireIntervalMs: 260,
+  },
+  objectiveHint:
+    'SPEC-OPS: 자동화 드론 공장, 스파이더봇과 보호막 중갑병을 뚫고 HVT 3명을 제거하세요',
+  playerSpawn: { x: 1345, y: 765, hp: 135, speed: 146 },
+  allies: [],
+  enemyTurrets: [
+    { x: 685, y: 165, baseAngle: Math.PI / 2, sweepRad: 0.85, range: 290 },
+    { x: 340, y: 695, baseAngle: 0, sweepRad: 0.78, range: 280 },
+  ],
+  zones: [
+    { kind: 'indoor', x: 730, y: 450, width: 1420, height: 860 },
+    // Parallel conveyor assembly lines
+    { kind: 'conveyor', x: 620, y: 295, width: 920, height: 82 },
+    { kind: 'conveyor', x: 620, y: 590, width: 920, height: 82 },
+    // Cooling pits & reactor core
+    { kind: 'coolant', x: 205, y: 445, width: 140, height: 220 },
+    { kind: 'plaza', x: 695, y: 445, width: 280, height: 190 },
+  ],
+  covers: [
+    // SE assembly bulkhead sealing (1345, 765) on frame 0
+    { kind: 'wall', x: 1375, y: 645, width: 170, height: 28 },
+    { kind: 'wall', x: 1200, y: 775, width: 28, height: 250 },
+    { kind: 'wall', x: 1220, y: 545, width: 220, height: 28 },
+    { kind: 'wall', x: 1080, y: 695, width: 28, height: 240 },
+    // Factory baffles & EMP barriers
+    { kind: 'water_block', x: 205, y: 445, width: 140, height: 220 },
+    { kind: 'energy_barrier', x: 855, y: 445, width: 24, height: 145 },
+    { kind: 'energy_barrier', x: 525, y: 445, width: 24, height: 145 },
+    { kind: 'reactor', x: 695, y: 445, width: 72, height: 72 },
+    { kind: 'wall', x: 430, y: 205, width: 32, height: 170 },
+    { kind: 'wall', x: 960, y: 205, width: 32, height: 170 },
+    { kind: 'wall', x: 430, y: 725, width: 32, height: 145 },
+    { kind: 'barrel', x: 590, y: 445, width: 30, height: 30 },
+    { kind: 'barrel', x: 795, y: 315, width: 30, height: 30 },
+    { kind: 'barrel', x: 890, y: 615, width: 30, height: 30 },
+    { kind: 'crate', x: 980, y: 445, width: 46, height: 46 },
+  ],
+  waves: [
+    [
+      { role: 'spider_bot', x: 955, y: 590, facing: 0 },
+      { role: 'spider_bot', x: 915, y: 295, facing: 0 },
+      { role: 'spider_bot', x: 565, y: 590, facing: 0 },
+      { role: 'drone', x: 845, y: 175, facing: 0 },
+      { role: 'drone', x: 585, y: 715, facing: 0 },
+      { role: 'shield_heavy', x: 760, y: 445, facing: 0 },
+      { role: 'shield_heavy', x: 355, y: 445, facing: 0 },
+      { role: 'cyber_blade', x: 620, y: 380, facing: 0 },
+      // 3 factory director HVTs
+      { role: 'heavy', x: 215, y: 165, hvt: true, facing: 0 },
+      { role: 'heavy', x: 215, y: 735, hvt: true, facing: 0 },
+      { role: 'heavy', x: 1125, y: 175, hvt: true, facing: 0 },
+    ],
+  ],
+};
+
+// ==================== 3-5: FUTURE OMEGA CORE ARENA DOMINATION (1360x1040) ====================
 
 export const MAP_FUT_3_OMEGA_ARENA: BattlefieldConfig = {
   mode: 'domination',
@@ -296,8 +452,8 @@ export const MAP_FUT_3_OMEGA_ARENA: BattlefieldConfig = {
       { role: 'assault', x: 1215, y: 220 },
       { role: 'assault', x: 1215, y: 520 },
       { role: 'assault', x: 1215, y: 820 },
-      { role: 'rifleman', x: 1110, y: 370 },
-      { role: 'sniper', x: 1255, y: 670 },
+      { role: 'cyber_blade', x: 1110, y: 370 },
+      { role: 'shield_heavy', x: 1255, y: 670 },
     ],
   ],
 };

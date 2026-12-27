@@ -55,7 +55,7 @@ export function renderCampaignView(
     ui.campaignBannerYear.textContent = 'SPECIAL EVENT';
     ui.campaignClearLabel.textContent = `${tabCleared} / ${EVENT_STAGES.length} CLEARED`;
     ui.campaignBannerTitle.textContent = 'EVENT OPS';
-    ui.campaignBannerSub.textContent = '노르망디 해변 상륙, 전초기지 사방 방어 (상시 개방)';
+    ui.campaignBannerSub.textContent = '해변 상륙, 사방 방어, 신사 항전, 보안 돌파 (상시 개방)';
     ui.campaignClearFill.style.width = `${Math.round((tabCleared / EVENT_STAGES.length) * 100)}%`;
   } else {
     const activeCamp = CAMPAIGNS.find((c) => c.id === state.selectedTab) ?? CAMPAIGNS[0]!;

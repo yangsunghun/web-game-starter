@@ -45,8 +45,24 @@ function overlapsBlockingCover(
   return null;
 }
 
-describe('11 unique stage maps (9 campaign + 2 event)', () => {
-  it('모든 11개 스테이지는 고유한 전용 맵, theater, TerrainZone을 가진다', () => {
+const STEALTH_IDS = [
+  'ww2-1',
+  'ww2-2',
+  'ww2-3',
+  'ww2-4',
+  'ww2-5',
+  'mod-1',
+  'mod-2',
+  'mod-3',
+  'mod-4',
+  'fut-1',
+  'fut-2',
+  'fut-3',
+  'fut-4',
+] as const;
+
+describe('19 unique stage maps (15 campaign + 4 event)', () => {
+  it('모든 19개 스테이지는 고유한 전용 맵, theater, TerrainZone을 가진다', () => {
     const instances = new Set<BattlefieldConfig>();
     const theaters = new Set<string>();
     for (const stage of ALL_STAGES) {
@@ -57,12 +73,12 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
       theaters.add(map.theater);
       expect(map.zones?.length ?? 0).toBeGreaterThan(0);
     }
-    expect(instances.size).toBe(11);
-    expect(theaters.size).toBe(11);
+    expect(instances.size).toBe(19);
+    expect(theaters.size).toBe(19);
   });
 
-  it('고정 화면(fixedCamera) 맵 4종은 정확히 960x580 크기이다', () => {
-    const fixedIds = ['ww2-1', 'ev-defense', 'mod-3', 'fut-1'] as const;
+  it('고정 화면(fixedCamera) 맵 5종은 정확히 960x580 크기이다', () => {
+    const fixedIds = ['ww2-1', 'ev-defense', 'ev-shrine', 'mod-5', 'fut-1'] as const;
     for (const id of fixedIds) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
@@ -133,9 +149,8 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
     }
   });
 
-  it('잠입 암살(SPEC-OPS) 맵 7종은 HVT 2명 이상과 스케일된 탐지 거리 기준 시작 프레임 0 LOS 차단을 보장한다', () => {
-    const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
-    for (const id of stealthIds) {
+  it('잠입 암살(SPEC-OPS) 맵 13종은 HVT 2명 이상과 스케일된 탐지 거리 기준 시작 프레임 0 LOS 차단을 보장한다', () => {
+    for (const id of STEALTH_IDS) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       const px = map.playerSpawn.x;
@@ -163,10 +178,9 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
     }
   });
 
-  it('잠입 암살 맵 7종은 스폰 구역 다양성(최소 5곳 이상)을 가진다', () => {
-    const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
+  it('잠입 암살 맵 13종은 스폰 구역 다양성(최소 5곳 이상)을 가진다', () => {
     const regions = new Set<string>();
-    for (const id of stealthIds) {
+    for (const id of STEALTH_IDS) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       const rx = map.playerSpawn.x / map.width;
@@ -178,11 +192,10 @@ describe('11 unique stage maps (9 campaign + 2 event)', () => {
     expect(regions.size).toBeGreaterThanOrEqual(5);
   });
 
-  it('잠입 암살 스테이지 7종은 진행 순서대로 난이도(위협 지수, 티어)가 상승한다', () => {
-    const stealthIds = ['ww2-1', 'ww2-2', 'ww2-3', 'mod-1', 'mod-2', 'fut-1', 'fut-2'] as const;
+  it('잠입 암살 스테이지 13종은 진행 순서대로 난이도(위협 지수, 티어)가 상승한다', () => {
     let prevThreat = 0;
     let prevTier = 0;
-    for (const id of stealthIds) {
+    for (const id of STEALTH_IDS) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const diff = getMapForStage(stage.id, stage.mode, stage.era).difficulty;
       expect(diff, `${id} difficulty defined`).toBeDefined();

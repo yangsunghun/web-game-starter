@@ -191,7 +191,179 @@ export const MAP_WW2_2_ARTILLERY_STEALTH: BattlefieldConfig = {
   ],
 };
 
-// ==================== 1-3: WWII NORTH BREACH STAR-KEEP (Square 1360x1180, Top -> Inner Keep) ====================
+// ==================== 1-3: WWII BAMBOO SHRINE AMBUSH (1320x920, W -> E) ====================
+
+export const MAP_WW2_3_BAMBOO_SHRINE: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'bamboo_shrine',
+  stealthMode: true,
+  width: 1320,
+  height: 920,
+  difficulty: {
+    tier: 2,
+    label: 'TACTICAL',
+    enemyHpMult: 1.04,
+    enemyDamageMult: 1.03,
+    enemyFireRateMult: 1.02,
+    enemySpeedMult: 1.02,
+    enemyDetectMult: 1.02,
+  },
+  objectiveHint: 'SPEC-OPS: 대나무 신사 매복전, 카타나 돌격병을 경계하며 HVT 2명을 제거하세요',
+  playerSpawn: { x: 96, y: 460, hp: 130, speed: 140 },
+  allies: [],
+  zones: [
+    // Entry mossy courtyard & bamboo groves
+    { kind: 'bamboo', x: 160, y: 160, width: 280, height: 260 },
+    { kind: 'bamboo', x: 160, y: 760, width: 280, height: 260 },
+    { kind: 'bamboo', x: 640, y: 140, width: 320, height: 220 },
+    { kind: 'bamboo', x: 640, y: 780, width: 320, height: 220 },
+    // Central stone walkway & vermilion shrine hall
+    { kind: 'road_h', x: 660, y: 460, width: 920, height: 110 },
+    { kind: 'shrine_floor', x: 1050, y: 245, width: 310, height: 250 },
+    { kind: 'shrine_floor', x: 1050, y: 675, width: 310, height: 250 },
+    { kind: 'plaza', x: 650, y: 460, width: 290, height: 290 },
+  ],
+  covers: [
+    // Sealed west entry courtyard around (96, 460)
+    { kind: 'wall', x: 205, y: 460, width: 28, height: 210 },
+    { kind: 'wall', x: 335, y: 170, width: 28, height: 340 },
+    { kind: 'wall', x: 335, y: 750, width: 28, height: 340 },
+    // Outer courtyard timber baffles
+    { kind: 'wall', x: 515, y: 310, width: 28, height: 160 },
+    { kind: 'wall', x: 515, y: 610, width: 28, height: 160 },
+    { kind: 'sandbag', x: 645, y: 460, width: 26, height: 92 },
+    { kind: 'crate', x: 600, y: 355, width: 42, height: 42 },
+    { kind: 'crate', x: 700, y: 565, width: 42, height: 42 },
+    { kind: 'barrel', x: 770, y: 390, width: 28, height: 28 },
+    { kind: 'barrel', x: 770, y: 530, width: 28, height: 28 },
+    // North shrine hall walls (HVT #1)
+    { kind: 'wall', x: 895, y: 235, width: 28, height: 185 },
+    { kind: 'wall', x: 1055, y: 365, width: 230, height: 28 },
+    { kind: 'barrel', x: 965, y: 185, width: 28, height: 28 },
+    // South shrine hall walls (HVT #2)
+    { kind: 'wall', x: 895, y: 685, width: 28, height: 185 },
+    { kind: 'wall', x: 1055, y: 555, width: 230, height: 28 },
+    { kind: 'crate', x: 970, y: 735, width: 42, height: 42 },
+    // Torii corridor pillars
+    { kind: 'wall', x: 1120, y: 460, width: 32, height: 70 },
+  ],
+  waves: [
+    [
+      {
+        role: 'katana_rusher',
+        x: 615,
+        y: 165,
+        facing: Math.PI,
+        patrol: [
+          { x: 565, y: 165 },
+          { x: 725, y: 165 },
+        ],
+      },
+      {
+        role: 'katana_rusher',
+        x: 615,
+        y: 755,
+        facing: Math.PI,
+        patrol: [
+          { x: 565, y: 755 },
+          { x: 725, y: 755 },
+        ],
+      },
+      { role: 'katana_rusher', x: 815, y: 315, facing: Math.PI },
+      { role: 'katana_rusher', x: 815, y: 605, facing: Math.PI },
+      { role: 'rifleman', x: 725, y: 460, facing: Math.PI },
+      { role: 'sniper', x: 1215, y: 460, facing: Math.PI },
+      { role: 'rifleman', x: 965, y: 295, facing: Math.PI },
+      { role: 'rifleman', x: 965, y: 625, facing: Math.PI },
+      // 2 shrine commander HVTs
+      { role: 'heavy', x: 1095, y: 215, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1095, y: 705, hvt: true, facing: Math.PI },
+    ],
+  ],
+};
+
+// ==================== 1-4: WWII SNOW ARMORED RAILWAY (1480x860, NE -> SW) ====================
+
+export const MAP_WW2_4_SNOW_RAILWAY: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'snow_railway',
+  stealthMode: true,
+  width: 1480,
+  height: 860,
+  difficulty: {
+    tier: 3,
+    label: 'VETERAN',
+    enemyHpMult: 1.08,
+    enemyDamageMult: 1.06,
+    enemyFireRateMult: 1.05,
+    enemySpeedMult: 1.04,
+    enemyDetectMult: 1.04,
+  },
+  objectiveHint: 'SPEC-OPS: 설원 장갑열차 화물역, 화염방사병과 척탄병을 피해 HVT 3명을 제거하세요',
+  playerSpawn: { x: 1360, y: 125, hp: 130, speed: 140 },
+  allies: [],
+  zones: [
+    // Snow drifts across rail yard
+    { kind: 'snow', x: 740, y: 430, width: 1460, height: 840 },
+    // Twin parallel rail tracks
+    { kind: 'rail_track', x: 740, y: 360, width: 1460, height: 96 },
+    { kind: 'rail_track', x: 740, y: 620, width: 1460, height: 96 },
+    // Warehouses & loading bays
+    { kind: 'indoor', x: 245, y: 170, width: 320, height: 210 },
+    { kind: 'indoor', x: 255, y: 740, width: 340, height: 190 },
+    { kind: 'indoor', x: 845, y: 165, width: 290, height: 185 },
+  ],
+  covers: [
+    // NE snow depot airlock sealing (1360, 125) on frame 0
+    { kind: 'wall', x: 1190, y: 145, width: 28, height: 290 },
+    { kind: 'wall', x: 1380, y: 235, width: 200, height: 28 },
+    { kind: 'wall', x: 1225, y: 330, width: 230, height: 28 },
+    // Armored train cars along upper & lower tracks
+    { kind: 'wall', x: 465, y: 360, width: 240, height: 48 },
+    { kind: 'wall', x: 830, y: 360, width: 240, height: 48 },
+    { kind: 'wall', x: 645, y: 620, width: 250, height: 48 },
+    { kind: 'wall', x: 1030, y: 620, width: 240, height: 48 },
+    // Fuel barrels & supply crates near cars
+    { kind: 'barrel', x: 635, y: 360, width: 30, height: 30 },
+    { kind: 'barrel', x: 855, y: 515, width: 30, height: 30 },
+    { kind: 'barrel', x: 495, y: 525, width: 30, height: 30 },
+    { kind: 'crate', x: 960, y: 490, width: 46, height: 46 },
+    { kind: 'sandbag', x: 1060, y: 495, width: 92, height: 24 },
+    { kind: 'wire', x: 355, y: 495, width: 115, height: 34 },
+    // North warehouse (HVT #1) & central depot (HVT #2) & SW dock (HVT #3)
+    { kind: 'wall', x: 405, y: 170, width: 28, height: 155 },
+    { kind: 'wall', x: 700, y: 165, width: 28, height: 150 },
+    { kind: 'wall', x: 425, y: 740, width: 28, height: 145 },
+    { kind: 'crate', x: 265, y: 515, width: 44, height: 44 },
+  ],
+  waves: [
+    [
+      {
+        role: 'flamer',
+        x: 905,
+        y: 445,
+        facing: 0,
+        patrol: [
+          { x: 780, y: 445 },
+          { x: 1010, y: 445 },
+        ],
+      },
+      { role: 'grenadier', x: 645, y: 490, facing: 0 },
+      { role: 'katana_rusher', x: 1015, y: 735, facing: -Math.PI / 2 },
+      { role: 'flamer', x: 525, y: 255, facing: 0 },
+      { role: 'grenadier', x: 325, y: 455, facing: 0 },
+      { role: 'sniper', x: 160, y: 490, facing: 0 },
+      { role: 'rifleman', x: 775, y: 735, facing: 0 },
+      { role: 'assault', x: 580, y: 745, facing: 0 },
+      // 3 railway HVTs
+      { role: 'heavy', x: 865, y: 155, hvt: true, facing: 0 },
+      { role: 'heavy', x: 200, y: 165, hvt: true, facing: 0 },
+      { role: 'heavy', x: 215, y: 745, hvt: true, facing: 0 },
+    ],
+  ],
+};
+
+// ==================== 1-5: WWII NORTH BREACH STAR-KEEP (Square 1360x1180, Top -> Inner Keep) ====================
 
 export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
   mode: 'stealth',
@@ -202,11 +374,11 @@ export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
   difficulty: {
     tier: 3,
     label: 'VETERAN',
-    enemyHpMult: 1.1,
+    enemyHpMult: 1.12,
     enemyDamageMult: 1.1,
     enemyFireRateMult: 1.08,
-    enemySpeedMult: 1.04,
-    enemyDetectMult: 1.05,
+    enemySpeedMult: 1.05,
+    enemyDetectMult: 1.06,
   },
   objectiveHint: 'SPEC-OPS: 북문 돌파 성채, 외곽과 내성을 우회해 사령관 HVT 3명을 제거하세요',
   playerSpawn: { x: 680, y: 86, hp: 125, speed: 138 },
@@ -278,8 +450,8 @@ export const MAP_WW2_3_FORTRESS_STEALTH: BattlefieldConfig = {
         ],
       },
       { role: 'assault', x: 265, y: 650, facing: 0 },
-      { role: 'rifleman', x: 465, y: 390, facing: -Math.PI / 2 },
-      { role: 'rifleman', x: 895, y: 390, facing: -Math.PI / 2 },
+      { role: 'grenadier', x: 465, y: 390, facing: -Math.PI / 2 },
+      { role: 'flamer', x: 895, y: 390, facing: -Math.PI / 2 },
       { role: 'sniper', x: 1190, y: 375, facing: Math.PI },
       {
         role: 'assault',

@@ -21,7 +21,7 @@ import {
 import { THROWABLES, WEAPONS } from '../../src/domain/weapons';
 
 describe('campaign progression', () => {
-  it('시작 무기 + 9개 메인 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {
+  it('시작 무기 + 15개 메인 스테이지 보상으로 16종 무기와 3종 투척 무기를 중복 없이 모두 해금한다', () => {
     const weaponSeen = new Set<string>(STARTER_WEAPONS);
     for (const stage of STAGES) {
       for (const wid of stage.rewardWeapons) {
@@ -50,19 +50,27 @@ describe('campaign progression', () => {
     expect(getWeaponUnlockStage('silenced_pistol')).toBeNull();
     expect(getWeaponUnlockStage('rifle')).toBeNull();
     expect(getWeaponUnlockStage('smg')?.code).toBe('1-1');
-    expect(getWeaponUnlockStage('shotgun')?.code).toBe('1-1');
+    expect(getWeaponUnlockStage('shotgun')?.code).toBe('1-2');
+    expect(getWeaponUnlockStage('railgun')?.code).toBe('3-5');
     expect(getThrowableUnlockStage('frag')).toBeNull();
+    expect(getThrowableUnlockStage('flashbang')?.code).toBe('2-2');
     expect(getThrowableUnlockStage('emp')?.code).toBe('3-1');
   });
 
-  it('메인 스테이지 대부분(7/9)은 단독 암살(stealth)이며 이벤트 스테이지는 항상 개방된다', () => {
+  it('메인 스테이지 대부분(13/15)은 단독 암살(stealth)이며 이벤트 스테이지 4종은 항상 개방된다', () => {
     const stealthCount = STAGES.filter((s) => s.mode === 'stealth').length;
-    expect(stealthCount).toBe(7);
+    expect(stealthCount).toBe(13);
 
     const progress = createEmptyProgress();
-    expect(EVENT_STAGES.map((s) => s.id)).toEqual(['ev-beach', 'ev-defense']);
-    expect(isStageUnlocked('ev-beach', progress)).toBe(true);
-    expect(isStageUnlocked('ev-defense', progress)).toBe(true);
+    expect(EVENT_STAGES.map((s) => s.id)).toEqual([
+      'ev-beach',
+      'ev-defense',
+      'ev-shrine',
+      'ev-omega',
+    ]);
+    for (const ev of EVENT_STAGES) {
+      expect(isStageUnlocked(ev.id, progress)).toBe(true);
+    }
 
     const clearedEvent = recordStageClear(progress, 'ev-beach', 1200);
     expect(clearedEvent.newlyUnlockedWeapons).toEqual([]);
@@ -83,7 +91,7 @@ describe('campaign progression', () => {
 
     const c1 = recordStageClear(progress, 'ww2-1', 500);
     progress = c1.nextProgress;
-    expect(c1.newlyUnlockedWeapons).toEqual(['smg', 'shotgun']);
+    expect(c1.newlyUnlockedWeapons).toEqual(['smg']);
     expect(c1.nextStageId).toBe('ww2-2');
     expect(isStageUnlocked('ww2-2', progress)).toBe(true);
     expect(isCampaignUnlocked('modern', progress)).toBe(false);
@@ -95,19 +103,22 @@ describe('campaign progression', () => {
     expect(replay.newlyUnlockedThrowables).toEqual([]);
     expect(replay.nextProgress.stageBestScores['ww2-1']).toBe(800);
 
-    // Clearing ww2-2 and ww2-3 unlocks Modern campaign
-    progress = recordStageClear(progress, 'ww2-2', 600).nextProgress;
-    expect(isCampaignUnlocked('modern', progress)).toBe(false);
-    progress = recordStageClear(progress, 'ww2-3', 900).nextProgress;
+    // Clearing ww2-2..ww2-5 unlocks Modern campaign
+    for (const id of ['ww2-2', 'ww2-3', 'ww2-4'] as const) {
+      progress = recordStageClear(progress, id, 600).nextProgress;
+      expect(isCampaignUnlocked('modern', progress)).toBe(false);
+    }
+    progress = recordStageClear(progress, 'ww2-5', 900).nextProgress;
     expect(isCampaignUnlocked('modern', progress)).toBe(true);
     expect(isCampaignUnlocked('future', progress)).toBe(false);
 
-    // Clearing mod-1 unlocks flashbang & assault_rifle
+    // Clearing mod-1 unlocks assault_rifle; mod-2 unlocks flashbang
     const m1 = recordStageClear(progress, 'mod-1', 700);
     expect(m1.newlyUnlockedWeapons).toEqual(['assault_rifle']);
-    expect(m1.newlyUnlockedThrowables).toEqual(['flashbang']);
-    expect(getUnlockedThrowables(m1.nextProgress).has('flashbang')).toBe(true);
-    expect(getUnlockedWeapons(m1.nextProgress).has('assault_rifle')).toBe(true);
+    const m2 = recordStageClear(m1.nextProgress, 'mod-2', 750);
+    expect(m2.newlyUnlockedThrowables).toEqual(['flashbang']);
+    expect(getUnlockedThrowables(m2.nextProgress).has('flashbang')).toBe(true);
+    expect(getUnlockedWeapons(m2.nextProgress).has('assault_rifle')).toBe(true);
   });
 
   it('recordStageScore는 미클리어 상태에서도 최고 점수만 저장한다', () => {

@@ -30,14 +30,22 @@ export type StageId =
   | 'ww2-1'
   | 'ww2-2'
   | 'ww2-3'
+  | 'ww2-4'
+  | 'ww2-5'
   | 'mod-1'
   | 'mod-2'
   | 'mod-3'
+  | 'mod-4'
+  | 'mod-5'
   | 'fut-1'
   | 'fut-2'
   | 'fut-3'
+  | 'fut-4'
+  | 'fut-5'
   | 'ev-beach'
-  | 'ev-defense';
+  | 'ev-defense'
+  | 'ev-shrine'
+  | 'ev-omega';
 
 export type UnitRole =
   | 'rifleman'

@@ -11,7 +11,14 @@ export type TerrainZoneKind =
   | 'trench'
   | 'crater'
   | 'coolant'
-  | 'plaza';
+  | 'plaza'
+  | 'bamboo'
+  | 'shrine_floor'
+  | 'snow'
+  | 'rail_track'
+  | 'subway_track'
+  | 'ship_deck'
+  | 'conveyor';
 
 export type TerrainZone = {
   kind: TerrainZoneKind;

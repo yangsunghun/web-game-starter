@@ -6,12 +6,18 @@ const ALL_MAIN_STAGES = [
   'ww2-1',
   'ww2-2',
   'ww2-3',
+  'ww2-4',
+  'ww2-5',
   'mod-1',
   'mod-2',
   'mod-3',
+  'mod-4',
+  'mod-5',
   'fut-1',
   'fut-2',
   'fut-3',
+  'fut-4',
+  'fut-5',
 ];
 
 test.beforeEach(async ({ page }) => {
@@ -36,7 +42,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
   );
   expect(titleFits).toBe(true);
 
-  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/9 | ARSENAL 2/16');
+  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 0/15 | ARSENAL 2/16');
   await expect(page.locator('#menu-events')).toBeVisible();
 
   await expect
@@ -155,6 +161,8 @@ test('신규 저장 상태에서도 EVENT OPS(해변 상륙, 사방 방어)가 �
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
   await expect(page.locator('[data-stage="ev-beach"]')).toBeEnabled();
   await expect(page.locator('[data-stage="ev-defense"]')).toBeEnabled();
+  await expect(page.locator('[data-stage="ev-shrine"]')).toBeEnabled();
+  await expect(page.locator('[data-stage="ev-omega"]')).toBeEnabled();
 
   await page.locator('[data-stage="ev-defense"]').click();
   await page.locator('#start-battle').click();
@@ -183,7 +191,7 @@ test('신규 저장 상태에서도 EVENT OPS(해변 상륙, 사방 방어)가 �
   await expect(page.locator('#gold')).toHaveText('30');
 });
 
-test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 점령전(3-3)이 정상 동작한다', async ({
+test('전체 캠페인 해금 시 대나무 신사(1-3), 현대 고정 키트(2-2), 근미래 점령전(3-5)이 정상 동작한다', async ({
   page,
 }) => {
   await page.evaluate(
@@ -195,10 +203,24 @@ test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 
     [CAMPAIGN_KEY, ALL_MAIN_STAGES] as const,
   );
   await page.reload();
-  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 9/9 | ARSENAL 16/16');
+  await expect(page.locator('#title-progress-stamp')).toHaveText('CAMPAIGN 15/15 | ARSENAL 16/16');
+
+  // Verify new Bamboo Shrine episode (1-3) launches cleanly with no horizontal overflow
+  await page.locator('[data-campaign-card="ww2"]').click();
+  await page.locator('[data-stage="ww2-3"]').click();
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
+    timeout: 10000,
+  });
+  await expect(page.locator('#mode-badge')).toContainText('1-3');
+  const shrineFits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(shrineFits).toBe(true);
+  await page.locator('#open-briefing').click();
 
   // Modern 2-2 Fixed-Kit Stealth Spec-Ops
-  await page.locator('[data-campaign-card="modern"]').click();
+  await page.locator('[data-campaign-tab="modern"]').click();
   await page.locator('[data-stage="mod-2"]').click();
   await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
   await page.locator('#start-battle').click();
@@ -221,10 +243,10 @@ test('전체 캠페인 해금 시 현대 고정 키트 암살(2-2)과 근미래 
     .toBe(true);
   await expect(page.locator('#melee-btn')).toBeVisible();
 
-  // Return to stages & open Future 3-3 Domination
+  // Return to stages & open Future 3-5 Domination
   await page.locator('#open-briefing').click();
   await page.locator('[data-campaign-tab="future"]').click();
-  await page.locator('[data-stage="fut-3"]').click();
+  await page.locator('[data-stage="fut-5"]').click();
   await expect(page.locator('#shell')).toHaveAttribute('data-era', 'future');
   await page.locator('[data-throwable="emp"]').click();
   await page.locator('[data-armory-filter="future"]').click();

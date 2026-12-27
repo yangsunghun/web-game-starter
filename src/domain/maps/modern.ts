@@ -11,11 +11,11 @@ export const MAP_MOD_1_BRIDGE_PUSH: BattlefieldConfig = {
   difficulty: {
     tier: 3,
     label: 'VETERAN',
-    enemyHpMult: 1.18,
-    enemyDamageMult: 1.18,
-    enemyFireRateMult: 1.14,
-    enemySpeedMult: 1.08,
-    enemyDetectMult: 1.1,
+    enemyHpMult: 1.16,
+    enemyDamageMult: 1.14,
+    enemyFireRateMult: 1.1,
+    enemySpeedMult: 1.07,
+    enemyDetectMult: 1.08,
   },
   objectiveHint: 'SPEC-OPS: 비대칭 운하 교량과 컨테이너 부두를 돌파해 HVT 2명을 제거하세요',
   playerSpawn: { x: 120, y: 155, hp: 125, speed: 142 },
@@ -119,11 +119,11 @@ export const MAP_MOD_2_SAFEHOUSE_STEALTH: BattlefieldConfig = {
   difficulty: {
     tier: 4,
     label: 'ELITE',
-    enemyHpMult: 1.24,
-    enemyDamageMult: 1.24,
-    enemyFireRateMult: 1.18,
-    enemySpeedMult: 1.1,
-    enemyDetectMult: 1.14,
+    enemyHpMult: 1.22,
+    enemyDamageMult: 1.18,
+    enemyFireRateMult: 1.14,
+    enemySpeedMult: 1.09,
+    enemyDetectMult: 1.1,
   },
   objectiveHint: 'SPEC-OPS: 시가 4개 건물 침투, 고정 키트로 HVT 3명을 제거하세요',
   playerSpawn: { x: 110, y: 1005, hp: 125, speed: 142 },
@@ -212,7 +212,158 @@ export const MAP_MOD_2_SAFEHOUSE_STEALTH: BattlefieldConfig = {
   ],
 };
 
-// ==================== 2-3: MODERN CROSSROAD PLAZA DOMINATION (Fixed 960x580) ====================
+// ==================== 2-3: MODERN SUBWAY TRANSFER STATION (1360x880, NW -> E/SE) ====================
+
+export const MAP_MOD_3_SUBWAY_STATION: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'subway_station',
+  stealthMode: true,
+  width: 1360,
+  height: 880,
+  difficulty: {
+    tier: 4,
+    label: 'ELITE',
+    enemyHpMult: 1.26,
+    enemyDamageMult: 1.22,
+    enemyFireRateMult: 1.16,
+    enemySpeedMult: 1.1,
+    enemyDetectMult: 1.12,
+  },
+  objectiveHint: 'SPEC-OPS: 지하철 환승역, 방패 진압병의 측면을 노려 HVT 3명을 제거하세요',
+  playerSpawn: { x: 110, y: 130, hp: 130, speed: 142 },
+  allies: [],
+  zones: [
+    // Tiled station platforms
+    { kind: 'indoor', x: 680, y: 185, width: 1320, height: 320 },
+    { kind: 'indoor', x: 680, y: 695, width: 1320, height: 320 },
+    // Central sunken subway rail bed
+    { kind: 'subway_track', x: 680, y: 440, width: 1320, height: 180 },
+    // Pedestrian crosswalk bridges
+    { kind: 'bridge', x: 460, y: 440, width: 120, height: 210 },
+    { kind: 'bridge', x: 960, y: 440, width: 120, height: 210 },
+  ],
+  covers: [
+    // NW ticket hall sealing (110, 130) on frame 0
+    { kind: 'wall', x: 235, y: 110, width: 28, height: 220 },
+    { kind: 'wall', x: 85, y: 255, width: 170, height: 28 },
+    { kind: 'wall', x: 210, y: 360, width: 240, height: 28 },
+    // Stopped subway train cars blocking track center
+    { kind: 'wall', x: 710, y: 440, width: 250, height: 52 },
+    { kind: 'wall', x: 1185, y: 440, width: 210, height: 52 },
+    // Platform pillars & turnstiles
+    { kind: 'wall', x: 470, y: 200, width: 42, height: 42 },
+    { kind: 'wall', x: 730, y: 200, width: 42, height: 42 },
+    { kind: 'wall', x: 980, y: 200, width: 42, height: 42 },
+    { kind: 'wall', x: 470, y: 680, width: 42, height: 42 },
+    { kind: 'wall', x: 730, y: 680, width: 42, height: 42 },
+    { kind: 'wall', x: 980, y: 680, width: 42, height: 42 },
+    { kind: 'sandbag', x: 580, y: 295, width: 82, height: 22 },
+    { kind: 'sandbag', x: 850, y: 585, width: 82, height: 22 },
+    { kind: 'barrel', x: 635, y: 645, width: 28, height: 28 },
+    { kind: 'barrel', x: 1095, y: 255, width: 28, height: 28 },
+    { kind: 'crate', x: 385, y: 745, width: 44, height: 44 },
+    // NE & SE security offices (HVTs)
+    { kind: 'wall', x: 1135, y: 155, width: 28, height: 155 },
+    { kind: 'wall', x: 1135, y: 725, width: 28, height: 155 },
+  ],
+  waves: [
+    [
+      {
+        role: 'riot_shield',
+        x: 560,
+        y: 195,
+        facing: Math.PI,
+        patrol: [
+          { x: 525, y: 195 },
+          { x: 645, y: 195 },
+        ],
+      },
+      { role: 'riot_shield', x: 645, y: 695, facing: Math.PI },
+      { role: 'riot_shield', x: 1055, y: 440, facing: Math.PI },
+      { role: 'assault', x: 835, y: 245, facing: Math.PI },
+      { role: 'assault', x: 835, y: 655, facing: Math.PI },
+      { role: 'drone', x: 960, y: 440, facing: Math.PI },
+      { role: 'rifleman', x: 485, y: 765, facing: -Math.PI / 2 },
+      // 3 station HVTs
+      { role: 'heavy', x: 1235, y: 155, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1235, y: 725, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 245, y: 745, hvt: true, facing: 0 },
+    ],
+  ],
+};
+
+// ==================== 2-4: MODERN STORM CARGO SHIP (1500x820, SW -> E) ====================
+
+export const MAP_MOD_4_CARGO_SHIP: BattlefieldConfig = {
+  mode: 'stealth',
+  theater: 'cargo_ship',
+  stealthMode: true,
+  width: 1500,
+  height: 820,
+  difficulty: {
+    tier: 4,
+    label: 'ELITE',
+    enemyHpMult: 1.3,
+    enemyDamageMult: 1.25,
+    enemyFireRateMult: 1.19,
+    enemySpeedMult: 1.12,
+    enemyDetectMult: 1.14,
+  },
+  objectiveHint:
+    'SPEC-OPS: 폭풍 속 컨테이너 화물선, 레이저 저격수와 드론을 피해 HVT 3명을 제거하세요',
+  playerSpawn: { x: 115, y: 705, hp: 130, speed: 142 },
+  allies: [],
+  zones: [
+    // Surrounding ocean
+    { kind: 'water', x: 750, y: 410, width: 1500, height: 820 },
+    // Steel cargo ship deck hull
+    { kind: 'ship_deck', x: 750, y: 410, width: 1380, height: 700 },
+    // Bridge cabin interior (east stern)
+    { kind: 'indoor', x: 1305, y: 410, width: 250, height: 520 },
+  ],
+  covers: [
+    // Outer ocean blockers along top/bottom rail
+    { kind: 'water_block', x: 750, y: 30, width: 1500, height: 60 },
+    { kind: 'water_block', x: 750, y: 790, width: 1500, height: 60 },
+    // SW bow staging bulkhead sealing (115, 705) on frame 0
+    { kind: 'wall', x: 95, y: 590, width: 190, height: 28 },
+    { kind: 'wall', x: 240, y: 705, width: 28, height: 185 },
+    { kind: 'wall', x: 265, y: 495, width: 220, height: 28 },
+    { kind: 'wall', x: 410, y: 620, width: 28, height: 240 },
+    // Shipping container maze across main deck
+    { kind: 'wall', x: 350, y: 240, width: 190, height: 56 },
+    { kind: 'wall', x: 640, y: 195, width: 56, height: 175 },
+    { kind: 'wall', x: 640, y: 575, width: 56, height: 175 },
+    { kind: 'wall', x: 870, y: 365, width: 195, height: 56 },
+    { kind: 'wall', x: 1030, y: 195, width: 185, height: 52 },
+    { kind: 'wall', x: 1030, y: 620, width: 185, height: 52 },
+    { kind: 'crate', x: 520, y: 385, width: 52, height: 52 },
+    { kind: 'crate', x: 770, y: 515, width: 52, height: 52 },
+    { kind: 'barrel', x: 760, y: 255, width: 30, height: 30 },
+    { kind: 'barrel', x: 980, y: 495, width: 30, height: 30 },
+    { kind: 'barrel', x: 1150, y: 345, width: 30, height: 30 },
+    // Stern bridge cabin walls
+    { kind: 'wall', x: 1185, y: 255, width: 28, height: 165 },
+    { kind: 'wall', x: 1185, y: 565, width: 28, height: 165 },
+  ],
+  waves: [
+    [
+      { role: 'laser_sniper', x: 1120, y: 410, facing: Math.PI },
+      { role: 'laser_sniper', x: 855, y: 165, facing: Math.PI },
+      { role: 'drone', x: 555, y: 285, facing: Math.PI },
+      { role: 'drone', x: 905, y: 655, facing: Math.PI },
+      { role: 'riot_shield', x: 745, y: 385, facing: Math.PI },
+      { role: 'assault', x: 640, y: 385, facing: Math.PI },
+      { role: 'rifleman', x: 1085, y: 295, facing: Math.PI },
+      // 3 ship officer HVTs
+      { role: 'heavy', x: 1320, y: 245, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 1320, y: 575, hvt: true, facing: Math.PI },
+      { role: 'heavy', x: 475, y: 140, hvt: true, facing: Math.PI / 2 },
+    ],
+  ],
+};
+
+// ==================== 2-5: MODERN CROSSROAD PLAZA DOMINATION (Fixed 960x580) ====================
 
 export const MAP_MOD_3_CROSSROAD_DOM: BattlefieldConfig = {
   mode: 'domination',
@@ -283,8 +434,8 @@ export const MAP_MOD_3_CROSSROAD_DOM: BattlefieldConfig = {
       { role: 'assault', x: 865, y: 150 },
       { role: 'assault', x: 865, y: 290 },
       { role: 'assault', x: 865, y: 430 },
-      { role: 'rifleman', x: 790, y: 210 },
-      { role: 'sniper', x: 890, y: 370 },
+      { role: 'riot_shield', x: 790, y: 210 },
+      { role: 'laser_sniper', x: 890, y: 370 },
     ],
   ],
 };
