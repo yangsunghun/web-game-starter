@@ -1,5 +1,6 @@
 import type { AppState, PlayState } from '../app/store';
 import { getStageById } from '../core/campaign/progression';
+import type { MissionEvaluationResult } from '../core/missions/mission-evaluator';
 import type { UpgradeId } from '../core/modes/defense-economy';
 import { GAME_MODES } from '../core/modes/mode-engine';
 import { ERA_THEMES } from '../domain/eras';
@@ -246,6 +247,22 @@ export function createHudView(
     ui.messageUnlocks.hidden = false;
   }
 
+  function renderVictoryMissions(results: readonly MissionEvaluationResult[], hasDebrief: boolean) {
+    if (results.length === 0) {
+      ui.messageMissions.hidden = true;
+      ui.messageMissions.innerHTML = '';
+    } else {
+      ui.messageMissions.innerHTML = results
+        .map(
+          (r) =>
+            `<div class="message-mission-row${r.passed ? ' pass' : ''}"><span>${r.passed ? '★' : '☆'} ${r.spec.label}</span><span class="mission-badge">${r.passed ? 'PASS' : 'MISS'}</span></div>`,
+        )
+        .join('');
+      ui.messageMissions.hidden = false;
+    }
+    ui.messageDebrief.hidden = !hasDebrief;
+  }
+
   function applyPlayState(next: PlayState, pendingNextStageId: string | null, detail = '') {
     ui.shell.dataset.state = next;
     ui.viewport.dataset.state = next;
@@ -272,6 +289,8 @@ export function createHudView(
     ui.messageNext.hidden = !(next === 'victory' && pendingNextStageId !== null);
     if (next !== 'victory') {
       ui.messageUnlocks.hidden = true;
+      ui.messageMissions.hidden = true;
+      ui.messageDebrief.hidden = true;
     }
 
     const titles: Record<PlayState, string> = {
@@ -301,6 +320,7 @@ export function createHudView(
     initUpgradeButtons,
     renderHud,
     renderUnlockBanner,
+    renderVictoryMissions,
     applyPlayState,
   };
 }

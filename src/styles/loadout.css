@@ -92,6 +92,13 @@
   color: var(--muted);
 }
 
+.loadout-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .deploy-btn {
   min-height: 42px;
   padding: 8px 24px;

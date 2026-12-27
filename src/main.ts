@@ -6,9 +6,10 @@ import {
   getStageById,
   getUnlockedThrowables,
   getUnlockedWeapons,
-  recordStageClear,
-  recordStageScore,
+  recordBattleOutcome,
 } from './core/campaign/progression';
+import { getAchievementById } from './domain/achievements';
+import { getDebriefForStage } from './domain/dialogue';
 import { getWeaponById } from './domain/weapons';
 import { DirectionInput } from './core/direction-input';
 import { MAX_LOADOUT_SLOTS, validateLoadout } from './core/loadout/loadout';
@@ -21,7 +22,9 @@ import { queryUiElements } from './ui/dom';
 import { createHudView } from './ui/hud-view';
 import { getHudIconSvg, getOrderIconSvg, type HudIconKind } from './ui/icons';
 import { renderLoadoutView } from './ui/loadout-view';
+import { renderRecordsView } from './ui/records-view';
 import { renderTitleView } from './ui/title-view';
+import { showToast } from './ui/toast';
 
 const ui = queryUiElements();
 const store = createAppStore();
@@ -81,6 +84,19 @@ function setBriefingView(view: BriefingView) {
   renderBriefing();
 }
 
+function notifyAchievements(ids: readonly string[]) {
+  for (const id of ids) {
+    const spec = getAchievementById(id);
+    if (!spec) continue;
+    showToast(ui.toastStack, {
+      eyebrow: 'COMMENDATION',
+      title: spec.title,
+      detail: spec.description,
+      variant: 'medal',
+    });
+  }
+}
+
 function renderBriefing() {
   syncSelectionToUnlocks();
   const currentStage = getStageById(state.selectedStageId);
@@ -90,6 +106,7 @@ function renderBriefing() {
   ui.viewTitle.hidden = view !== 'title';
   ui.viewCampaign.hidden = view !== 'campaign';
   ui.viewLoadout.hidden = view !== 'loadout' && view !== 'armory';
+  ui.viewRecords.hidden = view !== 'records';
 
   const activeEra: EraId =
     view === 'loadout'
@@ -115,6 +132,11 @@ function renderBriefing() {
         state.selectedTab = tab;
         setBriefingView('loadout');
       },
+    });
+  } else if (view === 'records') {
+    renderRecordsView(ui, state, listenerOptions, (category) => {
+      state.recordsFilter = category;
+      renderBriefing();
     });
   } else {
     renderLoadoutView(ui, state, listenerOptions, {
@@ -207,12 +229,12 @@ async function ensureGameAndStart(): Promise<void> {
         onAnnounce: (text) => {
           ui.announcement.textContent = text;
         },
-        onVictory: (hud) => {
+        onVictory: (hud, stats) => {
           if (state.playState === 'briefing') {
             host?.pause();
             return;
           }
-          const result = recordStageClear(state.progress, state.selectedStageId, hud.score);
+          const result = recordBattleOutcome(state.progress, state.selectedStageId, stats);
           state.progress = storage.save(result.nextProgress);
           state.pendingNextStageId = result.nextStageId;
 
@@ -227,22 +249,27 @@ async function ensureGameAndStart(): Promise<void> {
             }
           }
           hudView.renderUnlockBanner(result.newlyUnlockedWeapons, result.newlyUnlockedThrowables);
+          hudView.renderVictoryMissions(
+            result.missionResults,
+            Boolean(getDebriefForStage(state.selectedStageId)),
+          );
           hudView.renderHud(state, hud, getStorageText());
+          notifyAchievements(result.newlyUnlockedAchievements);
           setState(
             'victory',
             `STAGE ${stage.code} | KILL ${hud.kills} | SCORE ${formatScore.format(hud.score)}`,
           );
         },
-        onDefeat: (hud) => {
+        onDefeat: (hud, stats) => {
           if (state.playState === 'briefing') {
             host?.pause();
             return;
           }
-          state.progress = storage.save(
-            recordStageScore(state.progress, state.selectedStageId, hud.score),
-          );
+          const result = recordBattleOutcome(state.progress, state.selectedStageId, stats);
+          state.progress = storage.save(result.nextProgress);
           state.pendingNextStageId = null;
           hudView.renderHud(state, hud, getStorageText());
+          notifyAchievements(result.newlyUnlockedAchievements);
           setState(
             'defeat',
             `STAGE ${stage.code} | KILL ${hud.kills} | SCORE ${formatScore.format(hud.score)}`,
@@ -320,8 +347,12 @@ ui.menuEvents.addEventListener(
   },
   listenerOptions,
 );
+ui.menuRecords.addEventListener('click', () => setBriefingView('records'), listenerOptions);
 ui.campaignBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
 ui.campaignArmoryBtn.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
+ui.campaignRecordsBtn.addEventListener('click', () => setBriefingView('records'), listenerOptions);
+ui.recordsBack.addEventListener('click', () => setBriefingView('title'), listenerOptions);
+ui.recordsToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
 ui.armoryToCampaign.addEventListener('click', () => setBriefingView('campaign'), listenerOptions);
 ui.loadoutBack.addEventListener(
   'click',

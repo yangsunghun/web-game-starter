@@ -79,6 +79,10 @@
                     <span>이벤트 작전</span>
                     <small>해변 상륙, 사방 방어</small>
                   </button>
+                  <button type="button" id="menu-records" class="ew-menu-row">
+                    <span>임무 및 훈장</span>
+                    <small id="menu-records-sub">0 / 20 훈장</small>
+                  </button>
                 </nav>
               </div>
 
@@ -112,6 +116,7 @@
                 aria-label="캠페인 선택"
               ></div>
               <div class="subview-actions">
+                <button type="button" id="campaign-records-btn" class="btn secondary">훈장</button>
                 <button type="button" id="campaign-armory-btn" class="btn secondary">ARMORY</button>
                 <button type="button" id="reset-progress" class="btn secondary danger-ghost">
                   초기화
@@ -151,6 +156,7 @@
                   </div>
                   <strong id="dossier-title">참호 벙커 잠입 암살</strong>
                   <div id="dossier-rewards" class="dossier-rewards"></div>
+                  <div id="dossier-missions" class="dossier-missions"></div>
                 </div>
               </div>
 
@@ -160,6 +166,9 @@
               </div>
 
               <div class="loadout-cta">
+                <button type="button" id="loadout-briefing-btn" class="btn secondary briefing-btn">
+                  작전 브리핑
+                </button>
                 <button type="button" id="start-battle" class="btn deploy-btn">출격 DEPLOY</button>
                 <button type="button" id="armory-to-campaign" class="btn primary" hidden>
                   작전 선택
@@ -202,6 +211,33 @@
 
               <div id="armory-grid" class="armory-grid" role="group" aria-label="무기고"></div>
             </div>
+          </div>
+        </div>
+
+        <!-- VIEW 5: RECORDS (MISSIONS & ACHIEVEMENTS GALLERY) -->
+        <div id="view-records" class="briefing-view view-records" hidden>
+          <div class="records-shell">
+            <div class="subview-bar">
+              <button type="button" id="records-back" class="btn secondary">TITLE</button>
+              <div class="records-title-block">
+                <strong>RECORDS 임무 및 훈장</strong>
+                <span>스테이지 전술 임무 별점 및 군사 훈장 기록</span>
+              </div>
+              <div class="subview-actions">
+                <button type="button" id="records-to-campaign" class="btn primary">
+                  작전 선택
+                </button>
+              </div>
+            </div>
+
+            <div id="records-summary" class="records-summary"></div>
+            <div
+              id="records-filters"
+              class="records-filters"
+              role="tablist"
+              aria-label="훈장 분류"
+            ></div>
+            <div id="records-grid" class="records-grid" role="group" aria-label="훈장 목록"></div>
           </div>
         </div>
 
@@ -387,7 +423,11 @@
             <strong id="message-title">LOADING</strong>
             <p id="message-detail"></p>
             <div id="message-unlocks" class="unlock-strip" hidden></div>
+            <div id="message-missions" class="message-missions" hidden></div>
             <div class="message-actions">
+              <button type="button" id="message-debrief" class="btn secondary" hidden>
+                작전 보고
+              </button>
               <button type="button" id="message-next" class="btn primary" hidden>
                 다음 스테이지
               </button>
@@ -401,6 +441,7 @@
         </div>
       </section>
 
+      <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
       <p id="announcement" class="sr-only" role="status"></p>
       <noscript><p>이 게임을 실행하려면 JavaScript가 필요합니다.</p></noscript>
     </main>

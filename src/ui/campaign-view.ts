@@ -1,6 +1,7 @@
 import type { AppState } from '../app/store';
 import {
   CAMPAIGNS,
+  countStageMissionStars,
   EVENT_STAGES,
   getStagesByTab,
   isCampaignUnlocked,
@@ -72,6 +73,8 @@ export function renderCampaignView(
     const unlocked = isStageUnlocked(stage.id, state.progress);
     const cleared = state.progress.clearedStages.includes(stage.id);
     const bestScore = state.progress.stageBestScores[stage.id] ?? 0;
+    const missionStarsCount = countStageMissionStars(state.progress, stage.id);
+    const missionStarsText = `${'★'.repeat(missionStarsCount)}${'☆'.repeat(3 - missionStarsCount)}`;
     const diff =
       getMapForStage(stage.id, stage.mode, stage.era).difficulty ?? DEFAULT_STAGE_DIFFICULTY;
     const stars = `${'★'.repeat(diff.tier)}${'☆'.repeat(5 - diff.tier)}`;
@@ -100,6 +103,7 @@ export function renderCampaignView(
       <div class="stage-rewards"></div>
       <div class="stage-best">
         <span class="diff-badge tier-${diff.tier}">${stars} ${diff.label}</span>
+        <span class="mission-stars${missionStarsCount === 0 ? ' zero' : ''}" title="임무 달성 ${missionStarsCount}/3">${missionStarsText}</span>
         <span>BEST <strong>${formatScore.format(bestScore)}</strong></span>
       </div>
     `;

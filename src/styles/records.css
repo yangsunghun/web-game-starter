@@ -1,0 +1,400 @@
+/* ---- RECORDS GALLERY (MISSIONS & ACHIEVEMENTS) & TOASTS ---- */
+.view-records {
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 0%, #2a261955 0%, transparent 65%),
+    repeating-linear-gradient(0deg, transparent 0 3px, #00000022 3px 4px), #0d100c;
+}
+
+.records-shell {
+  width: min(1220px, 100%);
+  height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(26px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.records-title-block {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.records-title-block strong {
+  font-size: 1.02rem;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.records-title-block span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.records-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px)) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.records-kpi {
+  border: 1px solid var(--line-hi);
+  background: var(--glass);
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+}
+
+.records-kpi span {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.records-kpi strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  color: #fff6dc;
+}
+
+.records-bar {
+  height: 6px;
+  background: #10150e;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.records-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.records-bar.gold > span {
+  background: var(--accent);
+}
+
+.records-dossier {
+  border: 1px solid var(--line);
+  background: var(--glass);
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+.dossier-stat {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: center;
+}
+
+.dossier-stat span {
+  font-size: 0.68rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dossier-stat strong {
+  font-size: 1.15rem;
+  color: #ebe8d8;
+  font-variant-numeric: tabular-nums;
+}
+
+.records-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.records-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 16px;
+}
+
+.medal-card {
+  border: 1px solid var(--line);
+  background: #11150fd9;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.medal-card.unlocked {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, #252216ee 0%, #131710ee 100%);
+  box-shadow: 0 8px 20px #00000088;
+}
+
+.medal-card.locked {
+  opacity: 0.62;
+}
+
+.medal-card.classified {
+  border-style: dashed;
+}
+
+.medal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.medal-cat {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.medal-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.medal-status.ok {
+  color: var(--accent);
+}
+
+.medal-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.medal-emblem {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-hi);
+  background: #0d120c;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  flex: none;
+}
+
+.medal-card.unlocked .medal-emblem {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #2b2413;
+}
+
+.medal-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.medal-text strong {
+  font-size: 0.88rem;
+  color: #f4efd9;
+}
+
+.medal-text small {
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: #b4baa5;
+}
+
+/* Compact mission stars on stage cards */
+.mission-stars {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.mission-stars.zero {
+  color: #6a7360;
+}
+
+/* Compact mission chips in loadout dossier */
+.dossier-missions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.mission-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  background: #0e130dcc;
+  font-size: 0.66rem;
+  color: #c5cbb6;
+  white-space: nowrap;
+}
+
+.mission-chip.done {
+  border-color: #4f9e6b;
+  color: #8eeab0;
+  background: #102418dd;
+}
+
+.briefing-btn {
+  position: relative;
+  white-space: nowrap;
+}
+
+.briefing-btn.has-unread::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--event);
+  border: 1px solid #0d100c;
+}
+
+/* Victory overlay mission checklist */
+.message-missions {
+  display: grid;
+  gap: 5px;
+  width: min(360px, 100%);
+  margin: 4px auto 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-hi);
+  background: #0e130dd9;
+  text-align: left;
+}
+
+.message-mission-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #c7cdb8;
+}
+
+.message-mission-row.pass {
+  color: #a9f2c2;
+}
+
+.message-mission-row .mission-badge {
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+}
+
+/* Real-time toast stack */
+.toast-stack {
+  position: fixed;
+  top: 52px;
+  right: 16px;
+  z-index: 60;
+  display: grid;
+  gap: 8px;
+  width: min(310px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast-card {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-left: 4px solid var(--accent);
+  background: #0f140ee8;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 28px #000000cc;
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+
+.toast-card.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.toast-card.leaving {
+  opacity: 0;
+  transform: translateX(24px);
+}
+
+.toast-card.mission {
+  border-color: var(--ok);
+  border-left-color: var(--ok);
+}
+
+.toast-card.trust {
+  border-color: #7eb2c9;
+  border-left-color: #7eb2c9;
+}
+
+.toast-eyebrow {
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+
+.toast-card.mission .toast-eyebrow {
+  color: var(--ok);
+}
+
+.toast-card.trust .toast-eyebrow {
+  color: #93cbe4;
+}
+
+.toast-title {
+  font-size: 0.9rem;
+  color: #fff6dc;
+}
+
+.toast-detail {
+  font-size: 0.72rem;
+  color: #b7beaa;
+}
+
+@media (max-width: 960px) {
+  .records-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .records-dossier {
+    grid-column: 1 / -1;
+  }
+  .records-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .records-dossier {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .records-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toast-stack {
+    top: 46px;
+    right: 10px;
+  }
+}

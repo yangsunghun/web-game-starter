@@ -9,12 +9,13 @@ import {
   type StageId,
 } from '../core/campaign/progression';
 import { validateLoadout } from '../core/loadout/loadout';
+import type { AchievementCategory } from '../domain/achievements';
 import type { EraId, ThrowableId, WeaponId } from '../domain/types';
 
 export type PlayState =
   'briefing' | 'loading' | 'countdown' | 'playing' | 'paused' | 'victory' | 'defeat' | 'error';
 
-export type BriefingView = 'title' | 'campaign' | 'loadout' | 'armory';
+export type BriefingView = 'title' | 'campaign' | 'loadout' | 'armory' | 'records';
 
 export type AppState = {
   progress: CampaignProgress;
@@ -26,6 +27,7 @@ export type AppState = {
   selectedLoadoutByEra: Record<EraId, WeaponId[]>;
   selectedLoadout: WeaponId[];
   armoryFilter: 'all' | EraId;
+  recordsFilter: 'all' | AchievementCategory;
   recentlyUnlocked: Set<WeaponId>;
   pendingNextStageId: StageId | null;
 };
@@ -64,6 +66,7 @@ export function createAppStore() {
     selectedLoadoutByEra,
     selectedLoadout: selectedLoadoutByEra[initialEra],
     armoryFilter: 'all',
+    recordsFilter: 'all',
     recentlyUnlocked: new Set<WeaponId>(),
     pendingNextStageId: null,
   };

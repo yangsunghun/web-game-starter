@@ -10,7 +10,9 @@ import {
 import { MAX_LOADOUT_SLOTS, toggleLoadoutWeapon } from '../core/loadout/loadout';
 import { GAME_MODES } from '../core/modes/mode-engine';
 import { ERA_ART_URLS } from '../domain/art-assets';
+import { getBriefingForStage } from '../domain/dialogue';
 import { ERA_THEMES } from '../domain/eras';
+import { getStageMissions } from '../domain/missions';
 import type { EraId, ThrowableId, WeaponId } from '../domain/types';
 import { getWeaponById, THROWABLES, WEAPONS } from '../domain/weapons';
 import type { UiElements } from './dom';
@@ -42,6 +44,7 @@ export function renderLoadoutView(
   ui.armoryHeader.hidden = !isArmoryOnly;
   ui.startBattle.hidden = isArmoryOnly;
   ui.armoryToCampaign.hidden = !isArmoryOnly;
+  ui.loadoutBriefingBtn.hidden = isArmoryOnly;
   ui.loadoutSlotsBar.hidden = isArmoryOnly;
   ui.armoryHeaderSub.textContent = `해금 ${unlockedWeapons.size} / ${WEAPONS.length}, 투척 ${unlockedThrowables.size} / ${THROWABLES.length} (스테이지 클리어로 추가 해금)`;
 
@@ -64,6 +67,21 @@ export function renderLoadoutView(
   } else {
     renderRewardChips(ui.dossierRewards, currentStage.rewardWeapons, currentStage.rewardThrowables);
   }
+
+  const stageMissions = getStageMissions(currentStage.id);
+  const completedMissions = new Set(state.progress.stageMissions[currentStage.id] ?? []);
+  ui.dossierMissions.innerHTML = stageMissions
+    .map((mission) => {
+      const done = completedMissions.has(mission.id);
+      return `<span class="mission-chip${done ? ' done' : ''}">${done ? '✓' : '○'} ${mission.label}</span>`;
+    })
+    .join('');
+
+  const briefingScene = getBriefingForStage(currentStage.id);
+  const hasUnreadBriefing = Boolean(
+    briefingScene && !state.progress.seenDialogues.includes(briefingScene.id),
+  );
+  ui.loadoutBriefingBtn.classList.toggle('has-unread', hasUnreadBriefing);
 
   ui.loadoutPreview.innerHTML = '';
   const fixedKit = currentStage.fixedKit;
