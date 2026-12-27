@@ -1,0 +1,115 @@
+import type { BattleWorldState } from '../world-state';
+
+export function updateVisualEffects(world: BattleWorldState, dtMs: number, dtSec: number): void {
+  for (let i = world.beams.length - 1; i >= 0; i -= 1) {
+    const b = world.beams[i]!;
+    b.lifeMs -= dtMs;
+    if (b.lifeMs <= 0) world.beams.splice(i, 1);
+  }
+  for (let i = world.lightningBolts.length - 1; i >= 0; i -= 1) {
+    const l = world.lightningBolts[i]!;
+    l.lifeMs -= dtMs;
+    if (l.lifeMs <= 0) world.lightningBolts.splice(i, 1);
+  }
+  for (let i = world.explosions.length - 1; i >= 0; i -= 1) {
+    const e = world.explosions[i]!;
+    e.lifeMs -= dtMs;
+    if (e.lifeMs <= 0) world.explosions.splice(i, 1);
+  }
+  for (let i = world.muzzleFlashes.length - 1; i >= 0; i -= 1) {
+    const m = world.muzzleFlashes[i]!;
+    m.lifeMs -= dtMs;
+    if (m.lifeMs <= 0) world.muzzleFlashes.splice(i, 1);
+  }
+  for (let i = world.particles.length - 1; i >= 0; i -= 1) {
+    const p = world.particles[i]!;
+    p.lifeMs -= dtMs;
+    if (p.lifeMs <= 0) {
+      world.particles.splice(i, 1);
+      continue;
+    }
+    const drag = Math.max(0, 1 - p.drag * dtSec);
+    p.vx *= drag;
+    p.vy *= drag;
+    p.x += p.vx * dtSec;
+    p.y += p.vy * dtSec;
+  }
+  for (let i = world.shellCasings.length - 1; i >= 0; i -= 1) {
+    const s = world.shellCasings[i]!;
+    s.lifeMs -= dtMs;
+    if (s.lifeMs <= 0) {
+      world.shellCasings.splice(i, 1);
+      continue;
+    }
+    const drag = Math.max(0, 1 - 6.5 * dtSec);
+    s.vx *= drag;
+    s.vy *= drag;
+    s.spin *= drag;
+    s.x += s.vx * dtSec;
+    s.y += s.vy * dtSec;
+    s.angle += s.spin * dtSec;
+  }
+  for (let i = world.noiseRings.length - 1; i >= 0; i -= 1) {
+    const r = world.noiseRings[i]!;
+    r.lifeMs -= dtMs;
+    if (r.lifeMs <= 0) world.noiseRings.splice(i, 1);
+  }
+  for (let i = world.meleeSlashes.length - 1; i >= 0; i -= 1) {
+    const m = world.meleeSlashes[i]!;
+    m.lifeMs -= dtMs;
+    if (m.lifeMs <= 0) world.meleeSlashes.splice(i, 1);
+  }
+}
+
+export function spawnSparks(
+  world: BattleWorldState,
+  x: number,
+  y: number,
+  color: number,
+  count: number,
+  maxSpeed: number,
+): void {
+  for (let i = 0; i < count; i += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (0.25 + Math.random() * 0.75) * maxSpeed;
+    const life = 180 + Math.random() * 220;
+    world.particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 2.2 + Math.random() * 3.2,
+      color,
+      lifeMs: life,
+      maxLifeMs: life,
+      drag: 3.2,
+    });
+  }
+}
+
+export function pushLightningBolt(
+  world: BattleWorldState,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  color: number,
+): void {
+  const segments = 5;
+  const points: { x: number; y: number }[] = [{ x: x1, y: y1 }];
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  for (let i = 1; i < segments; i += 1) {
+    const t = i / segments;
+    const jitter = (Math.random() - 0.5) * 20;
+    points.push({
+      x: x1 + dx * t + nx * jitter,
+      y: y1 + dy * t + ny * jitter,
+    });
+  }
+  points.push({ x: x2, y: y2 });
+  world.lightningBolts.push({ points, color, lifeMs: 190, maxLifeMs: 190 });
+}

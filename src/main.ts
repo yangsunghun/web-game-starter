@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import { createAppStore, type BriefingView, type PlayState } from './app/store';
 import { SoundEngine } from './audio/sfx';
 import {
@@ -14,7 +13,8 @@ import { DirectionInput } from './core/direction-input';
 import { MAX_LOADOUT_SLOTS, validateLoadout } from './core/loadout/loadout';
 import { COVER_ART_URL } from './domain/art-assets';
 import type { EraId, SquadOrder } from './domain/types';
-import { BattleScene } from './game/battle-scene';
+import type { BattleHost } from './game/game-host';
+import type { BattleStartConfig } from './game/types';
 import { renderCampaignView } from './ui/campaign-view';
 import { queryUiElements } from './ui/dom';
 import { createHudView } from './ui/hud-view';
@@ -34,12 +34,13 @@ const listenerOptions = { signal: listeners.signal };
 
 let resetArmed = false;
 let resetTimer: number | undefined;
-let scene: BattleScene | undefined;
-let game: Phaser.Game | undefined;
+let host: BattleHost | undefined;
+let hostPromise: Promise<typeof import('./game/game-host')> | null = null;
+let launchToken = 0;
 
 const hudView = createHudView(ui, listenerOptions, (id) => {
-  if (state.playState !== 'playing' || !scene) return;
-  scene.buyUpgrade(id);
+  if (state.playState !== 'playing' || !host) return;
+  host.buyUpgrade(id);
 });
 
 function getStorageText(): string {
@@ -137,19 +138,13 @@ function setState(next: PlayState, detail = '') {
   hudView.applyPlayState(next, state.pendingNextStageId, detail);
 }
 
-function syncGameScale() {
-  if (!game || ui.workspace.hidden) return;
-  game.scale.getParentBounds();
-  game.scale.refresh();
-}
-
-function ensureGameAndStart() {
+async function ensureGameAndStart(): Promise<void> {
   syncSelectionToUnlocks();
   const stage = getStageById(state.selectedStageId);
   const unlockedWeapons = getUnlockedWeapons(state.progress);
   const unlockedThrowables = getUnlockedThrowables(state.progress);
   const fixedKit = stage.fixedKit;
-  const config = {
+  const config: BattleStartConfig = {
     stageId: stage.id,
     mode: stage.mode,
     era: stage.era,
@@ -163,38 +158,45 @@ function ensureGameAndStart() {
         : 'frag',
   };
 
+  const token = ++launchToken;
   state.pendingNextStageId = null;
   setState('loading');
   ui.announcement.textContent = '';
 
   try {
-    if (!game || !scene) {
-      scene = new BattleScene({
+    if (!host) {
+      hostPromise ??= import('./game/game-host');
+      const { createBattleHost } = await hostPromise;
+      if (token !== launchToken || state.playState === 'briefing') return;
+
+      host = createBattleHost({
+        parentId: 'game',
+        isHidden: () => ui.workspace.hidden,
         input,
         sound,
         initialConfig: config,
         onCountdown: (hud) => {
           if (state.playState === 'briefing') {
-            scene?.scene.pause();
+            host?.pause();
             return;
           }
           setState('countdown');
-          syncGameScale();
+          host?.syncScale();
           hudView.renderHud(state, hud, getStorageText());
         },
         onReady: (hud) => {
           if (state.playState === 'briefing') {
-            scene?.scene.pause();
+            host?.pause();
             return;
           }
           setState('playing');
-          syncGameScale();
+          host?.syncScale();
           hudView.renderHud(state, hud, getStorageText());
           if (document.hidden) togglePause();
         },
         onHudUpdate: (hud) => {
           if (state.playState === 'briefing') {
-            scene?.scene.pause();
+            host?.pause();
             return;
           }
           hudView.renderHud(state, hud, getStorageText());
@@ -204,7 +206,7 @@ function ensureGameAndStart() {
         },
         onVictory: (hud) => {
           if (state.playState === 'briefing') {
-            scene?.scene.pause();
+            host?.pause();
             return;
           }
           const result = recordStageClear(state.progress, state.selectedStageId, hud.score);
@@ -231,7 +233,7 @@ function ensureGameAndStart() {
         },
         onDefeat: (hud) => {
           if (state.playState === 'briefing') {
-            scene?.scene.pause();
+            host?.pause();
             return;
           }
           state.progress = storage.save(
@@ -245,36 +247,20 @@ function ensureGameAndStart() {
           );
         },
       });
-
-      game = new Phaser.Game({
-        type: Phaser.AUTO,
-        backgroundColor: '#121610',
-        scale: {
-          parent: 'game',
-          mode: Phaser.Scale.FIT,
-          autoCenter: Phaser.Scale.CENTER_BOTH,
-          width: 960,
-          height: 580,
-        },
-        physics: {
-          default: 'arcade',
-          arcade: { fixedStep: true, fps: 60, debug: false },
-        },
-        scene: [scene],
-      });
     } else {
-      syncGameScale();
-      scene.startBattle(config);
-      window.requestAnimationFrame(syncGameScale);
+      host.startBattle(config);
     }
   } catch (error) {
+    hostPromise = null;
+    if (token !== launchToken) return;
     setState('error', error instanceof Error ? error.message : String(error));
   }
 }
 
 function openBriefing(view: BriefingView = 'campaign') {
-  if (scene && scene.scene.isActive()) {
-    scene.scene.pause();
+  launchToken += 1;
+  if (host?.isActive()) {
+    host.pause();
   }
   const current = getStageById(state.selectedStageId);
   state.selectedTab = current.isEvent ? 'event' : current.campaignId;
@@ -283,12 +269,12 @@ function openBriefing(view: BriefingView = 'campaign') {
 }
 
 function togglePause() {
-  if (!scene) return;
+  if (!host) return;
   if (state.playState === 'playing') {
-    scene.scene.pause();
+    host.pause();
     setState('paused');
   } else if (state.playState === 'paused') {
-    scene.scene.resume();
+    host.resume();
     setState('playing');
   }
 }
@@ -299,7 +285,7 @@ function restart() {
     window.location.reload();
     return;
   }
-  ensureGameAndStart();
+  void ensureGameAndStart();
 }
 
 // Navigation wiring
@@ -393,7 +379,13 @@ for (const tab of ui.filterTabs) {
   );
 }
 
-ui.startBattle.addEventListener('click', ensureGameAndStart, listenerOptions);
+ui.startBattle.addEventListener(
+  'click',
+  () => {
+    void ensureGameAndStart();
+  },
+  listenerOptions,
+);
 ui.openBriefing.addEventListener('click', () => openBriefing('campaign'), listenerOptions);
 ui.messageBriefing.addEventListener('click', () => openBriefing('campaign'), listenerOptions);
 ui.pause.addEventListener('click', togglePause, listenerOptions);
@@ -422,7 +414,7 @@ ui.mute.addEventListener(
 ui.meleeBtn.addEventListener(
   'click',
   () => {
-    if (state.playState === 'playing' && scene) scene.triggerMelee();
+    if (state.playState === 'playing' && host) host.triggerMelee();
   },
   listenerOptions,
 );
@@ -430,7 +422,7 @@ ui.meleeBtn.addEventListener(
 ui.grenadeBtn.addEventListener(
   'click',
   () => {
-    if (state.playState === 'playing' && scene) scene.throwGrenade();
+    if (state.playState === 'playing' && host) host.throwGrenade();
   },
   listenerOptions,
 );
@@ -439,8 +431,8 @@ for (const button of ui.weaponButtons) {
   button.addEventListener(
     'click',
     () => {
-      if (state.playState !== 'playing' || !scene) return;
-      scene.selectWeapon(Number(button.dataset.weaponSlot));
+      if (state.playState !== 'playing' || !host) return;
+      host.selectWeapon(Number(button.dataset.weaponSlot));
     },
     listenerOptions,
   );
@@ -450,8 +442,8 @@ for (const button of ui.orderButtons) {
   button.addEventListener(
     'click',
     () => {
-      if (state.playState !== 'playing' || !scene) return;
-      scene.setSquadOrder(button.dataset.order as SquadOrder);
+      if (state.playState !== 'playing' || !host) return;
+      host.setSquadOrder(button.dataset.order as SquadOrder);
     },
     listenerOptions,
   );
@@ -512,7 +504,7 @@ if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     listeners.abort();
     input.destroy();
-    game?.destroy(true);
+    host?.destroy();
   });
 }
 
