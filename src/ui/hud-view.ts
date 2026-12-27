@@ -1,0 +1,304 @@
+import type { AppState, PlayState } from '../app/store';
+import { getStageById } from '../core/campaign/progression';
+import type { UpgradeId } from '../core/modes/defense-economy';
+import { GAME_MODES } from '../core/modes/mode-engine';
+import { ERA_THEMES } from '../domain/eras';
+import type { SquadOrder, ThrowableId, WeaponId } from '../domain/types';
+import { getThrowableById, getWeaponById } from '../domain/weapons';
+import type { BattleHudState } from '../scenes/battle-scene';
+import type { UiElements } from './dom';
+import { getThrowableIconSvg } from './icons';
+import { getWeaponArtImg } from './reward-chips';
+
+const ORDER_LABELS: Record<SquadOrder, string> = {
+  follow: '따라와',
+  charge: '돌격',
+  hold: '위치 사수',
+};
+
+const formatScore = new Intl.NumberFormat('ko-KR');
+
+export function createHudView(
+  ui: UiElements,
+  listenerOptions: AddEventListenerOptions,
+  onBuyUpgrade: (id: UpgradeId) => void,
+) {
+  const upgradeButtonMap = new Map<UpgradeId, HTMLButtonElement>();
+  let lastDomPointsKey = '';
+
+  function initUpgradeButtons() {
+    const specs: { id: UpgradeId; label: string }[] = [
+      { id: 'reinforce', label: '분대 증원' },
+      { id: 'turret', label: '자동 포탑' },
+      { id: 'firepower', label: '화력 강화' },
+      { id: 'supply', label: '응급 보급' },
+    ];
+    ui.upgradeGrid.innerHTML = '';
+    for (const spec of specs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'upgrade-btn';
+      btn.dataset.upgrade = spec.id;
+      btn.innerHTML = `<strong>${spec.label}</strong><span>-</span><small>-</small>`;
+      btn.addEventListener('click', () => onBuyUpgrade(spec.id), listenerOptions);
+      ui.upgradeGrid.appendChild(btn);
+      upgradeButtonMap.set(spec.id, btn);
+    }
+  }
+
+  function renderUpgradeButtons(playState: PlayState, hud: BattleHudState) {
+    for (const up of hud.upgrades) {
+      const btn = upgradeButtonMap.get(up.id);
+      if (!btn) continue;
+      btn.disabled = playState !== 'playing' || !up.enabled;
+      const labelEl = btn.querySelector('strong');
+      const costEl = btn.querySelector('span');
+      const detailEl = btn.querySelector('small');
+      if (labelEl) labelEl.textContent = up.label;
+      if (costEl) costEl.textContent = `${up.cost}G`;
+      if (detailEl) detailEl.textContent = up.detail;
+    }
+  }
+
+  function renderHud(state: AppState, hud: BattleHudState, storageText: string) {
+    const stage = getStageById(state.selectedStageId);
+    const modeMeta = GAME_MODES.find((m) => m.id === hud.mode) ?? GAME_MODES[0]!;
+    const eraTheme = ERA_THEMES[hud.era];
+    ui.shell.dataset.era = hud.era;
+    ui.modeBadge.textContent = `${stage.code} ${modeMeta.subtitle}`;
+    ui.eraBadge.textContent = eraTheme.badge;
+    ui.eraBadge.classList.toggle('future', hud.era === 'future');
+    ui.modeLabel.textContent = modeMeta.name;
+
+    ui.orderGroup.hidden = hud.mode === 'stealth';
+    if (hud.mode === 'stealth') {
+      ui.defenseShop.hidden = true;
+      ui.dominationBar.hidden = true;
+      ui.stealthStatus.hidden = false;
+      const alertLabel =
+        hud.stealthAlert === 'alert'
+          ? 'ALERT'
+          : hud.stealthAlert === 'suspicious'
+            ? 'CAUTION'
+            : 'GHOST';
+      ui.stealthStatus.textContent = alertLabel;
+      ui.stealthStatus.classList.toggle('suspicious', hud.stealthAlert === 'suspicious');
+      ui.stealthStatus.classList.toggle('alert', hud.stealthAlert === 'alert');
+      ui.objectiveStatus.textContent = `HVT ${hud.hvtRemaining}/${hud.hvtTotal}`;
+    } else if (hud.mode === 'defense') {
+      ui.stealthStatus.hidden = true;
+      ui.objectiveStatus.textContent = `HQ ${hud.hqHp}/${hud.hqMaxHp} | WAVE ${hud.wave}/${hud.totalWaves}`;
+      ui.defenseShop.hidden = false;
+      ui.dominationBar.hidden = true;
+      ui.gold.textContent = formatScore.format(hud.gold);
+      ui.hqHp.textContent = `${hud.hqHp} / ${hud.hqMaxHp}`;
+      renderUpgradeButtons(state.playState, hud);
+    } else if (hud.mode === 'domination' && hud.domination) {
+      ui.stealthStatus.hidden = true;
+      ui.defenseShop.hidden = true;
+      ui.dominationBar.hidden = false;
+      ui.objectiveStatus.textContent = `TARGET ${hud.domination.targetScore}`;
+      const d = hud.domination;
+      ui.dominationBar.dataset.target = String(d.targetScore);
+      ui.domAllyScore.textContent = String(d.allyScore);
+      ui.domEnemyScore.textContent = String(d.enemyScore);
+      ui.domAllyFill.style.width = `${Math.min(100, (d.allyScore / d.targetScore) * 100)}%`;
+      ui.domEnemyFill.style.width = `${Math.min(100, (d.enemyScore / d.targetScore) * 100)}%`;
+      const domKey = d.points
+        .map((pt) => `${pt.label}:${pt.contested ? 'contested' : pt.owner}`)
+        .join('|');
+      if (domKey !== lastDomPointsKey) {
+        lastDomPointsKey = domKey;
+        ui.domPoints.innerHTML = d.points
+          .map(
+            (pt) =>
+              `<span class="dom-point ${pt.contested ? 'contested' : pt.owner}">${pt.label}</span>`,
+          )
+          .join('');
+      }
+    } else {
+      ui.stealthStatus.hidden = true;
+      ui.defenseShop.hidden = true;
+      ui.dominationBar.hidden = true;
+      if (hud.captureActive) {
+        const pct = Math.round(hud.captureProgress * 100);
+        ui.objectiveStatus.textContent = hud.captureContested
+          ? `CONTESTED ${pct}%`
+          : `CAPTURE ${pct}%`;
+      } else {
+        ui.objectiveStatus.textContent = `WAVE ${hud.wave}/${hud.totalWaves} CAPTURE`;
+      }
+    }
+
+    const hpRatio = hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 0;
+    ui.hp.textContent = `${hud.hp} / ${hud.maxHp}`;
+    ui.hpBar.style.width = `${hpRatio}%`;
+    ui.hpBar.classList.toggle('low', hpRatio <= 32);
+
+    const active = hud.activeWeapon;
+    ui.weaponName.textContent = active.name;
+    if (ui.weaponIcon.dataset.weaponId !== active.id) {
+      ui.weaponIcon.dataset.weaponId = active.id;
+      ui.weaponIcon.innerHTML = getWeaponArtImg(active.id);
+    }
+    if (active.useHeat) {
+      const pct = Math.round(active.heatRatio * 100);
+      ui.ammo.textContent = active.overheated ? `과열 ${pct}%` : `열기 ${pct}%`;
+      ui.ammo.classList.add('heat');
+      ui.ammo.classList.toggle('overheated', active.overheated);
+    } else {
+      ui.ammo.textContent = active.reloading
+        ? '재장전 중...'
+        : `${active.ammo} / ${active.magSize}`;
+      ui.ammo.classList.remove('heat', 'overheated');
+    }
+
+    for (const button of ui.weaponButtons) {
+      const index = Number(button.dataset.weaponSlot);
+      const slot = hud.slots[index];
+      if (!slot) {
+        button.hidden = true;
+        continue;
+      }
+      button.hidden = false;
+      button.classList.toggle('active', slot.active);
+      button.classList.toggle('overheated', slot.overheated);
+      button.classList.toggle('future', slot.useHeat);
+      button.setAttribute('aria-pressed', String(slot.active));
+      const nameEl = button.querySelector('.slot-name');
+      if (nameEl) nameEl.textContent = slot.shortName;
+      const iconEl = button.querySelector<HTMLElement>('.slot-icon');
+      if (iconEl && iconEl.dataset.weaponId !== slot.id) {
+        iconEl.dataset.weaponId = slot.id;
+        iconEl.innerHTML = getWeaponArtImg(slot.id);
+      }
+      const fill = button.querySelector<HTMLElement>('.slot-meter-fill');
+      if (fill) {
+        const ratio = slot.useHeat
+          ? Math.min(1, slot.heatRatio)
+          : slot.reloading
+            ? slot.reloadRatio
+            : slot.magSize > 0
+              ? slot.ammo / slot.magSize
+              : 0;
+        fill.style.width = `${Math.round(ratio * 100)}%`;
+      }
+    }
+
+    if (ui.throwableIcon.dataset.throwableId !== hud.throwableId) {
+      ui.throwableIcon.dataset.throwableId = hud.throwableId;
+      ui.throwableIcon.innerHTML = getThrowableIconSvg(hud.throwableId);
+    }
+    ui.throwableLabel.textContent = hud.throwableName;
+    ui.grenadeCount.textContent = String(hud.grenades);
+    ui.grenadeBtn.disabled = state.playState !== 'playing' || hud.grenades <= 0;
+    ui.meleeBtn.disabled = state.playState !== 'playing' || !hud.meleeReady;
+    ui.meleeBtn.classList.toggle(
+      'ready-hit',
+      state.playState === 'playing' && hud.meleeInRange && hud.meleeReady,
+    );
+
+    ui.squadOrder.textContent = ORDER_LABELS[hud.squadOrder];
+    for (const button of ui.orderButtons) {
+      const isActive = button.dataset.order === hud.squadOrder;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    }
+
+    ui.wave.textContent =
+      hud.mode === 'domination'
+        ? 'LIVE'
+        : hud.mode === 'stealth'
+          ? `HVT ${hud.hvtRemaining}`
+          : `${hud.wave}/${hud.totalWaves}`;
+    ui.enemiesLeft.textContent = String(hud.enemiesRemaining);
+    ui.alliesAlive.textContent = String(hud.alliesAlive);
+    ui.kills.textContent = String(hud.kills);
+    ui.score.textContent = formatScore.format(hud.score);
+    ui.best.textContent = formatScore.format(
+      state.progress.stageBestScores[state.selectedStageId] ?? 0,
+    );
+    ui.storageStatus.textContent = storageText;
+    ui.briefingStorageStatus.textContent = storageText;
+  }
+
+  function renderUnlockBanner(weapons: readonly WeaponId[], throwables: readonly ThrowableId[]) {
+    if (weapons.length === 0 && throwables.length === 0) {
+      ui.messageUnlocks.hidden = true;
+      ui.messageUnlocks.innerHTML = '';
+      return;
+    }
+    const chips: string[] = [];
+    for (const wid of weapons) {
+      const w = getWeaponById(wid);
+      chips.push(`<span class="unlock-chip">${getWeaponArtImg(wid)}${w.name}</span>`);
+    }
+    for (const tid of throwables) {
+      const t = getThrowableById(tid);
+      chips.push(`<span class="unlock-chip">${getThrowableIconSvg(tid)}${t.name}</span>`);
+    }
+    ui.messageUnlocks.innerHTML = `
+      <div class="unlock-strip-title">NEW UNLOCK!</div>
+      <div class="unlock-strip-items">${chips.join('')}</div>
+    `;
+    ui.messageUnlocks.hidden = false;
+  }
+
+  function applyPlayState(next: PlayState, pendingNextStageId: string | null, detail = '') {
+    ui.shell.dataset.state = next;
+    ui.viewport.dataset.state = next;
+
+    const isBriefing = next === 'briefing';
+    const isCountdown = next === 'countdown';
+    const playing = next === 'playing';
+    const paused = next === 'paused';
+    const ended = next === 'victory' || next === 'defeat';
+
+    ui.briefing.hidden = !isBriefing;
+    ui.workspace.hidden = isBriefing;
+    ui.openBriefing.hidden = isBriefing;
+    ui.pause.hidden = isBriefing;
+    ui.restart.hidden = isBriefing;
+
+    ui.pause.disabled = !playing && !paused;
+    ui.pause.textContent = paused ? '계속' : '일시정지';
+    ui.restart.disabled = isBriefing || next === 'loading';
+    ui.grenadeBtn.disabled = !playing;
+    ui.message.hidden = playing || isBriefing || isCountdown;
+    ui.messageAction.hidden = !paused && !ended;
+    ui.messageBriefing.hidden = !paused && !ended;
+    ui.messageNext.hidden = !(next === 'victory' && pendingNextStageId !== null);
+    if (next !== 'victory') {
+      ui.messageUnlocks.hidden = true;
+    }
+
+    const titles: Record<PlayState, string> = {
+      briefing: '',
+      loading: 'LOADING',
+      countdown: '',
+      playing: '',
+      paused: 'PAUSED',
+      victory: 'STAGE CLEAR',
+      defeat: 'MISSION FAILED',
+      error: 'ERROR',
+    };
+    ui.messageTitle.textContent = titles[next];
+    ui.messageDetail.textContent = detail;
+    ui.messageAction.textContent = paused ? '계속' : '재출격';
+    ui.messageAction.className =
+      next === 'victory' && pendingNextStageId !== null ? 'btn secondary' : 'btn primary';
+
+    if (next === 'victory' && pendingNextStageId !== null) {
+      ui.messageNext.focus({ preventScroll: true });
+    } else if (ended) {
+      ui.messageAction.focus({ preventScroll: true });
+    }
+  }
+
+  return {
+    initUpgradeButtons,
+    renderHud,
+    renderUnlockBanner,
+    applyPlayState,
+  };
+}
