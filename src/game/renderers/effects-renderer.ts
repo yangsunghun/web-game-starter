@@ -37,26 +37,37 @@ export function renderEffects(g: Phaser.GameObjects.Graphics, input: EffectsRend
     const ny = p.vy / speed;
 
     if (p.kind === 'flame') {
-      const lifeRatio = Math.max(0.25, 1 - p.distanceTraveled / p.maxRange);
-      g.fillStyle(Math.random() > 0.45 ? 0xff7a22 : 0xffd24d, 0.72 * lifeRatio);
-      g.fillCircle(p.x, p.y, p.radius * (1.25 - 0.3 * lifeRatio));
+      const lifeRatio = Math.max(0.2, 1 - p.distanceTraveled / p.maxRange);
+      g.fillStyle(0x2e2119, 0.22 * lifeRatio);
+      g.fillCircle(p.x, p.y, p.radius * (1.7 - 0.35 * lifeRatio));
+      g.fillStyle(0xff6b1a, 0.62 * lifeRatio);
+      g.fillCircle(p.x, p.y, p.radius * (1.28 - 0.28 * lifeRatio));
+      g.fillStyle(0xffe07d, 0.75 * lifeRatio);
+      g.fillCircle(p.x, p.y, p.radius * 0.62);
     } else if (p.kind === 'arc_grenade') {
       const t = Math.min(1, p.distanceTraveled / Math.max(1, p.maxRange));
       const lift = Math.sin(t * Math.PI) * 28;
-      g.fillStyle(0x090b08, 0.35);
-      g.fillCircle(p.x, p.y, 4.5);
+      g.fillStyle(0x090b08, 0.32);
+      g.fillCircle(p.x, p.y, 5);
+      g.fillStyle(p.color, 0.32);
+      g.fillCircle(p.x, p.y - lift, p.radius * 1.9);
       g.fillStyle(p.color, 1);
       g.fillCircle(p.x, p.y - lift, p.radius);
     } else if (p.kind === 'rocket' || p.kind === 'homing') {
-      g.lineStyle(p.kind === 'homing' ? 4 : 5, p.kind === 'homing' ? 0xff9ef8 : 0xffd480, 0.9);
+      const col = p.kind === 'homing' ? 0xff9ef8 : 0xffbe5c;
+      g.lineStyle(p.kind === 'homing' ? 8 : 10, col, 0.28);
+      g.lineBetween(p.x - nx * 24, p.y - ny * 24, p.x, p.y);
+      g.lineStyle(p.kind === 'homing' ? 3.5 : 4.2, col, 0.92);
       g.lineBetween(p.x - nx * 16, p.y - ny * 16, p.x, p.y);
-      g.fillStyle(p.color, 1);
-      g.fillCircle(p.x, p.y, p.radius);
+      g.fillStyle(0xffffff, 0.96);
+      g.fillCircle(p.x, p.y, p.radius * 0.9);
     } else {
-      const tailLen = p.kind === 'pellet' ? 9 : p.overclocked ? 22 : 16;
-      g.lineStyle(p.kind === 'pellet' ? 2.2 : p.overclocked ? 3.8 : 2.8, p.color, 0.94);
+      const tailLen = p.kind === 'pellet' ? 11 : p.overclocked ? 26 : 19;
+      g.lineStyle(p.kind === 'pellet' ? 4.5 : p.overclocked ? 8 : 6, p.color, 0.28);
       g.lineBetween(p.x - nx * tailLen, p.y - ny * tailLen, p.x, p.y);
-      g.fillStyle(0xffffff, 0.95);
+      g.lineStyle(p.kind === 'pellet' ? 2 : p.overclocked ? 3.4 : 2.5, p.color, 0.95);
+      g.lineBetween(p.x - nx * tailLen * 0.85, p.y - ny * tailLen * 0.85, p.x, p.y);
+      g.fillStyle(0xffffff, 0.98);
       g.fillCircle(p.x, p.y, p.radius * 0.65);
     }
   }
@@ -110,42 +121,71 @@ export function renderEffects(g: Phaser.GameObjects.Graphics, input: EffectsRend
     const sin = Math.sin(m.angle);
     const px = -sin;
     const py = cos;
-    g.fillStyle(m.color, 0.72 * alpha);
+    // Soft ambient illumination halo around barrel muzzle
+    g.fillStyle(m.color, 0.22 * alpha);
+    g.fillCircle(m.x + cos * 6, m.y + sin * 6, m.size * 1.45);
+    // Directional gas spike & cross petals
+    g.fillStyle(m.color, 0.78 * alpha);
     g.fillTriangle(
-      m.x + cos * m.size * 1.4,
-      m.y + sin * m.size * 1.4,
+      m.x + cos * m.size * 1.75,
+      m.y + sin * m.size * 1.75,
       m.x + px * m.size * 0.55,
       m.y + py * m.size * 0.55,
       m.x - px * m.size * 0.55,
       m.y - py * m.size * 0.55,
     );
-    g.fillStyle(0xffffff, 0.92 * alpha);
-    g.fillCircle(m.x + cos * 2, m.y + sin * 2, m.size * 0.36 * alpha);
+    g.fillTriangle(
+      m.x + cos * 4 + px * m.size * 0.85,
+      m.y + sin * 4 + py * m.size * 0.85,
+      m.x - cos * 3,
+      m.y - sin * 3,
+      m.x + cos * 4 - px * m.size * 0.85,
+      m.y + sin * 4 - py * m.size * 0.85,
+    );
+    g.fillStyle(0xffffff, 0.96 * alpha);
+    g.fillCircle(m.x + cos * 3, m.y + sin * 3, m.size * 0.36 * alpha);
   }
 
   for (const e of input.explosions) {
     const progress = 1 - e.lifeMs / e.maxLifeMs;
-    const curRadius = e.radius * (0.3 + progress * 0.85);
+    const curRadius = e.radius * (0.28 + progress * 0.88);
     const alpha = Math.max(0, 1 - progress);
     if (e.ringOnly) {
-      g.fillStyle(e.color, 0.14 * alpha);
+      g.fillStyle(e.color, 0.16 * alpha);
       g.fillCircle(e.x, e.y, curRadius);
-      g.lineStyle(6 * alpha, e.color, 0.92 * alpha);
+      g.lineStyle(10 * alpha, e.color, 0.3 * alpha);
+      g.strokeCircle(e.x, e.y, curRadius);
+      g.lineStyle(4 * alpha, 0xd9ffff, 0.95 * alpha);
       g.strokeCircle(e.x, e.y, curRadius);
     } else {
-      g.fillStyle(e.color, 0.36 * alpha);
-      g.fillCircle(e.x, e.y, curRadius);
-      g.fillStyle(0xffe17d, 0.65 * alpha);
-      g.fillCircle(e.x, e.y, curRadius * 0.52);
-      g.lineStyle(4 * alpha, 0xffd088, 0.8 * alpha);
-      g.strokeCircle(e.x, e.y, curRadius * 1.04);
+      // Dark volumetric smoke plume backing
+      g.fillStyle(0x1f1914, 0.36 * alpha);
+      g.fillCircle(e.x, e.y, curRadius * 1.16);
+      // Fireball bloom
+      g.fillStyle(e.color, 0.42 * alpha);
+      g.fillCircle(e.x, e.y, curRadius * 0.92);
+      g.fillStyle(0xff8e2b, 0.56 * alpha);
+      g.fillCircle(e.x, e.y, curRadius * 0.66);
+      // Incandescent core
+      g.fillStyle(0xfff4bd, 0.78 * Math.pow(alpha, 1.3));
+      g.fillCircle(e.x, e.y, curRadius * 0.36);
+      // Crisp supersonic shockwave ring
+      g.lineStyle(3.5 * alpha, 0xffe4b5, 0.72 * alpha);
+      g.strokeCircle(e.x, e.y, curRadius * 1.12);
     }
   }
 
   for (const p of input.particles) {
     const alpha = Math.max(0, p.lifeMs / p.maxLifeMs);
+    const speed = Math.hypot(p.vx, p.vy);
+    if (speed > 95) {
+      const ex = (p.vx / speed) * Math.min(10, speed * 0.032);
+      const ey = (p.vy / speed) * Math.min(10, speed * 0.032);
+      g.lineStyle(Math.max(1.2, p.size * 0.65), p.color, alpha * 0.9);
+      g.lineBetween(p.x - ex, p.y - ey, p.x, p.y);
+    }
     g.fillStyle(p.color, alpha);
-    g.fillCircle(p.x, p.y, p.size * (0.4 + 0.6 * alpha));
+    g.fillCircle(p.x, p.y, p.size * (0.4 + 0.55 * alpha));
   }
 
   for (const r of input.noiseRings) {

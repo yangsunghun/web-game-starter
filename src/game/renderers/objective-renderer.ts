@@ -120,17 +120,30 @@ export function renderObjectives(
     const hq = mapConfig.hq;
     const left = hq.x - hq.width / 2;
     const top = hq.y - hq.height / 2;
-    g.fillStyle(0x0b0e08, 0.48);
-    g.fillRect(left + 6, top + 7, hq.width, hq.height);
-    g.fillStyle(input.hqHitFlashMs > 0 ? 0xffffff : 0x4b5c49, 1);
+    // Soft multi-layer ambient shadow
+    g.fillStyle(0x060805, 0.28);
+    g.fillRoundedRect(left + 4, top + 6, hq.width + 6, hq.height + 6, 10);
+    g.fillStyle(0x060805, 0.36);
+    g.fillRoundedRect(left + 6, top + 7, hq.width, hq.height, 8);
+    // Reinforced concrete roof slab with dark side rim
+    g.fillStyle(0x283226, 1);
+    g.fillRoundedRect(left, top + 4, hq.width, hq.height, 8);
+    g.fillStyle(input.hqHitFlashMs > 0 ? 0xffffff : 0x566452, 1);
     g.fillRoundedRect(left, top, hq.width, hq.height, 8);
-    g.lineStyle(3, 0x263124, 1);
+    g.fillStyle(0x6e7d69, 0.55);
+    g.fillRoundedRect(left + 4, top + 4, hq.width - 8, 18, 5);
+    g.lineStyle(2.4, 0x1d241b, 0.9);
     g.strokeRoundedRect(left, top, hq.width, hq.height, 8);
+    g.lineStyle(1.4, 0x9aa894, 0.42);
+    g.strokeRoundedRect(left + 5, top + 5, hq.width - 10, hq.height - 10, 5);
+    // Recessed command emblem pad
+    g.fillStyle(0x1f261d, 0.92);
+    g.fillCircle(hq.x, hq.y, 21);
     g.fillStyle(input.theme.accentColor, 0.92);
-    g.fillCircle(hq.x, hq.y, 18);
-    g.fillStyle(0x232d21, 1);
-    g.fillRect(hq.x - 10, hq.y - 3, 20, 6);
-    g.fillRect(hq.x - 3, hq.y - 10, 6, 20);
+    g.fillCircle(hq.x, hq.y, 16);
+    g.fillStyle(0x1b221a, 1);
+    g.fillRect(hq.x - 9, hq.y - 3, 18, 6);
+    g.fillRect(hq.x - 3, hq.y - 9, 6, 18);
 
     const bw = hq.width;
     const bh = 8;
@@ -145,26 +158,39 @@ export function renderObjectives(
 
   for (let i = 0; i < (mapConfig.turretPads?.length ?? 0); i += 1) {
     const pad = mapConfig.turretPads![i]!;
-    g.fillStyle(0x232a24, 0.72);
+    g.fillStyle(0x0a0d0a, 0.42);
+    g.fillCircle(pad.x + 2, pad.y + 3, 21);
+    g.fillStyle(0x2a332d, 0.9);
     g.fillCircle(pad.x, pad.y, 20);
-    g.lineStyle(2, 0x62f2ff, 0.38);
-    g.strokeCircle(pad.x, pad.y, 20);
+    g.lineStyle(2, 0x62f2ff, 0.45);
+    g.strokeCircle(pad.x, pad.y, 19);
+    g.lineStyle(1, 0x62f2ff, 0.25);
+    g.strokeCircle(pad.x, pad.y, 11);
   }
 
   for (const turret of input.turrets) {
-    g.fillStyle(0x3a4d54, 1);
+    g.fillStyle(0x070a08, 0.42);
+    g.fillCircle(turret.x + 3, turret.y + 4, 17);
+    g.fillStyle(0x283840, 1);
     g.fillCircle(turret.x, turret.y, 16);
-    g.lineStyle(2, 0x62f2ff, 0.85);
+    g.fillStyle(0x465d68, 1);
+    g.fillCircle(turret.x - 1, turret.y - 1, 12.5);
+    g.lineStyle(1.8, 0x62f2ff, 0.85);
     g.strokeCircle(turret.x, turret.y, 16);
     const cos = Math.cos(turret.angle);
     const sin = Math.sin(turret.angle);
     const px = -sin * 4;
     const py = cos * 4;
-    g.lineStyle(3.5, turret.flashMs > 0 ? 0xffffff : 0xbdefff, 1);
+    g.lineStyle(4.5, 0x1a2429, 0.95);
+    g.lineBetween(turret.x + px, turret.y + py, turret.x + px + cos * 23, turret.y + py + sin * 23);
+    g.lineBetween(turret.x - px, turret.y - py, turret.x - px + cos * 23, turret.y - py + sin * 23);
+    g.lineStyle(2.5, turret.flashMs > 0 ? 0xffffff : 0xc6f0ff, 1);
     g.lineBetween(turret.x + px, turret.y + py, turret.x + px + cos * 22, turret.y + py + sin * 22);
     g.lineBetween(turret.x - px, turret.y - py, turret.x - px + cos * 22, turret.y - py + sin * 22);
-    g.fillStyle(0x62f2ff, 1);
-    g.fillCircle(turret.x, turret.y, 6);
+    g.fillStyle(0x62f2ff, 0.98);
+    g.fillCircle(turret.x, turret.y, 5.2);
+    g.fillStyle(0xd9ffff, 0.95);
+    g.fillCircle(turret.x - 1, turret.y - 1, 2.2);
   }
 
   for (const unit of input.units) {
@@ -225,14 +251,22 @@ export function renderObjectives(
       g.lineStyle(1.4, 0xff4a3a, 0.55);
       g.lineBetween(et.x, et.y, input.playerUnit.zone.x, input.playerUnit.zone.y);
     }
-    g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x3f2d34, 1);
+    g.fillStyle(0x070a08, 0.44);
+    g.fillCircle(et.x + 3, et.y + 4, 18);
+    g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x33242a, 1);
     g.fillCircle(et.x, et.y, 17);
-    g.lineStyle(2.2, 0xff5a4a, 0.92);
+    g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x523741, 1);
+    g.fillCircle(et.x - 1, et.y - 1, 13);
+    g.lineStyle(2, 0xff5a4a, 0.9);
     g.strokeCircle(et.x, et.y, 17);
-    g.lineStyle(4, 0xff9a8a, 1);
+    g.lineStyle(5.5, 0x241518, 0.95);
+    g.lineBetween(et.x, et.y, et.x + Math.cos(et.angle) * 24, et.y + Math.sin(et.angle) * 24);
+    g.lineStyle(3, 0xff9f90, 1);
     g.lineBetween(et.x, et.y, et.x + Math.cos(et.angle) * 23, et.y + Math.sin(et.angle) * 23);
-    g.fillStyle(0xff4a3a, 1);
-    g.fillCircle(et.x, et.y, 5);
+    g.fillStyle(0xff4a3a, 0.98);
+    g.fillCircle(et.x, et.y, 5.2);
+    g.fillStyle(0xffd6cf, 0.95);
+    g.fillCircle(et.x - 1, et.y - 1, 2.0);
   }
 }
 

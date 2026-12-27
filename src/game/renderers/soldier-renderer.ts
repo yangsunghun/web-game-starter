@@ -29,7 +29,7 @@ export type SoldierRenderInput = {
   timeMs: number;
 };
 
-const OUTLINE = 0x121611;
+const OUTLINE = 0x161914;
 
 export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRenderInput): void {
   const cos = Math.cos(u.facing);
@@ -65,7 +65,7 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
     g.closePath();
     g.fillPath();
     if (stroke) {
-      g.lineStyle(1.4, OUTLINE, 0.92);
+      g.lineStyle(1.15, OUTLINE, 0.58);
       g.strokePath();
     }
   };
@@ -142,9 +142,11 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
     return;
   }
 
-  // 1. Ground contact shadow
-  g.fillStyle(0x070a06, 0.44 * bodyAlpha);
-  g.fillEllipse(u.x + 4, u.y + 6, u.radius * 2.15, u.radius * 1.65);
+  // 1. Two-pass soft ambient & contact ground shadow
+  g.fillStyle(0x060805, 0.24 * bodyAlpha);
+  g.fillEllipse(u.x + 5, u.y + 8, u.radius * 2.45, u.radius * 1.9);
+  g.fillStyle(0x060805, 0.36 * bodyAlpha);
+  g.fillEllipse(u.x + 3, u.y + 5, u.radius * 1.95, u.radius * 1.5);
 
   // 2. Player tactical indicator ring
   if (u.isPlayer) {
@@ -455,10 +457,12 @@ export function drawTacticalSoldier(g: Phaser.GameObjects.Graphics, u: SoldierRe
   } else {
     g.fillStyle(p.helmet, 1);
     circle(-0.5, 0, headR);
-    g.lineStyle(1.8, OUTLINE, 0.95);
+    g.lineStyle(1.25, OUTLINE, 0.68);
     strokeCircle(-0.5, 0, headR);
-    g.fillStyle(0xffffff, u.hitFlash ? 0.5 : 0.14);
-    circle(-2, -1.8, headR * 0.48);
+    g.fillStyle(0xfff6e0, u.hitFlash ? 0.55 : 0.22);
+    circle(-2.2, -2.0, headR * 0.44);
+    g.fillStyle(0xffffff, u.hitFlash ? 0.4 : 0.14);
+    circle(-2.8, -2.6, headR * 0.2);
   }
 
   if (u.era === 'ww2') {

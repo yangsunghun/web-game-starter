@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
+import { COVER_STATS } from '../../core/cover/cover-system';
 import { ERA_THEMES } from '../../domain/eras';
 import type { BattlefieldConfig } from '../../domain/maps';
 import type { EraId } from '../../domain/types';
+import { drawCoverToContext } from './cover-textures';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -14,8 +16,66 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+function drawNoiseDots(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  count: number,
+  rng: () => number,
+  darkColor: string,
+  lightColor: string,
+  maxSize = 2.4,
+) {
+  for (let i = 0; i < count; i += 1) {
+    const px = x + rng() * w;
+    const py = y + rng() * h;
+    const s = 0.8 + rng() * (maxSize - 0.8);
+    ctx.fillStyle = rng() > 0.48 ? darkColor : lightColor;
+    ctx.fillRect(px, py, s, s);
+  }
+}
+
+function drawInsetShadow(
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  w: number,
+  h: number,
+  size: number,
+  alpha: number,
+) {
+  const s = Math.min(size, w * 0.45, h * 0.45);
+  if (s <= 0) return;
+
+  const gTop = ctx.createLinearGradient(0, top, 0, top + s);
+  gTop.addColorStop(0, `rgba(6, 9, 6, ${alpha})`);
+  gTop.addColorStop(1, 'rgba(6, 9, 6, 0)');
+  ctx.fillStyle = gTop;
+  ctx.fillRect(left, top, w, s);
+
+  const gLeft = ctx.createLinearGradient(left, 0, left + s, 0);
+  gLeft.addColorStop(0, `rgba(6, 9, 6, ${alpha * 0.92})`);
+  gLeft.addColorStop(1, 'rgba(6, 9, 6, 0)');
+  ctx.fillStyle = gLeft;
+  ctx.fillRect(left, top, s, h);
+
+  const gBot = ctx.createLinearGradient(0, top + h, 0, top + h - s * 0.7);
+  gBot.addColorStop(0, `rgba(6, 9, 6, ${alpha * 0.55})`);
+  gBot.addColorStop(1, 'rgba(6, 9, 6, 0)');
+  ctx.fillStyle = gBot;
+  ctx.fillRect(left, top + h - s * 0.7, w, s * 0.7);
+
+  const gRight = ctx.createLinearGradient(left + w, 0, left + w - s * 0.7, 0);
+  gRight.addColorStop(0, `rgba(6, 9, 6, ${alpha * 0.5})`);
+  gRight.addColorStop(1, 'rgba(6, 9, 6, 0)');
+  ctx.fillStyle = gRight;
+  ctx.fillRect(left + w - s * 0.7, top, s * 0.7, h);
+}
+
 export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | null {
-  const key = `ground-${era}`;
+  const key = `ground-${era}-v2`;
   if (scene.textures.exists(key)) return key;
 
   const size = 256;
@@ -25,55 +85,88 @@ export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | n
 
   const ctx = tex.getContext();
   ctx.scale(texScale, texScale);
-  const rng = mulberry32(era === 'ww2' ? 1944 : era === 'modern' ? 2024 : 2088);
+  const rng = mulberry32(era === 'ww2' ? 194402 : era === 'modern' ? 202402 : 208802);
 
   if (era === 'ww2') {
-    ctx.fillStyle = '#3d4332';
+    const baseGrad = ctx.createLinearGradient(0, 0, size, size);
+    baseGrad.addColorStop(0, '#414735');
+    baseGrad.addColorStop(0.5, '#3b4130');
+    baseGrad.addColorStop(1, '#363b2b');
+    ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, size, size);
 
-    // Organic mud & dry grass patches
-    for (let i = 0; i < 42; i += 1) {
-      const x = rng() * size;
-      const y = rng() * size;
-      const r = 10 + rng() * 28;
-      ctx.fillStyle = rng() > 0.45 ? 'rgba(48, 52, 36, 0.34)' : 'rgba(84, 78, 52, 0.22)';
+    // Soft organic mud, dry earth, and moss blotches
+    for (let i = 0; i < 64; i += 1) {
+      const cx = rng() * size;
+      const cy = rng() * size;
+      const r = 12 + rng() * 34;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      const tone = rng();
+      if (tone < 0.4) {
+        g.addColorStop(0, 'rgba(42, 40, 28, 0.34)');
+        g.addColorStop(1, 'rgba(42, 40, 28, 0)');
+      } else if (tone < 0.75) {
+        g.addColorStop(0, 'rgba(84, 76, 48, 0.24)');
+        g.addColorStop(1, 'rgba(84, 76, 48, 0)');
+      } else {
+        g.addColorStop(0, 'rgba(72, 92, 52, 0.24)');
+        g.addColorStop(1, 'rgba(72, 92, 52, 0)');
+      }
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Fine grit & pebbles
-    for (let i = 0; i < 520; i += 1) {
-      const x = rng() * size;
-      const y = rng() * size;
-      const w = 1 + rng() * 2.4;
-      ctx.fillStyle =
-        rng() > 0.55
-          ? 'rgba(26, 29, 20, 0.32)'
-          : rng() > 0.35
-            ? 'rgba(116, 112, 82, 0.24)'
-            : 'rgba(84, 98, 62, 0.28)';
-      ctx.fillRect(x, y, w, w);
-    }
+    drawNoiseDots(
+      ctx,
+      0,
+      0,
+      size,
+      size,
+      900,
+      rng,
+      'rgba(20, 22, 14, 0.3)',
+      'rgba(130, 122, 86, 0.18)',
+      2.3,
+    );
 
-    // Subtle grass tuft strokes
-    ctx.strokeStyle = 'rgba(98, 110, 68, 0.25)';
+    // Fine grass blades & twigs
     ctx.lineWidth = 1;
-    for (let i = 0; i < 36; i += 1) {
-      const x = rng() * size;
-      const y = rng() * size;
+    for (let i = 0; i < 60; i += 1) {
+      const gx = rng() * size;
+      const gy = rng() * size;
+      ctx.strokeStyle = rng() > 0.5 ? 'rgba(96, 112, 64, 0.28)' : 'rgba(64, 56, 36, 0.24)';
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (rng() - 0.5) * 6, y - 3 - rng() * 4);
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(gx + (rng() - 0.5) * 7, gy - 2 - rng() * 5);
       ctx.stroke();
     }
   } else if (era === 'modern') {
-    ctx.fillStyle = '#30363d';
+    const baseGrad = ctx.createLinearGradient(0, 0, size, size);
+    baseGrad.addColorStop(0, '#343b42');
+    baseGrad.addColorStop(0.5, '#2d3339');
+    baseGrad.addColorStop(1, '#292e34');
+    ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, size, size);
 
-    // Subtle asphalt slab joints
-    ctx.strokeStyle = 'rgba(18, 22, 26, 0.38)';
-    ctx.lineWidth = 1.5;
+    // Weathered oil & damp concrete mottling
+    for (let i = 0; i < 36; i += 1) {
+      const cx = rng() * size;
+      const cy = rng() * size;
+      const r = 14 + rng() * 38;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, rng() > 0.5 ? 'rgba(18, 21, 25, 0.32)' : 'rgba(105, 114, 122, 0.12)');
+      g.addColorStop(1, 'rgba(18, 21, 25, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Recessed expansion joints
+    ctx.strokeStyle = 'rgba(14, 17, 21, 0.5)';
+    ctx.lineWidth = 2;
     for (let p = 0; p <= size; p += 128) {
       ctx.beginPath();
       ctx.moveTo(p, 0);
@@ -84,72 +177,105 @@ export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | n
       ctx.lineTo(size, p);
       ctx.stroke();
     }
-
-    // Fine aggregate speckles
-    for (let i = 0; i < 680; i += 1) {
-      const x = rng() * size;
-      const y = rng() * size;
-      const v = rng() > 0.5 ? 'rgba(20, 23, 27, 0.35)' : 'rgba(130, 140, 152, 0.16)';
-      ctx.fillStyle = v;
-      ctx.fillRect(x, y, 1.6, 1.6);
+    ctx.strokeStyle = 'rgba(165, 178, 190, 0.08)';
+    ctx.lineWidth = 1;
+    for (let p = 2; p < size; p += 128) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
     }
 
-    // Hairline weathering cracks
-    ctx.strokeStyle = 'rgba(16, 19, 22, 0.42)';
+    drawNoiseDots(
+      ctx,
+      0,
+      0,
+      size,
+      size,
+      1100,
+      rng,
+      'rgba(14, 17, 20, 0.36)',
+      'rgba(148, 158, 168, 0.16)',
+      1.9,
+    );
+
+    // Hairline cracks
+    ctx.strokeStyle = 'rgba(12, 15, 18, 0.48)';
     ctx.lineWidth = 1;
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       let cx = rng() * size;
       let cy = rng() * size;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      for (let s = 0; s < 4; s += 1) {
-        cx += (rng() - 0.5) * 26;
-        cy += (rng() - 0.5) * 26;
+      for (let s = 0; s < 5; s += 1) {
+        cx += (rng() - 0.5) * 28;
+        cy += (rng() - 0.5) * 28;
         ctx.lineTo(cx, cy);
       }
       ctx.stroke();
     }
   } else {
-    // Future brushed titanium deck plates
-    ctx.fillStyle = '#1b2431';
+    // Future brushed titanium industrial decking
+    ctx.fillStyle = '#141d28';
     ctx.fillRect(0, 0, size, size);
 
     const tile = 64;
     for (let tx = 0; tx < size; tx += tile) {
       for (let ty = 0; ty < size; ty += tile) {
-        const alt = ((tx / tile + ty / tile) % 2) * 0.03;
-        ctx.fillStyle = alt > 0 ? '#1f2a39' : '#18212e';
+        const checker = (tx / tile + ty / tile) % 2 === 0;
+        const pGrad = ctx.createLinearGradient(tx, ty, tx + tile, ty + tile);
+        pGrad.addColorStop(0, checker ? '#212d3d' : '#1b2635');
+        pGrad.addColorStop(1, checker ? '#182230' : '#141d29');
+        ctx.fillStyle = pGrad;
         ctx.fillRect(tx + 2, ty + 2, tile - 4, tile - 4);
 
-        // Beveled rim
-        ctx.strokeStyle = 'rgba(98, 242, 255, 0.09)';
+        // Top-left bevel sheen & dark seam
+        ctx.strokeStyle = 'rgba(116, 232, 255, 0.12)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(tx + 2.5, ty + 2.5, tile - 5, tile - 5);
+        ctx.beginPath();
+        ctx.moveTo(tx + 2.5, ty + tile - 2.5);
+        ctx.lineTo(tx + 2.5, ty + 2.5);
+        ctx.lineTo(tx + tile - 2.5, ty + 2.5);
+        ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(7, 10, 16, 0.65)';
+        ctx.strokeStyle = 'rgba(5, 8, 12, 0.72)';
         ctx.strokeRect(tx + 0.5, ty + 0.5, tile - 1, tile - 1);
 
-        // Corner rivets
-        ctx.fillStyle = 'rgba(140, 175, 200, 0.25)';
-        ctx.fillRect(tx + 5, ty + 5, 2, 2);
-        ctx.fillRect(tx + tile - 7, ty + 5, 2, 2);
-        ctx.fillRect(tx + 5, ty + tile - 7, 2, 2);
-        ctx.fillRect(tx + tile - 7, ty + tile - 7, 2, 2);
+        // Countersunk corner hex bolts
+        for (const [rx, ry] of [
+          [tx + 6, ty + 6],
+          [tx + tile - 6, ty + 6],
+          [tx + 6, ty + tile - 6],
+          [tx + tile - 6, ty + tile - 6],
+        ] as const) {
+          ctx.fillStyle = 'rgba(8, 12, 18, 0.75)';
+          ctx.beginPath();
+          ctx.arc(rx, ry, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(150, 195, 220, 0.35)';
+          ctx.fillRect(rx - 0.8, ry - 0.8, 1.2, 1.2);
+        }
       }
     }
 
-    // Subtle micro-brush horizontal grain
-    ctx.fillStyle = 'rgba(160, 210, 235, 0.03)';
-    for (let y = 0; y < size; y += 3) {
+    // Horizontal brushed metal grain
+    for (let y = 0; y < size; y += 2) {
+      ctx.fillStyle = y % 4 === 0 ? 'rgba(170, 220, 245, 0.03)' : 'rgba(6, 10, 16, 0.05)';
       ctx.fillRect(0, y, size, 1);
     }
 
-    // Recessed vent grille on one plate
-    ctx.fillStyle = 'rgba(10, 15, 22, 0.5)';
-    ctx.fillRect(78, 86, 36, 20);
-    ctx.fillStyle = 'rgba(98, 242, 255, 0.16)';
-    for (let vx = 81; vx < 112; vx += 6) {
-      ctx.fillRect(vx, 89, 3, 14);
+    // Subtle recessed floor vent
+    ctx.fillStyle = '#0c121a';
+    ctx.fillRect(76, 82, 40, 24);
+    ctx.strokeStyle = 'rgba(98, 242, 255, 0.22)';
+    ctx.strokeRect(76.5, 82.5, 39, 23);
+    for (let vx = 80; vx < 114; vx += 6) {
+      ctx.fillStyle = 'rgba(50, 130, 155, 0.32)';
+      ctx.fillRect(vx, 86, 3, 16);
     }
   }
 
@@ -157,303 +283,752 @@ export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | n
   return key;
 }
 
+const MAP_LAYER_KEY = 'battlefield-map-layer';
+let cachedMapSignature = '';
+
+function buildMapSignature(mapConfig: BattlefieldConfig, era: EraId, scale: number): string {
+  return [
+    era,
+    mapConfig.theater,
+    mapConfig.width,
+    mapConfig.height,
+    Math.round(scale * 100),
+    mapConfig.playerSpawn.x,
+    mapConfig.playerSpawn.y,
+    mapConfig.zones?.length ?? 0,
+    mapConfig.covers.length,
+    mapConfig.covers[0]?.x ?? 0,
+    mapConfig.covers[0]?.y ?? 0,
+  ].join('|');
+}
+
 export function drawBattlefieldMarkings(
   scene: Phaser.Scene,
   mapConfig: BattlefieldConfig,
   era: EraId,
+  renderScale = 1.5,
 ): void {
   const { width, height } = mapConfig;
   const theme = ERA_THEMES[era];
 
-  const key = ensureGroundTexture(scene, era);
-  if (key) {
-    scene.add
-      .tileSprite(0, 0, width, height, key)
-      .setOrigin(0, 0)
-      .setTileScale(0.5, 0.5)
-      .setDepth(0);
-  } else {
-    const fallback = scene.add.graphics().setDepth(0);
-    fallback.fillStyle(theme.groundColor, 1);
-    fallback.fillRect(0, 0, width, height);
+  const baseKey = ensureGroundTexture(scene, era);
+  const maxDim = Math.max(width, height);
+  const canvasScale = Math.max(1, Math.min(renderScale, 1536 / maxDim));
+  const sig = buildMapSignature(mapConfig, era, canvasScale);
+
+  // Reuse single opaque baked battlefield texture on instant restarts of the same stage
+  if (cachedMapSignature === sig && scene.textures.exists(MAP_LAYER_KEY)) {
+    scene.add.image(0, 0, MAP_LAYER_KEY).setOrigin(0, 0).setDisplaySize(width, height).setDepth(0);
+    return;
   }
 
-  const g = scene.add.graphics().setDepth(0.5);
+  // Safely recreate baked battlefield map layer when entering a new stage
+  if (scene.textures.exists(MAP_LAYER_KEY)) {
+    scene.textures.remove(MAP_LAYER_KEY);
+  }
+
+  const tex = scene.textures.createCanvas(
+    MAP_LAYER_KEY,
+    Math.round(width * canvasScale),
+    Math.round(height * canvasScale),
+  );
+  if (!tex) return;
+  cachedMapSignature = sig;
+
+  const ctx = tex.getContext();
+  ctx.save();
+  ctx.scale(canvasScale, canvasScale);
+
+  // Bake tiled ground texture directly into MAP_LAYER_KEY (single opaque WebGL quad!)
+  const baseCanvas = baseKey
+    ? (scene.textures.get(baseKey).getSourceImage() as HTMLCanvasElement | undefined)
+    : undefined;
+  const pattern = baseCanvas ? ctx.createPattern(baseCanvas, 'repeat') : null;
+  if (pattern) {
+    ctx.save();
+    ctx.scale(0.5, 0.5);
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, width * 2, height * 2);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = `#${theme.groundColor.toString(16).padStart(6, '0')}`;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // Subtle global ambient grit over the tiled base so repetition disappears
+  const envRng = mulberry32(
+    width * 31 + height * 17 + (era === 'ww2' ? 1 : era === 'modern' ? 2 : 3),
+  );
+  for (let i = 0; i < 42; i += 1) {
+    const cx = envRng() * width;
+    const cy = envRng() * height;
+    const r = 45 + envRng() * 110;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const dark = envRng() > 0.42;
+    if (era === 'future') {
+      g.addColorStop(0, dark ? 'rgba(6, 10, 18, 0.24)' : 'rgba(54, 155, 195, 0.08)');
+    } else if (era === 'modern') {
+      g.addColorStop(0, dark ? 'rgba(14, 17, 22, 0.22)' : 'rgba(120, 128, 136, 0.08)');
+    } else {
+      g.addColorStop(0, dark ? 'rgba(22, 20, 12, 0.22)' : 'rgba(104, 96, 62, 0.12)');
+    }
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   for (const z of mapConfig.zones ?? []) {
     const left = z.x - z.width / 2;
     const top = z.y - z.height / 2;
+    const rng = mulberry32(Math.round(z.x * 13 + z.y * 29 + z.width * 7));
 
     if (z.kind === 'sand') {
-      g.fillStyle(0xb7a070, 0.88);
-      g.fillRect(left, top, z.width, z.height);
-      // Wet sand transition along bottom/top edges
-      g.fillStyle(0x8e7951, 0.55);
-      g.fillRect(left, top + z.height - 26, z.width, 26);
-      // Organic sand ripples / grit patches
-      const patchCount = Math.max(8, Math.floor((z.width * z.height) / 14000));
-      const rng = mulberry32(Math.round(z.x * 13 + z.y * 7));
-      for (let i = 0; i < patchCount; i += 1) {
+      const grad = ctx.createLinearGradient(left, top, left, top + z.height);
+      grad.addColorStop(0, '#bba474');
+      grad.addColorStop(0.75, '#a89060');
+      grad.addColorStop(1, '#7d6945');
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+
+      // Soft sculpted dune ripples
+      for (let i = 0; i < Math.max(12, Math.floor((z.width * z.height) / 9000)); i += 1) {
         const px = left + rng() * z.width;
-        const py = top + rng() * (z.height - 14);
-        g.fillStyle(rng() > 0.5 ? 0xcab586 : 0x9c8659, 0.32);
-        g.fillEllipse(px, py, 24 + rng() * 44, 10 + rng() * 18);
+        const py = top + rng() * (z.height - 16);
+        const rx = 28 + rng() * 58;
+        const ry = 8 + rng() * 14;
+        const rg = ctx.createRadialGradient(px, py, 0, px, py, rx);
+        rg.addColorStop(0, rng() > 0.5 ? 'rgba(222, 202, 152, 0.28)' : 'rgba(120, 98, 60, 0.22)');
+        rg.addColorStop(1, 'rgba(160, 138, 92, 0)');
+        ctx.fillStyle = rg;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(1, ry / rx);
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
-      g.lineStyle(2, 0x736341, 0.4);
-      g.lineBetween(left, top, left + z.width, top);
+      drawNoiseDots(
+        ctx,
+        left,
+        top,
+        z.width,
+        z.height,
+        Math.min(700, Math.floor((z.width * z.height) / 360)),
+        rng,
+        'rgba(86, 70, 40, 0.34)',
+        'rgba(235, 222, 182, 0.28)',
+        2.1,
+      );
+      drawInsetShadow(ctx, left, top, z.width, z.height, 14, 0.28);
     } else if (z.kind === 'water') {
-      g.fillStyle(0x1b4254, 0.96);
-      g.fillRect(left, top, z.width, z.height);
-      g.fillStyle(0x163646, 0.72);
-      g.fillRect(left + 12, top + 10, Math.max(0, z.width - 24), Math.max(0, z.height - 20));
-      // Soft shoreline foam bands
-      g.lineStyle(4, 0xd8ecee, 0.28);
-      g.strokeRect(left + 2, top + 2, Math.max(0, z.width - 4), Math.max(0, z.height - 4));
-      // Horizontal wave glints
-      const rng = mulberry32(Math.round(z.x * 19 + z.y * 11));
-      const waveCount = Math.max(6, Math.floor((z.width * z.height) / 9000));
-      g.lineStyle(2, 0x9ad1e0, 0.22);
-      for (let i = 0; i < waveCount; i += 1) {
-        const wx = left + 10 + rng() * Math.max(10, z.width - 40);
+      const grad = ctx.createLinearGradient(left, top, left + z.width, top + z.height);
+      grad.addColorStop(0, '#173847');
+      grad.addColorStop(0.5, '#1d4b5e');
+      grad.addColorStop(1, '#122f3c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+
+      // Bathymetric darker troughs
+      for (let i = 0; i < Math.max(8, Math.floor((z.width * z.height) / 14000)); i += 1) {
+        const cx = left + rng() * z.width;
+        const cy = top + rng() * z.height;
+        const r = 34 + rng() * 68;
+        const wg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        wg.addColorStop(0, rng() > 0.45 ? 'rgba(9, 26, 36, 0.38)' : 'rgba(66, 150, 178, 0.16)');
+        wg.addColorStop(1, 'rgba(18, 52, 68, 0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Layered translucent wave crests & seafoam edge
+      ctx.lineCap = 'round';
+      for (let i = 0; i < Math.max(12, Math.floor((z.width * z.height) / 5200)); i += 1) {
+        const wx = left + 12 + rng() * Math.max(10, z.width - 42);
         const wy = top + 10 + rng() * Math.max(10, z.height - 20);
-        const wl = 14 + rng() * 24;
-        g.lineBetween(wx, wy, Math.min(left + z.width - 8, wx + wl), wy);
+        const wl = 14 + rng() * 32;
+        ctx.strokeStyle = rng() > 0.35 ? 'rgba(164, 218, 232, 0.2)' : 'rgba(220, 244, 248, 0.26)';
+        ctx.lineWidth = 1.2 + rng() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + wl * 0.5, wy - 2.5, wx + wl, wy);
+        ctx.stroke();
       }
+      ctx.strokeStyle = 'rgba(218, 240, 245, 0.28)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(left + 2.5, top + 2.5, Math.max(0, z.width - 5), Math.max(0, z.height - 5));
+      drawInsetShadow(ctx, left, top, z.width, z.height, 18, 0.42);
     } else if (z.kind === 'coolant') {
-      g.fillStyle(0x0e2a3a, 0.96);
-      g.fillRect(left, top, z.width, z.height);
-      g.fillStyle(0x1b6d8a, 0.55);
-      g.fillRect(left + 10, top + 10, Math.max(0, z.width - 20), Math.max(0, z.height - 20));
-      g.fillStyle(0x45d2ec, 0.22);
-      for (let y = top + 18; y < top + z.height - 14; y += 26) {
-        g.fillRect(left + 16, y, Math.max(0, z.width - 32), 4);
+      const grad = ctx.createRadialGradient(
+        z.x,
+        z.y,
+        Math.min(z.width, z.height) * 0.1,
+        z.x,
+        z.y,
+        Math.max(z.width, z.height) * 0.65,
+      );
+      grad.addColorStop(0, '#135a73');
+      grad.addColorStop(0.65, '#0b3244');
+      grad.addColorStop(1, '#071d29');
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+
+      // Submerged containment grille lines
+      ctx.strokeStyle = 'rgba(84, 224, 248, 0.16)';
+      ctx.lineWidth = 1;
+      for (let x = left + 16; x < left + z.width - 8; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, top + 4);
+        ctx.lineTo(x, top + z.height - 4);
+        ctx.stroke();
       }
-      g.lineStyle(3, 0x62f2ff, 0.72);
-      g.strokeRect(left + 1.5, top + 1.5, z.width - 3, z.height - 3);
+      for (let y = top + 16; y < top + z.height - 8; y += 28) {
+        ctx.beginPath();
+        ctx.moveTo(left + 4, y);
+        ctx.lineTo(left + z.width - 4, y);
+        ctx.stroke();
+      }
+
+      // Luminous energy caustic ribbons
+      for (let y = top + 22; y < top + z.height - 16; y += 30) {
+        const lg = ctx.createLinearGradient(left, y, left + z.width, y);
+        lg.addColorStop(0, 'rgba(98, 242, 255, 0)');
+        lg.addColorStop(0.5, 'rgba(98, 242, 255, 0.24)');
+        lg.addColorStop(1, 'rgba(98, 242, 255, 0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(left + 8, y, Math.max(0, z.width - 16), 4);
+      }
+
+      drawInsetShadow(ctx, left, top, z.width, z.height, 20, 0.56);
+      ctx.save();
+      ctx.shadowColor = '#62f2ff';
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = 'rgba(98, 242, 255, 0.78)';
+      ctx.lineWidth = 2.6;
+      ctx.strokeRect(left + 1.5, top + 1.5, z.width - 3, z.height - 3);
+      ctx.restore();
     } else if (z.kind === 'bridge') {
-      // Drop shadow onto water/coolant underneath
-      g.fillStyle(0x060b0f, 0.48);
-      g.fillRect(left + 5, top + 6, z.width, z.height);
+      // Soft drop shadow onto water/coolant below
+      ctx.fillStyle = 'rgba(4, 8, 12, 0.58)';
+      ctx.fillRect(left + 6, top + 8, z.width, z.height);
+
+      const horiz = z.width >= z.height;
       if (era === 'ww2') {
-        g.fillStyle(0x6c5439, 1);
-        g.fillRect(left, top, z.width, z.height);
-        g.lineStyle(2, 0x3b2c1b, 0.6);
-        const horiz = z.width >= z.height;
+        const grad = horiz
+          ? ctx.createLinearGradient(0, top, 0, top + z.height)
+          : ctx.createLinearGradient(left, 0, left + z.width, 0);
+        grad.addColorStop(0, '#7d6243');
+        grad.addColorStop(0.5, '#685035');
+        grad.addColorStop(1, '#4c3a25');
+        ctx.fillStyle = grad;
+        ctx.fillRect(left, top, z.width, z.height);
+
+        // Weathered timber planks with wood seams
+        const step = 12;
         if (horiz) {
-          for (let x = left + 12; x < left + z.width; x += 14) {
-            g.lineBetween(x, top + 2, x, top + z.height - 2);
+          for (let x = left + step; x < left + z.width; x += step) {
+            ctx.fillStyle = rng() > 0.5 ? 'rgba(35, 24, 14, 0.25)' : 'rgba(150, 122, 86, 0.14)';
+            ctx.fillRect(x - step, top + 3, step - 1, z.height - 6);
+            ctx.fillStyle = 'rgba(28, 20, 11, 0.65)';
+            ctx.fillRect(x, top + 2, 1.4, z.height - 4);
           }
         } else {
-          for (let y = top + 12; y < top + z.height; y += 14) {
-            g.lineBetween(left + 2, y, left + z.width - 2, y);
+          for (let y = top + step; y < top + z.height; y += step) {
+            ctx.fillStyle = rng() > 0.5 ? 'rgba(35, 24, 14, 0.25)' : 'rgba(150, 122, 86, 0.14)';
+            ctx.fillRect(left + 3, y - step, z.width - 6, step - 1);
+            ctx.fillStyle = 'rgba(28, 20, 11, 0.65)';
+            ctx.fillRect(left + 2, y, z.width - 4, 1.4);
           }
         }
       } else {
-        g.fillStyle(era === 'future' ? 0x2c3c4f : 0x454b52, 1);
-        g.fillRect(left, top, z.width, z.height);
-        const accent = era === 'future' ? 0x62f2ff : 0xd9b84e;
-        g.lineStyle(2, accent, 0.55);
-        if (z.width >= z.height) {
-          for (let x = left + 16; x < left + z.width - 16; x += 48) {
-            g.lineBetween(x, z.y, x + 24, z.y);
-          }
+        const grad = horiz
+          ? ctx.createLinearGradient(0, top, 0, top + z.height)
+          : ctx.createLinearGradient(left, 0, left + z.width, 0);
+        if (era === 'future') {
+          grad.addColorStop(0, '#36495f');
+          grad.addColorStop(0.5, '#2b3a4d');
+          grad.addColorStop(1, '#1e2a38');
         } else {
-          for (let y = top + 16; y < top + z.height - 16; y += 48) {
-            g.lineBetween(z.x, y, z.x, y + 24);
-          }
+          grad.addColorStop(0, '#50565d');
+          grad.addColorStop(0.5, '#42474e');
+          grad.addColorStop(1, '#34393f');
         }
+        ctx.fillStyle = grad;
+        ctx.fillRect(left, top, z.width, z.height);
+        drawNoiseDots(
+          ctx,
+          left,
+          top,
+          z.width,
+          z.height,
+          Math.min(280, Math.floor((z.width * z.height) / 140)),
+          rng,
+          'rgba(10, 14, 18, 0.3)',
+          'rgba(180, 195, 210, 0.14)',
+          1.6,
+        );
+        ctx.strokeStyle =
+          era === 'future' ? 'rgba(98, 242, 255, 0.55)' : 'rgba(220, 186, 76, 0.55)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([22, 22]);
+        ctx.beginPath();
+        if (horiz) {
+          ctx.moveTo(left + 12, z.y);
+          ctx.lineTo(left + z.width - 12, z.y);
+        } else {
+          ctx.moveTo(z.x, top + 12);
+          ctx.lineTo(z.x, top + z.height - 12);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
-      // Side railings
-      g.lineStyle(4, era === 'future' ? 0x62f2ff : 0x232629, 0.85);
-      if (z.width >= z.height) {
-        g.lineBetween(left, top + 2, left + z.width, top + 2);
-        g.lineBetween(left, top + z.height - 2, left + z.width, top + z.height - 2);
+
+      // Guardrails with metallic highlight
+      const railColor = era === 'future' ? '#58e3f5' : era === 'ww2' ? '#3a2b1a' : '#262a2e';
+      ctx.fillStyle = railColor;
+      if (horiz) {
+        ctx.fillRect(left, top, z.width, 5);
+        ctx.fillRect(left, top + z.height - 5, z.width, 5);
       } else {
-        g.lineBetween(left + 2, top, left + 2, top + z.height);
-        g.lineBetween(left + z.width - 2, top, left + z.width - 2, top + z.height);
+        ctx.fillRect(left, top, 5, z.height);
+        ctx.fillRect(left + z.width - 5, top, 5, z.height);
       }
     } else if (z.kind === 'road_h' || z.kind === 'road_v') {
       const horiz = z.kind === 'road_h';
-      g.fillStyle(theme.roadColor, era === 'ww2' ? 0.55 : 0.72);
-      g.fillRect(left, top, z.width, z.height);
-      if (era === 'ww2') {
-        g.lineStyle(6, 0x28261c, 0.24);
-        if (horiz) {
-          g.lineBetween(left, z.y - z.height * 0.2, left + z.width, z.y - z.height * 0.2);
-          g.lineBetween(left, z.y + z.height * 0.2, left + z.width, z.y + z.height * 0.2);
-        } else {
-          g.lineBetween(z.x - z.width * 0.2, top, z.x - z.width * 0.2, top + z.height);
-          g.lineBetween(z.x + z.width * 0.2, top, z.x + z.width * 0.2, top + z.height);
-        }
+      ctx.fillStyle =
+        era === 'ww2'
+          ? 'rgba(62, 58, 42, 0.62)'
+          : era === 'future'
+            ? 'rgba(30, 44, 58, 0.9)'
+            : 'rgba(42, 46, 51, 0.92)';
+      ctx.fillRect(left, top, z.width, z.height);
+      drawNoiseDots(
+        ctx,
+        left,
+        top,
+        z.width,
+        z.height,
+        Math.min(500, Math.floor((z.width * z.height) / 360)),
+        rng,
+        'rgba(10, 12, 14, 0.34)',
+        'rgba(145, 155, 165, 0.14)',
+        1.8,
+      );
+
+      // Darkened tire tracks running along lanes
+      ctx.fillStyle = era === 'ww2' ? 'rgba(32, 26, 16, 0.28)' : 'rgba(12, 15, 18, 0.26)';
+      if (horiz) {
+        ctx.fillRect(left, z.y - z.height * 0.22, z.width, 10);
+        ctx.fillRect(left, z.y + z.height * 0.14, z.width, 10);
       } else {
-        g.fillStyle(era === 'future' ? 0x304c61 : 0x565d65, 0.6);
+        ctx.fillRect(z.x - z.width * 0.22, top, 10, z.height);
+        ctx.fillRect(z.x + z.width * 0.14, top, 10, z.height);
+      }
+
+      if (era !== 'ww2') {
+        // Concrete curbs
+        ctx.fillStyle = era === 'future' ? 'rgba(62, 98, 122, 0.72)' : 'rgba(98, 104, 110, 0.72)';
         if (horiz) {
-          g.fillRect(left, top - 4, z.width, 4);
-          g.fillRect(left, top + z.height, z.width, 4);
-          g.lineStyle(2.5, era === 'future' ? 0x62f2ff : 0xd9b84e, 0.52);
-          for (let x = left + 16; x < left + z.width - 12; x += 62) {
-            g.lineBetween(x, z.y, Math.min(left + z.width - 6, x + 30), z.y);
-          }
+          ctx.fillRect(left, top - 4, z.width, 5);
+          ctx.fillRect(left, top + z.height - 1, z.width, 5);
         } else {
-          g.fillRect(left - 4, top, 4, z.height);
-          g.fillRect(left + z.width, top, 4, z.height);
-          g.lineStyle(2.5, era === 'future' ? 0x62f2ff : 0xd9b84e, 0.52);
-          for (let y = top + 16; y < top + z.height - 12; y += 62) {
-            g.lineBetween(z.x, y, z.x, Math.min(top + z.height - 6, y + 30));
-          }
+          ctx.fillRect(left - 4, top, 5, z.height);
+          ctx.fillRect(left + z.width - 1, top, 5, z.height);
+        }
+        // Weathered dashed center lane line
+        ctx.strokeStyle =
+          era === 'future' ? 'rgba(98, 242, 255, 0.45)' : 'rgba(218, 184, 72, 0.48)';
+        ctx.lineWidth = 2.8;
+        ctx.setLineDash([28, 30]);
+        ctx.beginPath();
+        if (horiz) {
+          ctx.moveTo(left + 12, z.y);
+          ctx.lineTo(left + z.width - 12, z.y);
+        } else {
+          ctx.moveTo(z.x, top + 12);
+          ctx.lineTo(z.x, top + z.height - 12);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      drawInsetShadow(ctx, left, top, z.width, z.height, 8, 0.24);
+    } else if (z.kind === 'plaza') {
+      const grad = ctx.createLinearGradient(left, top, left + z.width, top + z.height);
+      if (era === 'future') {
+        grad.addColorStop(0, '#2a3b4e');
+        grad.addColorStop(1, '#1f2d3c');
+      } else if (era === 'modern') {
+        grad.addColorStop(0, '#4c5258');
+        grad.addColorStop(1, '#3d4248');
+      } else {
+        grad.addColorStop(0, '#585546');
+        grad.addColorStop(1, '#444236');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+
+      // Flagstone slab variations
+      const tile = 44;
+      for (let tx = left; tx < left + z.width; tx += tile) {
+        for (let ty = top; ty < top + z.height; ty += tile) {
+          const tw = Math.min(tile, left + z.width - tx);
+          const th = Math.min(tile, top + z.height - ty);
+          ctx.fillStyle = rng() > 0.5 ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.06)';
+          ctx.fillRect(tx + 1, ty + 1, tw - 2, th - 2);
+          ctx.strokeStyle =
+            era === 'future' ? 'rgba(98, 242, 255, 0.14)' : 'rgba(20, 22, 20, 0.34)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx, ty, tw, th);
         }
       }
-    } else if (z.kind === 'plaza') {
-      g.fillStyle(era === 'future' ? 0x263547 : era === 'modern' ? 0x454b52 : 0x4c4a3e, 0.92);
-      g.fillRect(left, top, z.width, z.height);
-      g.lineStyle(1, era === 'future' ? 0x62f2ff : 0x26292b, era === 'future' ? 0.16 : 0.32);
-      for (let x = left; x <= left + z.width; x += 40) {
-        g.lineBetween(x, top, x, top + z.height);
-      }
-      for (let y = top; y <= top + z.height; y += 40) {
-        g.lineBetween(left, y, left + z.width, y);
-      }
-      g.lineStyle(3, era === 'future' ? 0x62f2ff : 0x242824, era === 'future' ? 0.45 : 0.72);
-      g.strokeRect(left + 1.5, top + 1.5, z.width - 3, z.height - 3);
+      drawNoiseDots(
+        ctx,
+        left,
+        top,
+        z.width,
+        z.height,
+        Math.min(480, Math.floor((z.width * z.height) / 380)),
+        rng,
+        'rgba(12, 14, 12, 0.28)',
+        'rgba(220, 218, 205, 0.12)',
+        1.8,
+      );
+      drawInsetShadow(ctx, left, top, z.width, z.height, 14, 0.32);
+      ctx.strokeStyle = era === 'future' ? 'rgba(98, 242, 255, 0.45)' : 'rgba(28, 30, 26, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(left + 1, top + 1, z.width - 2, z.height - 2);
     } else if (z.kind === 'indoor') {
-      const floorColor = era === 'ww2' ? 0x373b36 : era === 'modern' ? 0x41464c : 0x202d3c;
-      const gridColor = era === 'ww2' ? 0x252823 : era === 'modern' ? 0x2e3338 : 0x62f2ff;
-      g.fillStyle(floorColor, 0.96);
-      g.fillRect(left, top, z.width, z.height);
-      g.lineStyle(1, gridColor, era === 'future' ? 0.14 : 0.34);
-      const step = era === 'modern' ? 24 : 36;
+      const grad = ctx.createLinearGradient(left, top, left + z.width, top + z.height);
+      if (era === 'ww2') {
+        grad.addColorStop(0, '#3e423a');
+        grad.addColorStop(1, '#2f322c');
+      } else if (era === 'modern') {
+        grad.addColorStop(0, '#484e54');
+        grad.addColorStop(1, '#393e44');
+      } else {
+        grad.addColorStop(0, '#233242');
+        grad.addColorStop(1, '#192431');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+
+      // Subtle tiled interior slab joints
+      const step = era === 'modern' ? 28 : 40;
+      ctx.strokeStyle = era === 'future' ? 'rgba(98, 242, 255, 0.1)' : 'rgba(18, 20, 18, 0.28)';
+      ctx.lineWidth = 1;
       for (let x = left; x <= left + z.width; x += step) {
-        g.lineBetween(x, top, x, top + z.height);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, top + z.height);
+        ctx.stroke();
       }
       for (let y = top; y <= top + z.height; y += step) {
-        g.lineBetween(left, y, left + z.width, y);
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(left + z.width, y);
+        ctx.stroke();
       }
-      // Crisp dark threshold frame so interiors separate cleanly from outside
-      g.lineStyle(4, 0x111510, 0.85);
-      g.strokeRect(left + 2, top + 2, z.width - 4, z.height - 4);
+      drawNoiseDots(
+        ctx,
+        left,
+        top,
+        z.width,
+        z.height,
+        Math.min(560, Math.floor((z.width * z.height) / 420)),
+        rng,
+        'rgba(10, 12, 10, 0.28)',
+        'rgba(200, 205, 198, 0.08)',
+        1.7,
+      );
+      // Strong recessed interior wall AO
+      drawInsetShadow(ctx, left, top, z.width, z.height, 26, 0.48);
+      ctx.strokeStyle = '#0e120e';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(left + 2, top + 2, Math.max(0, z.width - 4), Math.max(0, z.height - 4));
     } else if (z.kind === 'trench') {
-      g.fillStyle(theme.trenchColor, 0.72);
-      g.fillRect(left, top, z.width, z.height);
+      // Spoil mud berm outside trench lip
+      ctx.fillStyle = 'rgba(54, 46, 30, 0.46)';
+      ctx.fillRect(left - 7, top - 7, z.width + 14, z.height + 14);
+      ctx.fillStyle = '#332b1e';
+      ctx.fillRect(left, top, z.width, z.height);
+
+      // Timber duckboards running inside trench floor
       const vertical = z.height >= z.width;
-      g.lineStyle(2, 0x5c4b33, 0.42);
+      const step = 16;
       if (vertical) {
-        for (let y = top + 12; y < top + z.height - 8; y += 22) {
-          g.lineBetween(left + 10, y, left + z.width - 10, y);
+        for (let y = top + 8; y < top + z.height - 6; y += step) {
+          ctx.fillStyle = rng() > 0.5 ? '#5e4b32' : '#503f29';
+          ctx.fillRect(left + 12, y, Math.max(4, z.width - 24), step - 4);
+          ctx.fillStyle = 'rgba(20, 15, 8, 0.5)';
+          ctx.fillRect(left + 12, y + step - 4, Math.max(4, z.width - 24), 2);
         }
       } else {
-        for (let x = left + 12; x < left + z.width - 8; x += 22) {
-          g.lineBetween(x, top + 10, x, top + z.height - 10);
+        for (let x = left + 8; x < left + z.width - 6; x += step) {
+          ctx.fillStyle = rng() > 0.5 ? '#5e4b32' : '#503f29';
+          ctx.fillRect(x, top + 12, step - 4, Math.max(4, z.height - 24));
+          ctx.fillStyle = 'rgba(20, 15, 8, 0.5)';
+          ctx.fillRect(x + step - 4, top + 12, 2, Math.max(4, z.height - 24));
         }
       }
-      g.lineStyle(3, 0x211c14, 0.68);
-      g.strokeRect(left, top, z.width, z.height);
+      drawInsetShadow(ctx, left, top, z.width, z.height, 22, 0.62);
+      ctx.strokeStyle = 'rgba(24, 19, 12, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(left + 1, top + 1, z.width - 2, z.height - 2);
     } else if (z.kind === 'crater') {
       const rx = z.width / 2;
       const ry = z.height / 2;
-      g.fillStyle(0x2a261d, 0.62);
-      g.fillEllipse(z.x, z.y, z.width, z.height);
-      g.fillStyle(0x181510, 0.68);
-      g.fillEllipse(z.x, z.y, z.width * 0.62, z.height * 0.62);
-      g.lineStyle(2, 0x5b513a, 0.34);
-      g.strokeEllipse(z.x, z.y, Math.max(4, rx * 1.9), Math.max(4, ry * 1.9));
+      ctx.save();
+      ctx.translate(z.x, z.y);
+      ctx.scale(1, ry / rx);
+      // Outer scorched lip
+      const outer = ctx.createRadialGradient(0, 0, rx * 0.25, 0, 0, rx * 1.15);
+      outer.addColorStop(0, 'rgba(18, 14, 10, 0.86)');
+      outer.addColorStop(0.55, 'rgba(42, 34, 24, 0.72)');
+      outer.addColorStop(0.82, 'rgba(92, 78, 52, 0.34)');
+      outer.addColorStop(1, 'rgba(92, 78, 52, 0)');
+      ctx.fillStyle = outer;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     } else if (z.kind === 'bamboo') {
-      g.fillStyle(0x2c4a2b, 0.88);
-      g.fillRect(left, top, z.width, z.height);
-      const rng = mulberry32(Math.round(z.x * 29 + z.y * 17));
-      const stalks = Math.max(10, Math.floor((z.width * z.height) / 3600));
-      for (let i = 0; i < stalks; i += 1) {
+      const grad = ctx.createLinearGradient(left, top, left + z.width, top + z.height);
+      grad.addColorStop(0, '#2a4626');
+      grad.addColorStop(1, '#1d321c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+      const count = Math.max(14, Math.floor((z.width * z.height) / 2800));
+      for (let i = 0; i < count; i += 1) {
         const bx = left + 8 + rng() * Math.max(8, z.width - 16);
         const by = top + 8 + rng() * Math.max(8, z.height - 16);
-        g.fillStyle(0x172b17, 0.55);
-        g.fillCircle(bx + 2, by + 3, 5 + rng() * 3);
-        g.fillStyle(rng() > 0.45 ? 0x557e3f : 0x6f9952, 0.9);
-        g.fillCircle(bx, by, 4 + rng() * 2.5);
+        const r = 6 + rng() * 6;
+        // Soft foliage shadow
+        ctx.fillStyle = 'rgba(8, 16, 8, 0.45)';
+        ctx.beginPath();
+        ctx.arc(bx + 3, by + 4, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Volumetric bamboo crown
+        const bg = ctx.createRadialGradient(bx - r * 0.25, by - r * 0.25, 0, bx, by, r);
+        bg.addColorStop(0, rng() > 0.4 ? '#7daa57' : '#659449');
+        bg.addColorStop(1, '#264222');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      g.lineStyle(2, 0x1d331d, 0.65);
-      g.strokeRect(left, top, z.width, z.height);
+      drawInsetShadow(ctx, left, top, z.width, z.height, 14, 0.35);
     } else if (z.kind === 'shrine_floor') {
-      g.fillStyle(0x6e2b23, 0.94);
-      g.fillRect(left, top, z.width, z.height);
-      g.fillStyle(0x4f3526, 0.82);
-      g.fillRect(left + 10, top + 10, Math.max(0, z.width - 20), Math.max(0, z.height - 20));
-      g.lineStyle(1.5, 0x2f1e14, 0.5);
-      for (let x = left + 22; x < left + z.width - 12; x += 22) {
-        g.lineBetween(x, top + 10, x, top + z.height - 10);
+      ctx.fillStyle = '#523424';
+      ctx.fillRect(left, top, z.width, z.height);
+      for (let x = left + 12; x < left + z.width - 10; x += 18) {
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(98, 62, 38, 0.32)' : 'rgba(38, 22, 14, 0.28)';
+        ctx.fillRect(x, top + 8, 16, Math.max(0, z.height - 16));
+        ctx.fillStyle = 'rgba(22, 12, 8, 0.5)';
+        ctx.fillRect(x + 16, top + 8, 1.4, Math.max(0, z.height - 16));
       }
-      g.lineStyle(4, 0xb83828, 0.9);
-      g.strokeRect(left + 2, top + 2, Math.max(0, z.width - 4), Math.max(0, z.height - 4));
+      drawInsetShadow(ctx, left, top, z.width, z.height, 16, 0.42);
+      ctx.strokeStyle = '#9e2e20';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(left + 3, top + 3, Math.max(0, z.width - 6), Math.max(0, z.height - 6));
+      ctx.strokeStyle = '#33120e';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(left + 6, top + 6, Math.max(0, z.width - 12), Math.max(0, z.height - 12));
     } else if (z.kind === 'snow') {
-      g.fillStyle(0xcfdbe3, 0.92);
-      g.fillRect(left, top, z.width, z.height);
-      const rng = mulberry32(Math.round(z.x * 31 + z.y * 13));
-      const drifts = Math.max(8, Math.floor((z.width * z.height) / 14000));
-      for (let i = 0; i < drifts; i += 1) {
+      const grad = ctx.createLinearGradient(left, top, left + z.width, top + z.height);
+      grad.addColorStop(0, '#dbe5ec');
+      grad.addColorStop(0.6, '#c7d5df');
+      grad.addColorStop(1, '#b1c2cf');
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+      for (let i = 0; i < Math.max(12, Math.floor((z.width * z.height) / 10000)); i += 1) {
         const px = left + rng() * z.width;
         const py = top + rng() * z.height;
-        g.fillStyle(rng() > 0.5 ? 0xe5eef2 : 0xb0c2cf, 0.45);
-        g.fillEllipse(px, py, 32 + rng() * 54, 14 + rng() * 24);
+        const r = 34 + rng() * 68;
+        const sg = ctx.createRadialGradient(px, py, 0, px, py, r);
+        sg.addColorStop(0, rng() > 0.45 ? 'rgba(248, 252, 255, 0.5)' : 'rgba(130, 152, 170, 0.28)');
+        sg.addColorStop(1, 'rgba(200, 214, 224, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      g.lineStyle(2, 0x8ea3b3, 0.35);
-      g.strokeRect(left, top, z.width, z.height);
+      drawNoiseDots(
+        ctx,
+        left,
+        top,
+        z.width,
+        z.height,
+        Math.min(700, Math.floor((z.width * z.height) / 500)),
+        rng,
+        'rgba(105, 122, 138, 0.2)',
+        'rgba(255, 255, 255, 0.38)',
+        1.8,
+      );
+      drawInsetShadow(ctx, left, top, z.width, z.height, 14, 0.16);
     } else if (z.kind === 'rail_track' || z.kind === 'subway_track') {
       const isSubway = z.kind === 'subway_track';
-      g.fillStyle(isSubway ? 0x1c2026 : 0x453d34, 0.95);
-      g.fillRect(left, top, z.width, z.height);
+      ctx.fillStyle = isSubway ? '#181c22' : '#403830';
+      ctx.fillRect(left, top, z.width, z.height);
+      drawNoiseDots(
+        ctx,
+        left,
+        top,
+        z.width,
+        z.height,
+        Math.min(500, Math.floor((z.width * z.height) / 180)),
+        rng,
+        'rgba(10, 10, 10, 0.5)',
+        'rgba(128, 122, 114, 0.32)',
+        2.1,
+      );
       const horiz = z.width >= z.height;
-      g.lineStyle(4, isSubway ? 0x2f2d2a : 0x38281c, 0.85);
+      const step = 20;
       if (horiz) {
-        for (let x = left + 10; x < left + z.width - 6; x += 22) {
-          g.lineBetween(x, top + 8, x, top + z.height - 8);
+        for (let x = left + 8; x < left + z.width - 8; x += step) {
+          ctx.fillStyle = isSubway ? '#2a2420' : '#423020';
+          ctx.fillRect(x, top + 10, 8, Math.max(4, z.height - 20));
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.fillRect(x + 8, top + 10, 2, Math.max(4, z.height - 20));
         }
-        g.lineStyle(3, isSubway ? 0x8f9aa6 : 0x9aa0a6, 0.92);
-        g.lineBetween(left, top + z.height * 0.28, left + z.width, top + z.height * 0.28);
-        g.lineBetween(left, top + z.height * 0.72, left + z.width, top + z.height * 0.72);
+        for (const ry of [top + z.height * 0.28, top + z.height * 0.72]) {
+          ctx.fillStyle = '#5f6870';
+          ctx.fillRect(left, ry - 3, z.width, 6);
+          ctx.fillStyle = '#c4cfd8';
+          ctx.fillRect(left, ry - 1.5, z.width, 2);
+        }
       } else {
-        for (let y = top + 10; y < top + z.height - 6; y += 22) {
-          g.lineBetween(left + 8, y, left + z.width - 8, y);
+        for (let y = top + 8; y < top + z.height - 8; y += step) {
+          ctx.fillStyle = isSubway ? '#2a2420' : '#423020';
+          ctx.fillRect(left + 10, y, Math.max(4, z.width - 20), 8);
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.fillRect(left + 10, y + 8, Math.max(4, z.width - 20), 2);
         }
-        g.lineStyle(3, isSubway ? 0x8f9aa6 : 0x9aa0a6, 0.92);
-        g.lineBetween(left + z.width * 0.28, top, left + z.width * 0.28, top + z.height);
-        g.lineBetween(left + z.width * 0.72, top, left + z.width * 0.72, top + z.height);
+        for (const rx of [left + z.width * 0.28, left + z.width * 0.72]) {
+          ctx.fillStyle = '#5f6870';
+          ctx.fillRect(rx - 3, top, 6, z.height);
+          ctx.fillStyle = '#c4cfd8';
+          ctx.fillRect(rx - 1.5, top, 2, z.height);
+        }
       }
+      drawInsetShadow(ctx, left, top, z.width, z.height, 14, 0.56);
       if (isSubway) {
-        g.lineStyle(3, 0xd4a438, 0.65);
-        g.strokeRect(left + 1.5, top + 1.5, z.width - 3, z.height - 3);
+        ctx.strokeStyle = 'rgba(218, 172, 52, 0.78)';
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(left + 2, top + 2, z.width - 4, z.height - 4);
       }
     } else if (z.kind === 'ship_deck') {
-      g.fillStyle(0x3b4852, 0.96);
-      g.fillRect(left, top, z.width, z.height);
-      g.lineStyle(1.5, 0x28323a, 0.55);
-      for (let x = left + 48; x < left + z.width; x += 48) {
-        g.lineBetween(x, top, x, top + z.height);
+      const grad = ctx.createLinearGradient(left, top, left + z.width, top + z.height);
+      grad.addColorStop(0, '#41505c');
+      grad.addColorStop(0.5, '#37444f');
+      grad.addColorStop(1, '#2b363f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, top, z.width, z.height);
+      for (let tx = left; tx < left + z.width; tx += 52) {
+        for (let ty = top; ty < top + z.height; ty += 52) {
+          ctx.strokeStyle = 'rgba(18, 24, 30, 0.42)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(
+            tx,
+            ty,
+            Math.min(52, left + z.width - tx),
+            Math.min(52, top + z.height - ty),
+          );
+          if (rng() > 0.72) {
+            ctx.fillStyle = 'rgba(116, 66, 40, 0.14)';
+            ctx.fillRect(tx + 4, ty + 4, 24, 14);
+          }
+        }
       }
-      for (let y = top + 48; y < top + z.height; y += 48) {
-        g.lineBetween(left, y, left + z.width, y);
-      }
-      g.lineStyle(5, 0x944134, 0.85);
-      g.strokeRect(left + 2.5, top + 2.5, z.width - 5, z.height - 5);
+      drawNoiseDots(
+        ctx,
+        left,
+        top,
+        z.width,
+        z.height,
+        Math.min(600, Math.floor((z.width * z.height) / 480)),
+        rng,
+        'rgba(16, 20, 24, 0.28)',
+        'rgba(175, 195, 208, 0.12)',
+        1.7,
+      );
+      ctx.strokeStyle = '#923d30';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(left + 3, top + 3, Math.max(0, z.width - 6), Math.max(0, z.height - 6));
+      drawInsetShadow(ctx, left, top, z.width, z.height, 12, 0.34);
     } else if (z.kind === 'conveyor') {
-      g.fillStyle(0x212830, 0.96);
-      g.fillRect(left, top, z.width, z.height);
+      ctx.fillStyle = '#1b222a';
+      ctx.fillRect(left, top, z.width, z.height);
       const horiz = z.width >= z.height;
-      g.lineStyle(3, 0x3b4b59, 0.78);
+      const step = 18;
       if (horiz) {
-        for (let x = left + 12; x < left + z.width - 6; x += 20) {
-          g.lineBetween(x, top + 6, x, top + z.height - 6);
+        for (let x = left + 8; x < left + z.width - 8; x += step) {
+          const rg = ctx.createLinearGradient(x, 0, x + 12, 0);
+          rg.addColorStop(0, '#2a3540');
+          rg.addColorStop(0.5, '#586878');
+          rg.addColorStop(1, '#202830');
+          ctx.fillStyle = rg;
+          ctx.fillRect(x, top + 7, 12, Math.max(4, z.height - 14));
         }
       } else {
-        for (let y = top + 12; y < top + z.height - 6; y += 20) {
-          g.lineBetween(left + 6, y, left + z.width - 6, y);
+        for (let y = top + 8; y < top + z.height - 8; y += step) {
+          const rg = ctx.createLinearGradient(0, y, 0, y + 12);
+          rg.addColorStop(0, '#2a3540');
+          rg.addColorStop(0.5, '#586878');
+          rg.addColorStop(1, '#202830');
+          ctx.fillStyle = rg;
+          ctx.fillRect(left + 7, y, Math.max(4, z.width - 14), 12);
         }
       }
-      g.lineStyle(2.5, 0xffaa33, 0.65);
-      g.strokeRect(left + 1, top + 1, z.width - 2, z.height - 2);
+      ctx.strokeStyle = '#e09e34';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(left + 1.5, top + 1.5, z.width - 3, z.height - 3);
+      drawInsetShadow(ctx, left, top, z.width, z.height, 10, 0.45);
     }
   }
 
-  // Outer tactical frame border
-  g.lineStyle(8, theme.borderColor, 1);
-  g.strokeRect(4, 4, width - 8, height - 8);
-  g.lineStyle(1.5, era === 'future' ? 0x62f2ff : 0xffffff, era === 'future' ? 0.28 : 0.08);
-  g.strokeRect(10, 10, width - 20, height - 20);
+  // Baked directional ambient occlusion ground shadows beneath static structures
+  for (const c of mapConfig.covers) {
+    if (c.kind === 'water_block' || c.kind === 'energy_barrier' || c.kind === 'wire') continue;
+    const left = c.x - c.width / 2;
+    const top = c.y - c.height / 2;
+    ctx.fillStyle = 'rgba(4, 7, 4, 0.24)';
+    ctx.fillRect(left + 4, top + 5, c.width + 6, c.height + 6);
+    ctx.fillStyle = 'rgba(4, 7, 4, 0.2)';
+    ctx.fillRect(left + 2, top + 3, c.width + 11, c.height + 12);
+  }
+
+  // Bake static indestructible covers directly into MAP_LAYER_KEY (zero per-frame draw calls)
+  for (let i = 0; i < mapConfig.covers.length; i += 1) {
+    const c = mapConfig.covers[i]!;
+    if (c.kind === 'water_block') continue;
+    const effectiveKind = era === 'future' && c.kind === 'sandbag' ? 'energy_barrier' : c.kind;
+    if (COVER_STATS[effectiveKind].destructible) continue;
+    drawCoverToContext(
+      ctx,
+      effectiveKind,
+      era,
+      c.x - c.width / 2,
+      c.y - c.height / 2,
+      c.width,
+      c.height,
+      i % 3,
+    );
+  }
+
+  // Outer armored perimeter border frame
+  ctx.strokeStyle = '#0c100d';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, width - 10, height - 10);
+  ctx.strokeStyle = era === 'future' ? 'rgba(98, 242, 255, 0.35)' : 'rgba(255, 246, 220, 0.1)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(11, 11, width - 22, height - 22);
+
+  ctx.restore();
+  tex.refresh();
+
+  scene.add.image(0, 0, MAP_LAYER_KEY).setOrigin(0, 0).setDisplaySize(width, height).setDepth(0);
 }

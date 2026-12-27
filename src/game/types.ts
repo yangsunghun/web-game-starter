@@ -193,6 +193,7 @@ export type TurretActor = {
 export type CoverRecord = {
   entity: CoverEntity;
   zone: Phaser.GameObjects.Zone;
+  sprite?: Phaser.GameObjects.Image;
 };
 
 export type Projectile = {

@@ -6,6 +6,7 @@ import type { SquadOrder } from '../domain/types';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/render-scale';
 import { drawTacticalCover } from './renderers/cover-renderer';
+import { ensureCoverTexture } from './renderers/cover-textures';
 import {
   renderCrosshair as drawCrosshair,
   renderEffects as drawEffects,
@@ -112,10 +113,10 @@ export class BattleScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
     this.input.setDefaultCursor('crosshair');
 
-    drawBattlefieldMarkings(this, this.world.mapConfig, this.startConfig.era);
+    drawBattlefieldMarkings(this, this.world.mapConfig, this.startConfig.era, renderScale);
     this.decalGfx = this.add.graphics().setDepth(1);
     this.objectiveGfx = this.add.graphics().setDepth(2);
-    this.coverGfx = this.add.graphics().setDepth(3);
+    this.coverGfx = this.add.graphics().setDepth(3.2);
     this.unitsGfx = this.add.graphics().setDepth(5);
     this.fxGfx = this.add.graphics().setDepth(7);
     this.crosshairGfx = this.add.graphics().setDepth(9);
@@ -216,14 +217,36 @@ export class BattleScene extends Phaser.Scene {
         ),
       shakeCamera: (durationMs, intensity) => this.cameras.main.shake(durationMs, intensity),
       addScorchDecal: (x, y, radius) => {
-        this.decalGfx.fillStyle(0x161411, 0.55);
-        this.decalGfx.fillCircle(x, y, radius * 0.52);
-        this.decalGfx.fillStyle(0x0c0b09, 0.65);
+        this.decalGfx.fillStyle(0x1e1812, 0.28);
+        this.decalGfx.fillCircle(x, y, radius * 0.78);
+        this.decalGfx.fillStyle(0x15110d, 0.42);
+        this.decalGfx.fillCircle(x + 2, y + 1, radius * 0.54);
+        this.decalGfx.fillCircle(x - radius * 0.24, y + radius * 0.14, radius * 0.34);
+        this.decalGfx.fillCircle(x + radius * 0.2, y - radius * 0.18, radius * 0.32);
+        this.decalGfx.fillStyle(0x0b0907, 0.62);
         this.decalGfx.fillCircle(x, y, radius * 0.28);
+        for (let i = 0; i < 6; i += 1) {
+          const ang = (i * Math.PI) / 3 + (x % 0.7);
+          const dist = radius * (0.45 + ((i * 19) % 35) / 100);
+          this.decalGfx.fillStyle(0x14110e, 0.5);
+          this.decalGfx.fillCircle(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist, 2.2);
+        }
       },
       addBloodDecal: (x, y, color, radius) => {
-        this.decalGfx.fillStyle(color, 0.35);
-        this.decalGfx.fillCircle(x, y, radius);
+        this.decalGfx.fillStyle(color, 0.28);
+        this.decalGfx.fillCircle(x, y, radius * 1.15);
+        this.decalGfx.fillStyle(color, 0.42);
+        this.decalGfx.fillCircle(x + 2, y + 1, radius * 0.72);
+        for (let i = 0; i < 4; i += 1) {
+          const ang = i * 1.7 + (x + y) * 0.05;
+          const dist = radius * (0.7 + (i % 2) * 0.55);
+          this.decalGfx.fillStyle(color, 0.36);
+          this.decalGfx.fillCircle(
+            x + Math.cos(ang) * dist,
+            y + Math.sin(ang) * dist,
+            Math.max(1.5, radius * 0.28),
+          );
+        }
       },
       createUnitZone: (x, y, radius) => {
         const zone = this.add.zone(x, y, radius * 2, radius * 2);
@@ -338,7 +361,24 @@ export class BattleScene extends Phaser.Scene {
         this.physics.add.existing(zone, true);
         this.coverGroup.add(zone);
       }
-      this.world.coverRecords.push({ entity, zone });
+      const texInfo = entity.stats.destructible
+        ? ensureCoverTexture(
+            this,
+            kind,
+            this.startConfig.era,
+            entity.width,
+            entity.height,
+            entity.id % 3,
+          )
+        : null;
+      const sprite = texInfo
+        ? this.add
+            .image(entity.x, entity.y, texInfo.key)
+            .setOrigin(0.5, 0.5)
+            .setScale(1 / texInfo.texScale)
+            .setDepth(3)
+        : undefined;
+      this.world.coverRecords.push({ entity, zone, sprite });
     }
     this.world.coverDirty = true;
 

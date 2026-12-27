@@ -27,6 +27,60 @@
   image-rendering: auto;
 }
 
+/* Zero-cost CSS atmospheric lighting wash & cinematic camera vignette */
+.game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    radial-gradient(
+      ellipse 78% 72% at 50% 50%,
+      transparent 48%,
+      rgba(6, 9, 8, 0.16) 76%,
+      rgba(4, 6, 6, 0.48) 100%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(255, 224, 168, 0.06) 0%,
+      transparent 52%,
+      rgba(18, 22, 14, 0.16) 100%
+    );
+}
+
+.shell[data-era='modern'] .game::after {
+  background:
+    radial-gradient(
+      ellipse 78% 72% at 50% 50%,
+      transparent 48%,
+      rgba(6, 9, 12, 0.18) 76%,
+      rgba(4, 6, 10, 0.5) 100%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(176, 204, 232, 0.05) 0%,
+      transparent 52%,
+      rgba(12, 18, 26, 0.18) 100%
+    );
+}
+
+.shell[data-era='future'] .game::after {
+  background:
+    radial-gradient(
+      ellipse 78% 72% at 50% 50%,
+      transparent 48%,
+      rgba(4, 10, 16, 0.18) 76%,
+      rgba(3, 6, 12, 0.54) 100%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(98, 242, 255, 0.06) 0%,
+      transparent 52%,
+      rgba(6, 12, 20, 0.22) 100%
+    );
+}
+
 /* Translucent floating HUD panels */
 .hud-corner {
   position: absolute;
