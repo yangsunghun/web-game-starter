@@ -7,6 +7,7 @@ export function resolveUnitSpriteKey(
   era: EraId,
   team: 'ally' | 'enemy',
   role: UnitRole,
+  unarmed = false,
 ): UnitSpriteKey {
   if (role === 'drone') return 'enemy_drone';
   if (role === 'spider_bot') return 'enemy_spider';
@@ -15,9 +16,9 @@ export function resolveUnitSpriteKey(
   if (role === 'riot_shield') return 'enemy_riot';
 
   if (team === 'ally') {
-    if (era === 'future') return 'ally_future';
-    if (era === 'modern') return 'ally_modern';
-    return 'ally_ww2';
+    if (era === 'future') return unarmed ? 'ally_future_unarmed' : 'ally_future';
+    if (era === 'modern') return unarmed ? 'ally_modern_unarmed' : 'ally_modern';
+    return unarmed ? 'ally_ww2_unarmed' : 'ally_ww2';
   }
 
   if (era === 'future' || role === 'shield_heavy') return 'enemy_future';

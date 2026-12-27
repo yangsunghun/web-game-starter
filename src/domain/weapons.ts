@@ -594,7 +594,7 @@ export function getWeaponsByEra(era: EraId): WeaponSpec[] {
 
 export const MELEE_SPEC = {
   range: 56,
-  damage: 145,
+  damage: 45,
   cooldownMs: 480,
   noiseRadius: 55,
 } as const;

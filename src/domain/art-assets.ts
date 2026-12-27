@@ -10,8 +10,11 @@ import portraitKaitoUrl from '../assets/portraits/kaito.jpg';
 import portraitMarcoUrl from '../assets/portraits/marco.jpg';
 import portraitVeraUrl from '../assets/portraits/vera.jpg';
 import unitAllyFutureUrl from '../assets/units/ally_future.png';
+import unitAllyFutureUnarmedUrl from '../assets/units/ally_future_unarmed.png';
 import unitAllyModernUrl from '../assets/units/ally_modern.png';
+import unitAllyModernUnarmedUrl from '../assets/units/ally_modern_unarmed.png';
 import unitAllyWw2Url from '../assets/units/ally_ww2.png';
+import unitAllyWw2UnarmedUrl from '../assets/units/ally_ww2_unarmed.png';
 import unitEnemyCyberUrl from '../assets/units/enemy_cyber.png';
 import unitEnemyDroneUrl from '../assets/units/enemy_drone.png';
 import unitEnemyFutureUrl from '../assets/units/enemy_future.png';
@@ -89,8 +92,11 @@ export function getPortraitArtUrl(npcId: NpcId, expression: NpcExpression = 'neu
 
 export type UnitSpriteKey =
   | 'ally_ww2'
+  | 'ally_ww2_unarmed'
   | 'ally_modern'
+  | 'ally_modern_unarmed'
   | 'ally_future'
+  | 'ally_future_unarmed'
   | 'enemy_ww2'
   | 'enemy_katana'
   | 'enemy_ww2_heavy'
@@ -103,8 +109,11 @@ export type UnitSpriteKey =
 
 export const UNIT_SPRITE_URLS: Record<UnitSpriteKey, string> = {
   ally_ww2: unitAllyWw2Url,
+  ally_ww2_unarmed: unitAllyWw2UnarmedUrl,
   ally_modern: unitAllyModernUrl,
+  ally_modern_unarmed: unitAllyModernUnarmedUrl,
   ally_future: unitAllyFutureUrl,
+  ally_future_unarmed: unitAllyFutureUnarmedUrl,
   enemy_ww2: unitEnemyWw2Url,
   enemy_katana: unitEnemyKatanaUrl,
   enemy_ww2_heavy: unitEnemyWw2HeavyUrl,

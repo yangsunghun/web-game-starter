@@ -103,7 +103,7 @@ const STAGE_MISSIONS: Record<
   // WWII (1-1..1-10)
   'ww2-1': stealthTriplet(
     m('m2', '경보 0회 유령 침투', { kind: 'ghost' }),
-    m('m3', '근접 암살 1회 이상', { kind: 'min_melee_kills', count: 1 }),
+    m('m3', '근접 처치 1회 이상', { kind: 'min_melee_kills', count: 1 }),
   ),
   'ww2-2': stealthTriplet(
     m('m2', '경보 0회 유령 침투', { kind: 'ghost' }),
@@ -133,7 +133,7 @@ const STAGE_MISSIONS: Record<
     m('m3', '110초 이내 완수', { kind: 'max_time_sec', sec: 110 }),
   ),
   'ww2-8': stealthTriplet(
-    m('m2', '근접 암살 2회 이상', { kind: 'min_melee_kills', count: 2 }),
+    m('m2', '근접 처치 2회 이상', { kind: 'min_melee_kills', count: 2 }),
     m('m3', '체력 75% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.75 }),
   ),
   'ww2-9': stealthTriplet(

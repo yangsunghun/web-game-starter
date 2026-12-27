@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { computeStealthDamage } from '../../src/core/ai/awareness';
 import {
   computeExplosionFalloff,
   findChainTargets,
@@ -7,6 +8,8 @@ import {
   steerHomingAngle,
   stepBurn,
 } from '../../src/core/combat/damage';
+import { MELEE_SPEC } from '../../src/domain/weapons';
+import { resolveUnitSpriteKey } from '../../src/game/renderers/soldier-textures';
 
 describe('computeExplosionFalloff', () => {
   it('중심에서는 최대 피해, 반경 끝에서는 25%, 범위 밖에서는 0을 반환한다', () => {
@@ -94,5 +97,33 @@ describe('steerHomingAngle', () => {
 
     const wrapped = steerHomingAngle(-Math.PI + 0.1, 0, 0, -100, 10, 0.5);
     expect(wrapped).toBeLessThan(-Math.PI / 2);
+  });
+});
+
+describe('melee rebalance and unarmed sprites', () => {
+  it('F 키 근접 공격은 교전 중 고정 피해(45), 경계 시 61, 미경계 기습 시 90을 반환한다', () => {
+    expect(MELEE_SPEC.damage).toBe(45);
+    expect(computeStealthDamage(MELEE_SPEC.damage, 'alert')).toEqual({
+      damage: 45,
+      isAmbush: false,
+    });
+    expect(computeStealthDamage(MELEE_SPEC.damage, 'suspicious')).toEqual({
+      damage: 61,
+      isAmbush: false,
+    });
+    expect(computeStealthDamage(MELEE_SPEC.damage, 'unaware')).toEqual({
+      damage: 90,
+      isAmbush: true,
+    });
+  });
+
+  it('아군 맨손 상태에서는 시대별 비무장 스프라이트 키를 반환한다', () => {
+    expect(resolveUnitSpriteKey('ww2', 'ally', 'rifleman', true)).toBe('ally_ww2_unarmed');
+    expect(resolveUnitSpriteKey('modern', 'ally', 'rifleman', true)).toBe('ally_modern_unarmed');
+    expect(resolveUnitSpriteKey('future', 'ally', 'rifleman', true)).toBe('ally_future_unarmed');
+
+    expect(resolveUnitSpriteKey('ww2', 'ally', 'rifleman', false)).toBe('ally_ww2');
+    expect(resolveUnitSpriteKey('modern', 'ally', 'rifleman', false)).toBe('ally_modern');
+    expect(resolveUnitSpriteKey('future', 'ally', 'rifleman', false)).toBe('ally_future');
   });
 });

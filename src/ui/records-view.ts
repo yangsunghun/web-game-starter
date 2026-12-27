@@ -60,7 +60,7 @@ export function renderRecordsView(
     </div>
     <div class="records-dossier">
       <div class="dossier-stat"><span>누적 처치</span><strong>${ls.totalKills}</strong></div>
-      <div class="dossier-stat"><span>근접 암살</span><strong>${ls.meleeKills}</strong></div>
+      <div class="dossier-stat"><span>근접 처치</span><strong>${ls.meleeKills}</strong></div>
       <div class="dossier-stat"><span>유령 완수</span><strong>${ls.ghostClears}</strong></div>
       <div class="dossier-stat"><span>폭발 처치</span><strong>${ls.explosionKills + ls.barrelKills}</strong></div>
       <div class="dossier-stat"><span>EMP 교란</span><strong>${ls.empDisables}</strong></div>

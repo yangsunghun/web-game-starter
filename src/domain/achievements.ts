@@ -81,7 +81,7 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = [
   {
     id: 'silent_blade',
     title: '침묵의 칼날',
-    description: '누적 근접 암살 처치 15회를 기록하십시오.',
+    description: '누적 근접 처치 15회를 기록하십시오.',
     category: 'tactics',
     icon: 'blade',
     target: 15,

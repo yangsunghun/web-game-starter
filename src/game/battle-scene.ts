@@ -996,11 +996,10 @@ export class BattleScene extends Phaser.Scene {
 
       drawSoldierUnderlay(g, renderInput);
 
-      const usePainted = weaponId !== null;
-      const paintedKey = usePainted
-        ? getUnitTextureKey(resolveUnitSpriteKey(this.startConfig.era, unit.team, unit.role))
-        : null;
-      const hasPainted = Boolean(paintedKey && this.textures.exists(paintedKey));
+      const paintedKey = getUnitTextureKey(
+        resolveUnitSpriteKey(this.startConfig.era, unit.team, unit.role, weaponId === null),
+      );
+      const hasPainted = this.textures.exists(paintedKey);
       const texKey = hasPainted
         ? paintedKey
         : ensureSoldierTexture(this, {
