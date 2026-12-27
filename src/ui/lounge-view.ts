@@ -9,7 +9,7 @@ import {
 } from '../domain/dialogue';
 import type { UiElements } from './dom';
 import { getHudIconSvg } from './icons';
-import { getNpcPortraitSvg } from './portraits';
+import { getNpcPortraitHtml } from './portraits';
 
 const CATEGORY_LABELS: Record<DialogueSceneSpec['category'], string> = {
   briefing: '작전 브리핑',
@@ -39,7 +39,7 @@ export function renderLoungeView(
     btn.setAttribute('aria-pressed', String(active));
     btn.style.setProperty('--npc-accent', profile.accentColor);
     btn.innerHTML = `
-      <div class="lounge-npc-thumb">${getNpcPortraitSvg(npcId, 'neutral')}</div>
+      <div class="lounge-npc-thumb">${getNpcPortraitHtml(npcId, 'neutral', 'thumb')}</div>
       <div class="lounge-npc-meta">
         <span class="lounge-npc-callsign">${profile.callsign}</span>
         <strong>${profile.name}</strong>
@@ -59,7 +59,7 @@ export function renderLoungeView(
       : `${trustInfo.current} / ${trustInfo.nextThreshold}`;
 
   ui.loungeDetail.style.setProperty('--npc-accent', activeProfile.accentColor);
-  ui.loungePortrait.innerHTML = getNpcPortraitSvg(state.selectedNpcId, 'neutral');
+  ui.loungePortrait.innerHTML = getNpcPortraitHtml(state.selectedNpcId, 'neutral', 'detail');
   ui.loungeCallsign.textContent = `${activeProfile.affiliation} | ${activeProfile.callsign}`;
   ui.loungeName.textContent = `${activeProfile.name} ${activeProfile.rank}`;
   ui.loungeBio.textContent = activeProfile.bio;

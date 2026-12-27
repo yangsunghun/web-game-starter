@@ -2,6 +2,11 @@ import coverArtUrl from '../assets/cover-art.jpg';
 import eraFutureUrl from '../assets/era-future.jpg';
 import eraModernUrl from '../assets/era-modern.jpg';
 import eraWw2Url from '../assets/era-ww2.jpg';
+import portraitAriaUrl from '../assets/portraits/aria.jpg';
+import portraitElenaUrl from '../assets/portraits/elena.jpg';
+import portraitKaitoUrl from '../assets/portraits/kaito.jpg';
+import portraitMarcoUrl from '../assets/portraits/marco.jpg';
+import portraitVeraUrl from '../assets/portraits/vera.jpg';
 import arcCannonUrl from '../assets/weapons/arc_cannon.svg';
 import assaultRifleUrl from '../assets/weapons/assault_rifle.svg';
 import bazookaUrl from '../assets/weapons/bazooka.jpg';
@@ -18,6 +23,7 @@ import silencedSmgUrl from '../assets/weapons/silenced_smg.jpg';
 import smartLauncherUrl from '../assets/weapons/smart_launcher.svg';
 import smgUrl from '../assets/weapons/smg.jpg';
 import sniperUrl from '../assets/weapons/sniper.jpg';
+import type { NpcId } from './dialogue';
 import type { EraId, WeaponId } from './types';
 
 export const COVER_ART_URL = coverArtUrl;
@@ -45,4 +51,12 @@ export const WEAPON_ART_URLS: Record<WeaponId, string> = {
   railgun: railgunUrl,
   silenced_pistol: silencedPistolUrl,
   silenced_smg: silencedSmgUrl,
+};
+
+export const PORTRAIT_ART_URLS: Record<NpcId, string> = {
+  elena: portraitElenaUrl,
+  marco: portraitMarcoUrl,
+  kaito: portraitKaitoUrl,
+  vera: portraitVeraUrl,
+  aria: portraitAriaUrl,
 };

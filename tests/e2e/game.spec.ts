@@ -340,7 +340,12 @@ test('작전실 비주얼 노벨 대화, 선택지 분기, 로그, 신뢰도 및
   await expect(page.locator('[data-dialogue-scene="trust-elena-2"]')).toBeDisabled();
   await page.locator('[data-dialogue-scene="lounge-elena-1"]').click();
   await expect(page.locator('#dialogue-overlay')).toBeVisible();
-  await expect(page.locator('#dialogue-portrait-left .npc-portrait-svg')).toBeVisible();
+  const portraitImg = page.locator('#dialogue-portrait-left .npc-portrait-img');
+  await expect(portraitImg).toBeVisible();
+  const loaded = await portraitImg.evaluate(
+    (el) => el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0,
+  );
+  expect(loaded).toBe(true);
 
   // Finish typing node 1, advance to node 2, then reveal choices
   await page.locator('#dialogue-box').click();

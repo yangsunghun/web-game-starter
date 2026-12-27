@@ -9,7 +9,7 @@ import {
 } from '../core/dialogue/dialogue-runner';
 import { NPC_PROFILES, type DialogueSceneSpec, type NpcId } from '../domain/dialogue';
 import type { UiElements } from './dom';
-import { getNpcPortraitSvg } from './portraits';
+import { getNpcPortraitHtml } from './portraits';
 
 export type DialogueCompletionPayload = {
   sceneId: string;
@@ -116,9 +116,10 @@ export function createDialogueController(
 
     // Portraits
     if (node.leftNpc) {
-      ui.dialoguePortraitLeft.innerHTML = getNpcPortraitSvg(
+      ui.dialoguePortraitLeft.innerHTML = getNpcPortraitHtml(
         node.leftNpc.id,
         node.leftNpc.expression,
+        'stage',
       );
       ui.dialoguePortraitLeft.hidden = false;
       ui.dialoguePortraitLeft.classList.toggle('active', node.activeSide === 'left');
@@ -129,9 +130,10 @@ export function createDialogueController(
     }
 
     if (node.rightNpc) {
-      ui.dialoguePortraitRight.innerHTML = getNpcPortraitSvg(
+      ui.dialoguePortraitRight.innerHTML = getNpcPortraitHtml(
         node.rightNpc.id,
         node.rightNpc.expression,
+        'stage',
       );
       ui.dialoguePortraitRight.hidden = false;
       ui.dialoguePortraitRight.classList.toggle('active', node.activeSide === 'right');
