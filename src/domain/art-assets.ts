@@ -3,7 +3,9 @@ import eraFutureUrl from '../assets/era-future.jpg';
 import eraModernUrl from '../assets/era-modern.jpg';
 import eraWw2Url from '../assets/era-ww2.jpg';
 import portraitAriaUrl from '../assets/portraits/aria.jpg';
+import portraitAriaSmileUrl from '../assets/portraits/aria_smile.jpg';
 import portraitElenaUrl from '../assets/portraits/elena.jpg';
+import portraitElenaSmileUrl from '../assets/portraits/elena_smile.jpg';
 import portraitKaitoUrl from '../assets/portraits/kaito.jpg';
 import portraitMarcoUrl from '../assets/portraits/marco.jpg';
 import portraitVeraUrl from '../assets/portraits/vera.jpg';
@@ -23,7 +25,7 @@ import silencedSmgUrl from '../assets/weapons/silenced_smg.jpg';
 import smartLauncherUrl from '../assets/weapons/smart_launcher.svg';
 import smgUrl from '../assets/weapons/smg.jpg';
 import sniperUrl from '../assets/weapons/sniper.jpg';
-import type { NpcId } from './dialogue';
+import type { NpcExpression, NpcId } from './dialogue';
 import type { EraId, WeaponId } from './types';
 
 export const COVER_ART_URL = coverArtUrl;
@@ -60,3 +62,15 @@ export const PORTRAIT_ART_URLS: Record<NpcId, string> = {
   vera: portraitVeraUrl,
   aria: portraitAriaUrl,
 };
+
+export const PORTRAIT_EXPRESSION_URLS: Record<NpcId, Partial<Record<NpcExpression, string>>> = {
+  elena: { smile: portraitElenaSmileUrl },
+  marco: {},
+  kaito: {},
+  vera: {},
+  aria: { smile: portraitAriaSmileUrl },
+};
+
+export function getPortraitArtUrl(npcId: NpcId, expression: NpcExpression = 'neutral'): string {
+  return PORTRAIT_EXPRESSION_URLS[npcId][expression] ?? PORTRAIT_ART_URLS[npcId];
+}

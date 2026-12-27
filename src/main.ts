@@ -44,6 +44,7 @@ let resetTimer: number | undefined;
 let host: BattleHost | undefined;
 let hostPromise: Promise<typeof import('./game/game-host')> | null = null;
 let launchToken = 0;
+let pendingDeployAfterBriefing = false;
 
 const hudView = createHudView(ui, listenerOptions, (id) => {
   if (state.playState !== 'playing' || !host) return;
@@ -68,6 +69,11 @@ const dialogueController = createDialogueController(ui, listenerOptions, (payloa
     });
   }
   notifyAchievements(res.newlyUnlockedAchievements);
+  if (pendingDeployAfterBriefing) {
+    pendingDeployAfterBriefing = false;
+    void ensureGameAndStart();
+    return;
+  }
   if (state.playState === 'briefing') {
     renderBriefing();
   }
@@ -172,6 +178,7 @@ function renderBriefing() {
         renderBriefing();
       },
       onPlayScene: (scene) => {
+        pendingDeployAfterBriefing = false;
         dialogueController.open(scene, state.progress);
       },
     });
@@ -325,6 +332,7 @@ async function ensureGameAndStart(): Promise<void> {
 
 function openBriefing(view: BriefingView = 'campaign') {
   launchToken += 1;
+  pendingDeployAfterBriefing = false;
   if (host?.isActive()) {
     host.pause();
   }
@@ -398,7 +406,10 @@ ui.loadoutBriefingBtn.addEventListener(
   'click',
   () => {
     const scene = getBriefingForStage(state.selectedStageId);
-    if (scene) dialogueController.open(scene, state.progress);
+    if (scene) {
+      pendingDeployAfterBriefing = false;
+      dialogueController.open(scene, state.progress);
+    }
   },
   listenerOptions,
 );
@@ -406,7 +417,10 @@ ui.messageDebrief.addEventListener(
   'click',
   () => {
     const scene = getDebriefForStage(state.selectedStageId);
-    if (scene) dialogueController.open(scene, state.progress);
+    if (scene) {
+      pendingDeployAfterBriefing = false;
+      dialogueController.open(scene, state.progress);
+    }
   },
   listenerOptions,
 );
@@ -489,6 +503,12 @@ for (const tab of ui.filterTabs) {
 ui.startBattle.addEventListener(
   'click',
   () => {
+    const briefing = getBriefingForStage(state.selectedStageId);
+    if (briefing) {
+      pendingDeployAfterBriefing = true;
+      dialogueController.open(briefing, state.progress, { skipLabel: '즉시 출격' });
+      return;
+    }
     void ensureGameAndStart();
   },
   listenerOptions,

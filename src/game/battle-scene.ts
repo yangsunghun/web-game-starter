@@ -4,6 +4,7 @@ import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
 import type { UpgradeId } from '../core/modes/defense-economy';
 import type { SquadOrder } from '../domain/types';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/render-scale';
 import { drawTacticalCover } from './renderers/cover-renderer';
 import {
   renderCrosshair as drawCrosshair,
@@ -63,6 +64,7 @@ export class BattleScene extends Phaser.Scene {
   private fxGfx!: Phaser.GameObjects.Graphics;
   private crosshairGfx!: Phaser.GameObjects.Graphics;
   private minimapGfx!: Phaser.GameObjects.Graphics;
+  private uiCamera!: Phaser.Cameras.Scene2D.Camera;
   private waveBannerText?: Phaser.GameObjects.Text;
   private countdownGfx!: Phaser.GameObjects.Graphics;
   private countdownText!: Phaser.GameObjects.Text;
@@ -101,8 +103,10 @@ export class BattleScene extends Phaser.Scene {
     this.ctx = this.createSystemContext();
 
     const { width, height } = this.world.mapConfig;
+    const renderScale = this.getRenderScale();
     this.physics.world.setBounds(0, 0, width, height);
     this.cameras.main.setBounds(0, 0, width, height);
+    this.cameras.main.setZoom(renderScale);
     this.cameras.main.centerOn(this.world.camTargetX, this.world.camTargetY);
 
     this.input.mouse?.disableContextMenu();
@@ -115,7 +119,7 @@ export class BattleScene extends Phaser.Scene {
     this.unitsGfx = this.add.graphics().setDepth(5);
     this.fxGfx = this.add.graphics().setDepth(7);
     this.crosshairGfx = this.add.graphics().setDepth(9);
-    this.minimapGfx = this.add.graphics().setScrollFactor(0).setDepth(14);
+    this.minimapGfx = this.add.graphics().setDepth(14);
 
     this.coverGroup = this.physics.add.staticGroup();
     this.unitGroup = this.physics.add.group();
@@ -141,6 +145,7 @@ export class BattleScene extends Phaser.Scene {
     this.physics.add.collider(this.unitGroup, this.coverGroup);
 
     this.initOverlayTexts();
+    this.setupUiCamera();
     this.bindInputListeners();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanupListeners());
 
@@ -245,8 +250,17 @@ export class BattleScene extends Phaser.Scene {
     };
   }
 
+  private getRenderScale(): number {
+    return this.scale.width / LOGICAL_WIDTH;
+  }
+
+  private getTextResolution(): number {
+    return Math.max(1, Math.ceil(this.getRenderScale()));
+  }
+
   private initObjectiveLabels(): void {
     const mapConfig = this.world.mapConfig;
+    const textRes = this.getTextResolution();
     if (mapConfig.hq) {
       const hq = mapConfig.hq;
       const hqZone = this.add.zone(hq.x, hq.y, hq.width, hq.height);
@@ -261,6 +275,7 @@ export class BattleScene extends Phaser.Scene {
           color: '#ffe09c',
           backgroundColor: '#141a13cc',
           padding: { x: 6, y: 2 },
+          resolution: textRes,
         })
         .setOrigin(0.5, 0.5)
         .setDepth(6);
@@ -274,6 +289,7 @@ export class BattleScene extends Phaser.Scene {
           color: '#7ee6ff',
           backgroundColor: '#101c22cc',
           padding: { x: 6, y: 2 },
+          resolution: textRes,
         })
         .setOrigin(0.5, 0.5)
         .setDepth(6);
@@ -287,6 +303,7 @@ export class BattleScene extends Phaser.Scene {
           color: '#5cff9a',
           backgroundColor: '#0e1f16cc',
           padding: { x: 6, y: 2 },
+          resolution: textRes,
         })
         .setOrigin(0.5, 0.5)
         .setDepth(6);
@@ -300,6 +317,7 @@ export class BattleScene extends Phaser.Scene {
             color: '#f5f2dc',
             backgroundColor: '#101815cc',
             padding: { x: 8, y: 2 },
+            resolution: textRes,
           })
           .setOrigin(0.5, 0.5)
           .setDepth(6);
@@ -346,43 +364,44 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private initOverlayTexts(): void {
+    const textRes = this.getTextResolution();
     this.waveBannerText = this.add
-      .text(this.scale.width / 2 - 50, 18, this.world.waveBanner, {
+      .text(LOGICAL_WIDTH / 2 - 50, 18, this.world.waveBanner, {
         fontFamily: 'Pretendard, sans-serif',
         fontSize: '16px',
         fontStyle: 'bold',
         color: this.startConfig.era === 'future' ? '#92f7ff' : '#ffe09c',
         backgroundColor: '#101815cc',
         padding: { x: 12, y: 5 },
+        resolution: textRes,
       })
       .setOrigin(0.5, 0)
-      .setScrollFactor(0)
       .setDepth(12);
 
-    this.countdownGfx = this.add.graphics().setScrollFactor(0).setDepth(20);
+    this.countdownGfx = this.add.graphics().setDepth(20);
     this.countdownText = this.add
-      .text(this.scale.width / 2, this.scale.height / 2 - 12, '3', {
+      .text(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 12, '3', {
         fontFamily: 'Pretendard, sans-serif',
         fontSize: '72px',
         fontStyle: 'bold',
         color: this.startConfig.era === 'future' ? '#62f2ff' : '#fff0b8',
         stroke: '#0b0e0a',
         strokeThickness: 6,
+        resolution: textRes,
       })
       .setOrigin(0.5, 0.5)
-      .setScrollFactor(0)
       .setDepth(21);
     this.countdownSubText = this.add
-      .text(this.scale.width / 2, this.scale.height / 2 + 48, this.world.waveBanner, {
+      .text(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 48, this.world.waveBanner, {
         fontFamily: 'Pretendard, sans-serif',
         fontSize: '14px',
         fontStyle: 'bold',
         color: '#ebe8d8',
         backgroundColor: '#0e130dcc',
         padding: { x: 10, y: 4 },
+        resolution: textRes,
       })
       .setOrigin(0.5, 0.5)
-      .setScrollFactor(0)
       .setDepth(21);
     this.spawnFocusLabel = this.add
       .text(0, 0, 'YOU', {
@@ -392,10 +411,37 @@ export class BattleScene extends Phaser.Scene {
         color: this.startConfig.era === 'future' ? '#62f2ff' : '#fff0b8',
         backgroundColor: '#0b0f0ae6',
         padding: { x: 6, y: 2 },
+        resolution: textRes,
       })
       .setOrigin(0.5, 0.5)
-      .setScrollFactor(0)
       .setDepth(22);
+  }
+
+  private setupUiCamera(): void {
+    this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+    this.uiCamera.setZoom(this.getRenderScale());
+    this.uiCamera.centerOn(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+
+    const uiObjects: Phaser.GameObjects.GameObject[] = [
+      this.minimapGfx,
+      this.countdownGfx,
+      this.countdownText,
+      this.countdownSubText,
+      this.spawnFocusLabel,
+    ];
+    if (this.waveBannerText) uiObjects.push(this.waveBannerText);
+    const uiSet = new Set(uiObjects);
+
+    this.cameras.main.ignore(uiObjects);
+    this.uiCamera.ignore(this.children.list.filter((obj) => !uiSet.has(obj)));
+  }
+
+  private getCameraViewOrigin(): { x: number; y: number } {
+    const cam = this.cameras.main;
+    return {
+      x: cam.scrollX + (cam.width * (cam.zoom - 1)) / (2 * cam.zoom),
+      y: cam.scrollY + (cam.height * (cam.zoom - 1)) / (2 * cam.zoom),
+    };
   }
 
   private bindInputListeners(): void {
@@ -799,20 +845,21 @@ export class BattleScene extends Phaser.Scene {
   private renderCountdownOverlay(): void {
     const w = this.world;
     const player = w.playerUnit;
+    const view = this.getCameraViewOrigin();
     drawCountdownOverlay({
       gfx: this.countdownGfx,
       countdownText: this.countdownText,
       countdownSubText: this.countdownSubText,
       spawnFocusLabel: this.spawnFocusLabel,
-      width: this.scale.width,
-      height: this.scale.height,
+      width: LOGICAL_WIDTH,
+      height: LOGICAL_HEIGHT,
       era: this.startConfig.era,
       countdownRemainingMs: w.countdownRemainingMs,
       goBannerTimerMs: w.goBannerTimerMs,
       spawnFocusTimerMs: w.spawnFocusTimerMs,
       timeNowMs: this.time.now,
-      playerScreenX: player ? player.zone.x - this.cameras.main.scrollX : undefined,
-      playerScreenY: player ? player.zone.y - this.cameras.main.scrollY : undefined,
+      playerScreenX: player ? player.zone.x - view.x : undefined,
+      playerScreenY: player ? player.zone.y - view.y : undefined,
       playerRadius: player?.radius,
       waveBanner: w.waveBanner,
     });
@@ -820,6 +867,7 @@ export class BattleScene extends Phaser.Scene {
 
   private renderMinimap(): void {
     const w = this.world;
+    const view = this.getCameraViewOrigin();
     w.minimapCorner = drawMinimap(this.minimapGfx, {
       mapConfig: w.mapConfig,
       coverRecords: w.coverRecords,
@@ -830,12 +878,12 @@ export class BattleScene extends Phaser.Scene {
       enemyTurrets: w.enemyTurrets,
       units: w.units,
       playerUnit: w.playerUnit,
-      viewportWidth: this.scale.width,
-      viewportHeight: this.scale.height,
-      cameraScrollX: this.cameras.main.scrollX,
-      cameraScrollY: this.cameras.main.scrollY,
+      viewportWidth: LOGICAL_WIDTH,
+      viewportHeight: LOGICAL_HEIGHT,
+      cameraScrollX: view.x,
+      cameraScrollY: view.y,
       currentCorner: w.minimapCorner,
-      worldView: this.cameras.main.worldView,
+      worldView: { x: view.x, y: view.y, width: LOGICAL_WIDTH, height: LOGICAL_HEIGHT },
     });
   }
 

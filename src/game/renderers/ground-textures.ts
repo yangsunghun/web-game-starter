@@ -19,10 +19,12 @@ export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | n
   if (scene.textures.exists(key)) return key;
 
   const size = 256;
-  const tex = scene.textures.createCanvas(key, size, size);
+  const texScale = 2;
+  const tex = scene.textures.createCanvas(key, size * texScale, size * texScale);
   if (!tex) return null;
 
   const ctx = tex.getContext();
+  ctx.scale(texScale, texScale);
   const rng = mulberry32(era === 'ww2' ? 1944 : era === 'modern' ? 2024 : 2088);
 
   if (era === 'ww2') {
@@ -165,7 +167,11 @@ export function drawBattlefieldMarkings(
 
   const key = ensureGroundTexture(scene, era);
   if (key) {
-    scene.add.tileSprite(0, 0, width, height, key).setOrigin(0, 0).setDepth(0);
+    scene.add
+      .tileSprite(0, 0, width, height, key)
+      .setOrigin(0, 0)
+      .setTileScale(0.5, 0.5)
+      .setDepth(0);
   } else {
     const fallback = scene.add.graphics().setDepth(0);
     fallback.fillStyle(theme.groundColor, 1);

@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH, resolveRenderScale } from '../core/render-scale';
 import type { UpgradeId } from '../core/modes/defense-economy';
 import type { SquadOrder } from '../domain/types';
 import { BattleScene } from './battle-scene';
 import type { BattleSceneOptions, BattleStartConfig } from './types';
+
+export { LOGICAL_HEIGHT, LOGICAL_WIDTH, resolveRenderScale };
 
 export type BattleHost = {
   startBattle: (config: BattleStartConfig) => void;
@@ -25,16 +28,21 @@ export type BattleHostOptions = BattleSceneOptions & {
 
 export function createBattleHost(options: BattleHostOptions): BattleHost {
   const { parentId, isHidden, ...sceneOptions } = options;
+  const renderScale = resolveRenderScale(window.innerWidth, window.devicePixelRatio || 1);
   const scene = new BattleScene(sceneOptions);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     backgroundColor: '#121610',
+    render: {
+      antialias: true,
+      roundPixels: false,
+    },
     scale: {
       parent: parentId,
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
-      width: 960,
-      height: 580,
+      width: Math.round(LOGICAL_WIDTH * renderScale),
+      height: Math.round(LOGICAL_HEIGHT * renderScale),
     },
     physics: {
       default: 'arcade',

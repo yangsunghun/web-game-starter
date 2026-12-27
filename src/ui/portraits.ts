@@ -1,4 +1,4 @@
-import { PORTRAIT_ART_URLS } from '../domain/art-assets';
+import { getPortraitArtUrl } from '../domain/art-assets';
 import { NPC_PROFILES, type NpcExpression, type NpcId } from '../domain/dialogue';
 
 export type PortraitVariant = 'stage' | 'detail' | 'thumb';
@@ -9,7 +9,7 @@ export function getNpcPortraitHtml(
   variant: PortraitVariant = 'stage',
 ): string {
   const profile = NPC_PROFILES[npcId];
-  const src = PORTRAIT_ART_URLS[npcId];
+  const src = getPortraitArtUrl(npcId, expression);
   const alt = `${profile.name} ${profile.rank}`;
   return `<div class="npc-portrait-card ${variant}" data-npc="${npcId}" data-expr="${expression}"><img class="npc-portrait-img" src="${src}" alt="${alt}" decoding="async" /><span class="npc-portrait-vignette" aria-hidden="true"></span></div>`;
 }

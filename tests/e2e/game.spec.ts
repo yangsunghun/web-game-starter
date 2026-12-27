@@ -1,6 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const CAMPAIGN_KEY = 'web-game:endless-war:campaign:v1';
+
+async function deployFromLoadout(page: Page) {
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#dialogue-overlay')).toBeVisible();
+  await expect(page.locator('#dialogue-skip-btn')).toHaveText('즉시 출격');
+  await page.locator('#dialogue-skip-btn').click();
+  await expect(page.locator('#dialogue-overlay')).toBeHidden();
+}
 
 const ALL_MAIN_STAGES = [
   'ww2-1',
@@ -99,6 +107,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
 
 test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 카드 설명 텍스트가 제거된 상태로 출격한다', async ({
   page,
+  isMobile,
 }) => {
   await page.locator('#menu-campaign').click();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
@@ -122,12 +131,17 @@ test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 
   );
   expect(loadoutFits).toBe(true);
 
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
   });
   await expect(page.locator('#game canvas')).toHaveCount(1);
+  const canvasDims = await page.locator('#game canvas').evaluate((el) => {
+    const c = el as HTMLCanvasElement;
+    return { w: c.width, h: c.height };
+  });
+  expect(canvasDims).toEqual(isMobile ? { w: 960, h: 580 } : { w: 1440, h: 870 });
   await expect(page.locator('#mode-badge')).toContainText('1-1');
   await expect(page.locator('#mode-label')).toHaveText('잠입 암살');
   await expect(page.locator('#stealth-status')).toHaveText('GHOST');
@@ -170,7 +184,7 @@ test('신규 저장 상태에서도 EVENT OPS 6종이 상시 개방되고 정상
   }
 
   await page.locator('[data-stage="ev-defense"]').click();
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
   });
@@ -215,7 +229,7 @@ test('전체 캠페인 해금 시 현대 고정 키트(MP5SD)와 근미래 점�
   await page.locator('[data-stage="mod-2"]').click();
   await expect(page.locator('.kit-badge')).toHaveText('SPEC-OPS KIT');
   await expect(page.locator('#armory-grid [data-armory-weapon]')).toHaveCount(4);
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
   });
@@ -235,7 +249,7 @@ test('전체 캠페인 해금 시 현대 고정 키트(MP5SD)와 근미래 점�
   await expect(page.locator('#armory-grid [data-armory-weapon]')).toHaveCount(4);
   await page.locator('[data-throwable="emp"]').click();
 
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
   });
@@ -254,7 +268,7 @@ test('일시정지, 스테이지 목록 복귀 및 저장소 차단 폴백이 �
   isMobile,
 }) => {
   await page.locator('#menu-deploy').click();
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
   });
@@ -286,7 +300,7 @@ test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시
   page,
 }) => {
   await page.locator('#menu-deploy').click();
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'playing', {
     timeout: 10000,
   });
@@ -296,7 +310,7 @@ test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시
   await page.waitForTimeout(800);
 
   await page.locator('[data-stage="ww2-1"]').click();
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
 
   const canvas = page.locator('#game canvas');
@@ -317,7 +331,7 @@ test('브리핑 대기 후 스테이지 재입장 및 카운트다운 이탈 시
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
   await page.waitForTimeout(800);
   await page.locator('[data-stage="ww2-1"]').click();
-  await page.locator('#start-battle').click();
+  await deployFromLoadout(page);
   await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown');
   await page.locator('#open-briefing').click();
   await expect(page.locator('#shell')).toHaveAttribute('data-state', 'briefing');
@@ -362,6 +376,10 @@ test('작전실 비주얼 노벨 대화, 선택지 분기, 로그, 신뢰도 및
   await expect(page.locator('#dialogue-log-modal')).toBeHidden();
 
   // Finish dialogue (typing already completed when LOG opened, so one click advances past final line)
+  await expect(page.locator('#dialogue-portrait-left .npc-portrait-card')).toHaveAttribute(
+    'data-expr',
+    'smile',
+  );
   await page.locator('#dialogue-box').click();
   await expect(page.locator('#dialogue-overlay')).toBeHidden();
   await expect(page.locator('#lounge-trust-level')).toContainText('Lv.2');
@@ -398,7 +416,30 @@ test('임무 및 훈장 갤러리 필터링과 출격 준비 브리핑 오버레
   await page.locator('#loadout-briefing-btn').click();
   await expect(page.locator('#dialogue-overlay')).toBeVisible();
   await expect(page.locator('#dialogue-scene-title')).toContainText('1-1 참호 벙커');
+  await expect(page.locator('#dialogue-skip-btn')).toHaveText('SKIP');
   await page.locator('#dialogue-skip-btn').click();
   await expect(page.locator('#dialogue-overlay')).toBeHidden();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
+
+  // Mandatory briefing opens on Deploy and completing it starts countdown/battle
+  await page.locator('#start-battle').click();
+  await expect(page.locator('#dialogue-overlay')).toBeVisible();
+  await expect(page.locator('#dialogue-skip-btn')).toHaveText('즉시 출격');
+  await page.locator('#dialogue-box').click();
+  await page.locator('#dialogue-box').click();
+  await page.locator('#dialogue-box').click();
+  await expect(page.locator('#dialogue-choices')).toBeVisible();
+  await page.locator('[data-choice-id="c1"]').click();
+  await expect(page.locator('#dialogue-portrait-left .npc-portrait-card')).toHaveAttribute(
+    'data-expr',
+    'smile',
+  );
+  await page.locator('#dialogue-box').click();
+  await page.locator('#dialogue-box').click();
+  await page.locator('#dialogue-box').click();
+  await page.locator('#dialogue-box').click();
+  await expect(page.locator('#dialogue-overlay')).toBeHidden();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-state', 'countdown', {
+    timeout: 10000,
+  });
 });

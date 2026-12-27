@@ -24,6 +24,7 @@
 
 .game canvas {
   display: block;
+  image-rendering: auto;
 }
 
 /* Translucent floating HUD panels */

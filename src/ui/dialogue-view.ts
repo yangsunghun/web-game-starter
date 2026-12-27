@@ -309,7 +309,11 @@ export function createDialogueController(
     return false;
   }
 
-  function open(scene: DialogueSceneSpec, progress: CampaignProgress) {
+  function open(
+    scene: DialogueSceneSpec,
+    progress: CampaignProgress,
+    opts?: { skipLabel?: string },
+  ) {
     clearTimers();
     currentProgress = progress;
     runner = createDialogueRunner(scene);
@@ -317,6 +321,7 @@ export function createDialogueController(
     autoEnabled = false;
     ui.dialogueAutoBtn.classList.remove('active');
     ui.dialogueAutoBtn.setAttribute('aria-pressed', 'false');
+    ui.dialogueSkipBtn.textContent = opts?.skipLabel ?? 'SKIP';
     ui.dialogueLogModal.hidden = true;
     ui.dialogueOverlay.hidden = false;
     renderCurrentNode();
