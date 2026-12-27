@@ -674,14 +674,21 @@ export function drawSoldierUnderlay(g: Phaser.GameObjects.Graphics, u: SoldierRe
   if (u.isPlayer) {
     const ringR = u.radius + 7;
     const accent = u.era === 'future' ? 0x62f2ff : 0xf0c96e;
-    g.lineStyle(2, accent, 0.68);
+    g.lineStyle(2, accent, 0.72);
     g.beginPath();
     g.arc(u.x, u.y, ringR, u.facing - 0.95, u.facing + 0.95);
     g.strokePath();
-    g.lineStyle(1.4, accent, 0.34);
+    g.lineStyle(1.4, accent, 0.36);
     g.beginPath();
     g.arc(u.x, u.y, ringR, u.facing + 1.45, u.facing + Math.PI * 2 - 1.45);
     g.strokePath();
+  } else if (u.team === 'ally') {
+    g.lineStyle(1.6, 0x72df96, 0.45);
+    g.strokeCircle(u.x, u.y, u.radius + 4);
+  } else if (u.hvt) {
+    const pulse = 0.5 + 0.5 * Math.sin(u.timeMs * 0.008);
+    g.lineStyle(1.8, 0xf5d47a, 0.48 + pulse * 0.35);
+    g.strokeCircle(u.x, u.y, u.radius + 5);
   }
 
   // Animated striding boots beneath sprite
@@ -737,6 +744,13 @@ export function drawSoldierOverlay(g: Phaser.GameObjects.Graphics, u: SoldierRen
     const my = uy + Math.sin(u.facing) * 26;
     g.fillStyle(0x62f2ff, 0.35 + 0.5 * u.chargeRatio);
     g.fillCircle(mx, my, 3 + u.chargeRatio * 5);
+  }
+  if (u.hvt) {
+    const hy = uy - u.radius - (u.showHpBar ? 20 : 12);
+    g.fillStyle(0xf5d47a, 0.98);
+    g.lineStyle(1, 0x1a160c, 0.9);
+    g.fillTriangle(u.x, hy - 5, u.x + 5, hy, u.x - 5, hy);
+    g.fillTriangle(u.x, hy + 5, u.x + 5, hy, u.x - 5, hy);
   }
   if (u.showHpBar) {
     const bw = u.isPlayer ? 36 : u.role === 'heavy' || u.role === 'shield_heavy' ? 38 : 30;

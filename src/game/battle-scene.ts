@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { createCoverEntity, stepCoverRegen } from '../core/cover/cover-system';
 import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
 import type { UpgradeId } from '../core/modes/defense-economy';
+import { UNIT_SPRITE_URLS, type UnitSpriteKey } from '../domain/art-assets';
 import type { SquadOrder } from '../domain/types';
 import { getWeaponById } from '../domain/weapons';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
@@ -26,6 +27,9 @@ import {
 import {
   ensureDroppedWeaponTexture,
   ensureSoldierTexture,
+  getUnitDisplaySize,
+  getUnitTextureKey,
+  resolveUnitSpriteKey,
   SOLDIER_TEX_SCALE,
 } from './renderers/soldier-textures';
 import { updateVisualEffects } from './systems/fx-system';
@@ -110,6 +114,15 @@ export class BattleScene extends Phaser.Scene {
       this.scene.resume();
     }
     this.scene.restart();
+  }
+
+  preload(): void {
+    for (const [key, url] of Object.entries(UNIT_SPRITE_URLS) as [UnitSpriteKey, string][]) {
+      const texKey = getUnitTextureKey(key);
+      if (!this.textures.exists(texKey)) {
+        this.load.image(texKey, url);
+      }
+    }
   }
 
   create(): void {
@@ -983,28 +996,36 @@ export class BattleScene extends Phaser.Scene {
 
       drawSoldierUnderlay(g, renderInput);
 
-      const texKey = ensureSoldierTexture(this, {
-        era: this.startConfig.era,
-        team: unit.team,
-        role: unit.role,
-        theater: w.mapConfig.theater,
-        hvt: unit.hvt,
-        isPlayer: unit.isPlayer,
-        weaponId,
-      });
+      const usePainted = weaponId !== null;
+      const paintedKey = usePainted
+        ? getUnitTextureKey(resolveUnitSpriteKey(this.startConfig.era, unit.team, unit.role))
+        : null;
+      const hasPainted = Boolean(paintedKey && this.textures.exists(paintedKey));
+      const texKey = hasPainted
+        ? paintedKey
+        : ensureSoldierTexture(this, {
+            era: this.startConfig.era,
+            team: unit.team,
+            role: unit.role,
+            theater: w.mapConfig.theater,
+            hvt: unit.hvt,
+            isPlayer: unit.isPlayer,
+            weaponId,
+          });
+      const displaySize = getUnitDisplaySize(unit.role, unit.isPlayer);
 
       let sprite = this.unitSprites.get(unit.id);
       if (!sprite && texKey) {
-        sprite = this.add
-          .image(unit.zone.x, unit.zone.y, texKey)
-          .setOrigin(0.5, 0.5)
-          .setScale(1 / SOLDIER_TEX_SCALE)
-          .setDepth(5);
+        sprite = this.add.image(unit.zone.x, unit.zone.y, texKey).setOrigin(0.5, 0.5).setDepth(5);
+        if (hasPainted) sprite.setDisplaySize(displaySize, displaySize);
+        else sprite.setScale(1 / SOLDIER_TEX_SCALE);
         this.unitSprites.set(unit.id, sprite);
         this.uiCamera.ignore(sprite);
       }
       if (sprite && texKey) {
         if (sprite.texture.key !== texKey) sprite.setTexture(texKey);
+        if (hasPainted) sprite.setDisplaySize(displaySize, displaySize);
+        else sprite.setScale(1 / SOLDIER_TEX_SCALE);
         const sx = unit.zone.x - cos * kick - sin * sway;
         const sy = unit.zone.y + hover - sin * kick + cos * sway;
         sprite.setPosition(sx, sy).setRotation(unit.facing);

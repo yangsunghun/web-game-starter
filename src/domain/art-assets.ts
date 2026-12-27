@@ -9,6 +9,18 @@ import portraitElenaSmileUrl from '../assets/portraits/elena_smile.jpg';
 import portraitKaitoUrl from '../assets/portraits/kaito.jpg';
 import portraitMarcoUrl from '../assets/portraits/marco.jpg';
 import portraitVeraUrl from '../assets/portraits/vera.jpg';
+import unitAllyFutureUrl from '../assets/units/ally_future.png';
+import unitAllyModernUrl from '../assets/units/ally_modern.png';
+import unitAllyWw2Url from '../assets/units/ally_ww2.png';
+import unitEnemyCyberUrl from '../assets/units/enemy_cyber.png';
+import unitEnemyDroneUrl from '../assets/units/enemy_drone.png';
+import unitEnemyFutureUrl from '../assets/units/enemy_future.png';
+import unitEnemyKatanaUrl from '../assets/units/enemy_katana.png';
+import unitEnemyModernUrl from '../assets/units/enemy_modern.png';
+import unitEnemyRiotUrl from '../assets/units/enemy_riot.png';
+import unitEnemySpiderUrl from '../assets/units/enemy_spider.png';
+import unitEnemyWw2HeavyUrl from '../assets/units/enemy_ww2_heavy.png';
+import unitEnemyWw2Url from '../assets/units/enemy_ww2.png';
 import arcCannonUrl from '../assets/weapons/arc_cannon.svg';
 import assaultRifleUrl from '../assets/weapons/assault_rifle.svg';
 import bazookaUrl from '../assets/weapons/bazooka.jpg';
@@ -74,3 +86,32 @@ export const PORTRAIT_EXPRESSION_URLS: Record<NpcId, Partial<Record<NpcExpressio
 export function getPortraitArtUrl(npcId: NpcId, expression: NpcExpression = 'neutral'): string {
   return PORTRAIT_EXPRESSION_URLS[npcId][expression] ?? PORTRAIT_ART_URLS[npcId];
 }
+
+export type UnitSpriteKey =
+  | 'ally_ww2'
+  | 'ally_modern'
+  | 'ally_future'
+  | 'enemy_ww2'
+  | 'enemy_katana'
+  | 'enemy_ww2_heavy'
+  | 'enemy_modern'
+  | 'enemy_riot'
+  | 'enemy_future'
+  | 'enemy_cyber'
+  | 'enemy_drone'
+  | 'enemy_spider';
+
+export const UNIT_SPRITE_URLS: Record<UnitSpriteKey, string> = {
+  ally_ww2: unitAllyWw2Url,
+  ally_modern: unitAllyModernUrl,
+  ally_future: unitAllyFutureUrl,
+  enemy_ww2: unitEnemyWw2Url,
+  enemy_katana: unitEnemyKatanaUrl,
+  enemy_ww2_heavy: unitEnemyWw2HeavyUrl,
+  enemy_modern: unitEnemyModernUrl,
+  enemy_riot: unitEnemyRiotUrl,
+  enemy_future: unitEnemyFutureUrl,
+  enemy_cyber: unitEnemyCyberUrl,
+  enemy_drone: unitEnemyDroneUrl,
+  enemy_spider: unitEnemySpiderUrl,
+};

@@ -1,6 +1,43 @@
 import type Phaser from 'phaser';
+import type { UnitSpriteKey } from '../../domain/art-assets';
 import type { BattleTheater, EraId, UnitRole, WeaponId } from '../../domain/types';
 import { getSoldierPalette, type Palette } from './soldier-palettes';
+
+export function resolveUnitSpriteKey(
+  era: EraId,
+  team: 'ally' | 'enemy',
+  role: UnitRole,
+): UnitSpriteKey {
+  if (role === 'drone') return 'enemy_drone';
+  if (role === 'spider_bot') return 'enemy_spider';
+  if (role === 'katana_rusher') return 'enemy_katana';
+  if (role === 'cyber_blade') return 'enemy_cyber';
+  if (role === 'riot_shield') return 'enemy_riot';
+
+  if (team === 'ally') {
+    if (era === 'future') return 'ally_future';
+    if (era === 'modern') return 'ally_modern';
+    return 'ally_ww2';
+  }
+
+  if (era === 'future' || role === 'shield_heavy') return 'enemy_future';
+  if (role === 'flamer' || (era === 'ww2' && role === 'heavy')) return 'enemy_ww2_heavy';
+  if (era === 'modern' || role === 'laser_sniper') return 'enemy_modern';
+  return 'enemy_ww2';
+}
+
+export function getUnitTextureKey(key: UnitSpriteKey): string {
+  return `unit-${key}`;
+}
+
+export function getUnitDisplaySize(role: UnitRole, isPlayer: boolean): number {
+  if (role === 'heavy' || role === 'shield_heavy' || role === 'flamer') return 62;
+  if (role === 'riot_shield') return 56;
+  if (role === 'katana_rusher' || role === 'cyber_blade') return 58;
+  if (role === 'drone' || role === 'spider_bot') return 40;
+  if (isPlayer) return 54;
+  return 50;
+}
 
 function hex(color: number): string {
   return `#${color.toString(16).padStart(6, '0')}`;
