@@ -7,6 +7,7 @@ import {
   type DialogueSceneSpec,
   type NpcId,
 } from '../domain/dialogue';
+import type { EraId } from '../domain/types';
 import type { UiElements } from './dom';
 import { getHudIconSvg } from './icons';
 import { getNpcPortraitHtml } from './portraits';
@@ -16,6 +17,19 @@ const CATEGORY_LABELS: Record<DialogueSceneSpec['category'], string> = {
   debrief: '작전 보고',
   lounge: '지휘부 대화',
   trust: '신뢰도 특별',
+};
+
+const CATEGORY_ORDER: Record<DialogueSceneSpec['category'], number> = {
+  lounge: 0,
+  trust: 1,
+  debrief: 2,
+  briefing: 3,
+};
+
+const ERA_LABELS: Record<EraId, string> = {
+  ww2: '1944 WWII',
+  modern: '2024 MODERN',
+  future: '2089 FUTURE',
 };
 
 export function renderLoungeView(
@@ -41,7 +55,7 @@ export function renderLoungeView(
     btn.innerHTML = `
       <div class="lounge-npc-thumb">${getNpcPortraitHtml(npcId, 'neutral', 'thumb')}</div>
       <div class="lounge-npc-meta">
-        <span class="lounge-npc-callsign">${profile.callsign}</span>
+        <span class="lounge-npc-callsign">${ERA_LABELS[profile.era]} | ${profile.callsign}</span>
         <strong>${profile.name}</strong>
         <small>${profile.rank} | 신뢰도 Lv.${trust.level}</small>
         <div class="trust-bar mini"><span style="width:${Math.round(trust.ratio * 100)}%"></span></div>
@@ -60,13 +74,15 @@ export function renderLoungeView(
 
   ui.loungeDetail.style.setProperty('--npc-accent', activeProfile.accentColor);
   ui.loungePortrait.innerHTML = getNpcPortraitHtml(state.selectedNpcId, 'neutral', 'detail');
-  ui.loungeCallsign.textContent = `${activeProfile.affiliation} | ${activeProfile.callsign}`;
+  ui.loungeCallsign.textContent = `${ERA_LABELS[activeProfile.era]} | ${activeProfile.affiliation} | ${activeProfile.callsign}`;
   ui.loungeName.textContent = `${activeProfile.name} ${activeProfile.rank}`;
   ui.loungeBio.textContent = activeProfile.bio;
   ui.loungeTrustLevel.textContent = `신뢰도 Lv.${trustInfo.level} (${nextLabel})`;
   ui.loungeTrustFill.style.width = `${Math.round(trustInfo.ratio * 100)}%`;
 
-  const scenes = getDialoguesForNpc(state.selectedNpcId);
+  const scenes = [...getDialoguesForNpc(state.selectedNpcId)].sort(
+    (a, b) => CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category],
+  );
   ui.loungeScenes.innerHTML = '';
   for (const scene of scenes) {
     const reqLv = scene.requiredTrustLevel ?? 1;

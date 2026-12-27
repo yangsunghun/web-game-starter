@@ -428,6 +428,34 @@ test('임무 및 훈장 갤러리 필터링과 출격 준비 브리핑 오버레
   await expect(page.locator('#records-grid [data-achievement]')).toHaveCount(2);
 
   await page.locator('#records-to-campaign').click();
+
+  // Verify era-matched zero-choice briefings on Modern & Future event stages
+  await page.locator('[data-campaign-tab="event"]').click();
+  await page.locator('[data-stage="ev-metro"]').click();
+  await page.locator('#campaign-loadout-btn').click();
+  await page.locator('#loadout-briefing-btn').click();
+  await expect(page.locator('#dialogue-overlay')).toBeVisible();
+  await expect(page.locator('#dialogue-portrait-left .npc-portrait-card')).toHaveAttribute(
+    'data-npc',
+    'vera',
+  );
+  await expect(page.locator('#dialogue-choices')).toBeHidden();
+  await page.locator('#dialogue-skip-btn').click();
+  await page.locator('#loadout-back').click();
+
+  await page.locator('[data-stage="ev-omega"]').click();
+  await page.locator('#campaign-loadout-btn').click();
+  await page.locator('#loadout-briefing-btn').click();
+  await expect(page.locator('#dialogue-overlay')).toBeVisible();
+  await expect(page.locator('#dialogue-portrait-left .npc-portrait-card')).toHaveAttribute(
+    'data-npc',
+    'aria',
+  );
+  await expect(page.locator('#dialogue-choices')).toBeHidden();
+  await page.locator('#dialogue-skip-btn').click();
+  await page.locator('#loadout-back').click();
+
+  await page.locator('[data-campaign-tab="ww2"]').click();
   await page.locator('[data-stage="ww2-1"]').click();
   await page.locator('#campaign-loadout-btn').click();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
@@ -441,21 +469,25 @@ test('임무 및 훈장 갤러리 필터링과 출격 준비 브리핑 오버레
   await expect(page.locator('#dialogue-overlay')).toBeHidden();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'loadout');
 
-  // Mandatory briefing opens on Deploy and completing it starts countdown/battle
+  // Mandatory zero-choice briefing opens on Deploy and advances linearly into countdown/battle
   await page.locator('#start-battle').click();
   await expect(page.locator('#dialogue-overlay')).toBeVisible();
   await expect(page.locator('#dialogue-skip-btn')).toHaveText('즉시 출격');
+  await expect(page.locator('#dialogue-portrait-left .npc-portrait-card')).toHaveAttribute(
+    'data-npc',
+    'elena',
+  );
+  await expect(page.locator('#dialogue-choices')).toBeHidden();
   await page.locator('#dialogue-box').click();
   await page.locator('#dialogue-box').click();
+  await expect(page.locator('#dialogue-choices')).toBeHidden();
   await page.locator('#dialogue-box').click();
-  await expect(page.locator('#dialogue-choices')).toBeVisible();
-  await page.locator('[data-choice-id="c1"]').click();
+  await page.locator('#dialogue-box').click();
+  await expect(page.locator('#dialogue-choices')).toBeHidden();
   await expect(page.locator('#dialogue-portrait-left .npc-portrait-card')).toHaveAttribute(
     'data-expr',
     'smile',
   );
-  await page.locator('#dialogue-box').click();
-  await page.locator('#dialogue-box').click();
   await page.locator('#dialogue-box').click();
   await page.locator('#dialogue-box').click();
   await expect(page.locator('#dialogue-overlay')).toBeHidden();

@@ -240,6 +240,9 @@
 .lounge-scenes {
   display: grid;
   gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .lounge-scene-btn {
