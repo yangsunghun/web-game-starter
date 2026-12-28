@@ -112,7 +112,13 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
     }
 
     // Phase 2 (60..340ms -> rest): sprawled fallen-soldier texture unfolds flat along ground
-    const fallenKey = ensureFallenSoldierTexture(scene, corpse.era, corpse.team, corpse.role);
+    const fallenKey = ensureFallenSoldierTexture(
+      scene,
+      corpse.spriteKey,
+      corpse.era,
+      corpse.team,
+      corpse.role,
+    );
     if (!fallenKey || !scene.textures.exists(fallenKey)) continue;
     let cs = corpseSprites.get(corpse.id);
     if (!cs) {
@@ -125,8 +131,8 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
       Math.min(1, (corpse.ageMs - 60) / Math.max(1, corpse.collapseMs - 60)),
     );
     const easeOutCubic = 1 - Math.pow(1 - unfoldRaw, 3);
-    const fullW = corpse.displaySize * 1.18;
-    const fullH = fullW * (38 / 64);
+    const fullW = corpse.displaySize * 1.42;
+    const fullH = fullW * (120 / 192);
     const scaleX = 0.48 + easeOutCubic * 0.52;
     const scaleY = 0.86 + easeOutCubic * 0.14;
     const lieAlpha = corpse.ageMs < 60 ? 0 : Math.min(1, (corpse.ageMs - 60) / 160) * baseAlpha;

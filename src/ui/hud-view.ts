@@ -90,7 +90,7 @@ export function createHudView(
         : `HVT ${hud.hvtRemaining}/${hud.hvtTotal}`;
     } else if (hud.mode === 'defense') {
       ui.stealthStatus.hidden = true;
-      ui.objectiveStatus.textContent = `HQ ${hud.hqHp}/${hud.hqMaxHp} | WAVE ${hud.wave}/${hud.totalWaves}`;
+      ui.objectiveStatus.textContent = `바리게이트 ${hud.hqHp}/${hud.hqMaxHp} | WAVE ${hud.wave}/${hud.totalWaves}`;
       ui.defenseShop.hidden = false;
       ui.dominationBar.hidden = true;
       ui.gold.textContent = formatScore.format(hud.gold);

@@ -2,7 +2,7 @@ import { computeExplosionFalloff, segmentIntersectsRect } from '../../core/comba
 import { applyEmpToCover, damageCover, type CoverEntity } from '../../core/cover/cover-system';
 import type { CoverRecord, UnitActor } from '../types';
 import { clamp, type BattleSystemContext, type BattleWorldState } from '../world-state';
-import { spawnSparks } from './fx-system';
+import { spawnFloatingText, spawnSparks } from './fx-system';
 import { applyUnitDamage, emitNoise } from './unit-combat-system';
 
 export function tryThrowGrenade(
@@ -230,6 +230,17 @@ export function triggerExplosion(
 
   for (const unit of world.units) {
     if (!unit.alive) continue;
+    // Barricade shields defenders on its western side from eastern enemy explosions
+    if (
+      !fromPlayerOrAlly &&
+      world.startConfig.mode === 'defense' &&
+      world.mapConfig.hq &&
+      x >= world.mapConfig.hq.x - world.mapConfig.hq.width / 2 &&
+      unit.team === 'ally' &&
+      unit.zone.x < world.mapConfig.hq.x - world.mapConfig.hq.width / 2
+    ) {
+      continue;
+    }
     const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
     if (dist > radius) continue;
     let dmg = computeExplosionFalloff(dist, radius, maxDamage);
@@ -251,7 +262,12 @@ export function triggerExplosion(
     );
   }
 
-  if (!fromPlayerOrAlly && world.mapConfig.hq && world.hqHp > 0) {
+  if (
+    !fromPlayerOrAlly &&
+    world.startConfig.mode !== 'defense' &&
+    world.mapConfig.hq &&
+    world.hqHp > 0
+  ) {
     const dist = Math.hypot(world.mapConfig.hq.x - x, world.mapConfig.hq.y - y);
     if (dist <= radius + 48) {
       applyHqDamage(world, ctx, computeExplosionFalloff(dist, radius + 48, maxDamage));
@@ -319,13 +335,26 @@ export function applyHqDamage(
   world: BattleWorldState,
   ctx: BattleSystemContext,
   damage: number,
+  hitX?: number,
+  hitY?: number,
 ): void {
   if (world.ended || world.hqHp <= 0 || damage <= 0) return;
-  world.hqHp = Math.max(0, world.hqHp - damage);
+  const applied = Math.round(damage);
+  world.hqHp = Math.max(0, world.hqHp - applied);
   world.hqHitFlashMs = 110;
   ctx.sound.playHit(true);
+  ctx.shakeCamera(60, 0.0035);
+  const hq = world.mapConfig.hq;
+  const fx = hitX ?? hq?.x ?? 228;
+  const fy = hitY ?? hq?.y ?? 290;
+  spawnFloatingText(world, fx - 10, fy - 12, `-${applied}`, '#ff9b52', 1.05);
   if (world.hqHp <= 0) {
-    if (world.hqZone) {
+    if (hq) {
+      for (let by = hq.y - hq.height / 2 + 40; by < hq.y + hq.height / 2; by += 84) {
+        spawnSparks(world, hq.x, by, 0xd4b483, 12, 230);
+        spawnSparks(world, hq.x, by, 0xff9a33, 8, 210);
+      }
+    } else if (world.hqZone) {
       spawnSparks(world, world.hqZone.x, world.hqZone.y, 0xff9a33, 24, 280);
     }
     ctx.finishBattle(false);

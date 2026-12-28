@@ -35,7 +35,18 @@ import {
   type BattleWorldState,
 } from '../world-state';
 import { spawnSparks } from './fx-system';
+import { applyHqDamage } from './throwable-system';
 import { applyUnitDamage } from './unit-combat-system';
+
+export function getBarricadeBreachSpec(role: UnitRole): { damage: number; intervalMs: number } {
+  if (role === 'heavy' || role === 'shield_heavy') return { damage: 30, intervalMs: 1250 };
+  if (role === 'katana_rusher' || role === 'cyber_blade') return { damage: 20, intervalMs: 680 };
+  if (role === 'riot_shield') return { damage: 18, intervalMs: 1050 };
+  if (role === 'assault') return { damage: 14, intervalMs: 880 };
+  if (role === 'sniper' || role === 'laser_sniper') return { damage: 10, intervalMs: 1100 };
+  if (role === 'drone' || role === 'spider_bot') return { damage: 45, intervalMs: 600 };
+  return { damage: 13, intervalMs: 960 };
+}
 
 export function resolveUnitWeapon(world: BattleWorldState, role: UnitRole): WeaponId {
   if (role === 'heavy') return 'bazooka';
@@ -213,19 +224,20 @@ export function buyUpgrade(
 
   switch (id) {
     case 'reinforce': {
-      const hq = world.mapConfig.hq ?? { x: 180, y: 480 };
+      const hq = world.mapConfig.hq ?? { x: 228, y: 290, width: 28, height: 564 };
       const role: UnitRole = Math.random() > 0.45 ? 'assault' : 'rifleman';
-      const offsetY = (Math.random() - 0.5) * 200;
+      const offsetY = (Math.random() - 0.5) * 240;
+      const spawnX = Math.max(58, hq.x - hq.width / 2 - 72);
       spawnUnit(
         world,
         ctx,
         'ally',
         role,
-        hq.x + 110,
-        clamp(hq.y + offsetY, 90, world.mapConfig.height - 90),
+        spawnX,
+        clamp(hq.y + offsetY, 70, world.mapConfig.height - 70),
         false,
       );
-      ctx.onAnnounce('아군 증원 병력이 본부 앞에 배치되었습니다.');
+      ctx.onAnnounce('아군 증원 병력이 바리게이트 방어선에 합류했습니다.');
       break;
     }
     case 'turret': {
@@ -238,7 +250,7 @@ export function buyUpgrade(
           y: pad.y,
           angle: 0,
           cooldownMs: 220,
-          range: 440,
+          range: 540,
           damage: 14,
           flashMs: 0,
         });
@@ -265,7 +277,7 @@ export function buyUpgrade(
       }
       world.grenadesLeft = Math.min(world.throwableSpec.maxCount, world.grenadesLeft + 2);
       world.weaponController.resupplyAll(0.6);
-      ctx.onAnnounce('체력, 본부 내구도, 탄약 및 투척 무기가 보급되었습니다.');
+      ctx.onAnnounce('체력, 바리게이트 수리, 탄약 및 투척 무기가 보급되었습니다.');
       break;
     }
   }
@@ -610,6 +622,94 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         resolveSteerTarget: (_fx, _fy, tx, ty) => resolveUnitSteerTarget(world, unit, tx, ty),
       },
     );
+
+    // Defense barricade: allies hold behind the western wall; enemies rush & melee-breach it
+    if (world.startConfig.mode === 'defense' && world.mapConfig.hq && world.hqHp > 0) {
+      const hq = world.mapConfig.hq;
+      const westEdge = hq.x - hq.width / 2;
+      const breachFaceX = hq.x + hq.width / 2;
+      if (unit.team === 'ally') {
+        if (unit.zone.x >= westEdge - unit.radius - 8 && decision.moveX > 0) {
+          decision = { ...decision, moveX: 0 };
+        }
+      } else {
+        const breachY = clamp(
+          unit.zone.x < 480 ? unit.zone.y : unit.holdY,
+          hq.y - hq.height / 2 + 28,
+          hq.y + hq.height / 2 - 28,
+        );
+        const inBreachRange =
+          unit.zone.x - breachFaceX <= unit.radius + 22 &&
+          unit.zone.y >= hq.y - hq.height / 2 - 8 &&
+          unit.zone.y <= hq.y + hq.height / 2 + 8;
+        if (inBreachRange) {
+          unit.facing = Math.PI;
+          unit.telegraphMs = 0;
+          unit.body.setVelocity(0, 0);
+          const breach = getBarricadeBreachSpec(unit.role);
+          if (stats.kamikaze && stats.explodesOnDeath) {
+            const exp = stats.explodesOnDeath;
+            unit.hp = 0;
+            unit.alive = false;
+            ctx.removeUnitZone(unit.zone);
+            applyHqDamage(world, ctx, breach.damage, breachFaceX, unit.zone.y);
+            ctx.triggerExplosion(unit.zone.x, unit.zone.y, exp.radius, exp.damage, 1.4, 200, false);
+            continue;
+          }
+          unit.fireCooldownMs -= dtMs;
+          if (unit.fireCooldownMs <= 0) {
+            const fireRateMult = Math.max(0.5, world.difficulty.enemyFireRateMult);
+            const dmgMult = world.difficulty.enemyDamageMult;
+            unit.fireCooldownMs = breach.intervalMs / fireRateMult;
+            unit.recoilOffset = 1;
+            ctx.sound.playMelee();
+            world.meleeSlashes.push({
+              x: unit.zone.x,
+              y: unit.zone.y,
+              angle: Math.PI,
+              lifeMs: 180,
+              maxLifeMs: 180,
+              color: 0xffa64d,
+            });
+            spawnSparks(world, breachFaceX + 4, unit.zone.y, 0xd4b483, 7, 155);
+            applyHqDamage(
+              world,
+              ctx,
+              Math.max(1, Math.round(breach.damage * dmgMult)),
+              breachFaceX,
+              unit.zone.y,
+            );
+          }
+          continue;
+        }
+        // Rush steadily toward the barricade even for ranged roles (never stall at preferredRange)
+        const wp = resolveUnitSteerTarget(world, unit, breachFaceX + unit.radius + 4, breachY);
+        const wx = wp.x - unit.zone.x;
+        const wy = wp.y - unit.zone.y;
+        const wd = Math.hypot(wx, wy) || 1;
+        let sx = 0;
+        let sy = 0;
+        for (const other of aliveEnemies) {
+          if (other.id === unit.id) continue;
+          const ox = unit.zone.x - other.x;
+          const oy = unit.zone.y - other.y;
+          const od = Math.hypot(ox, oy);
+          if (od > 0.1 && od < 38) {
+            const push = (1 - od / 38) * 0.45;
+            sx += (ox / od) * push;
+            sy += (oy / od) * push;
+          }
+        }
+        const mx = wx / wd + sx;
+        const my = wy / wd + sy;
+        const ml = Math.hypot(mx, my) || 1;
+        decision = {
+          ...decision,
+          moveX: mx / ml,
+          moveY: my / ml,
+        };
+      }
+    }
 
     // In Domination mode, steer idle/non-holding units toward uncaptured points.
     if (world.dominationState && (unit.team === 'enemy' || world.squadOrder === 'charge')) {

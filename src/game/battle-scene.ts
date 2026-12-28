@@ -14,7 +14,7 @@ import { bindBattleInput } from './battle-input';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, resolveTacticalZoom } from '../core/render-scale';
 import { drawTacticalCover } from './renderers/cover-renderer';
-import { ensureCoverTexture } from './renderers/cover-textures';
+import { ensureBarricadeTexture, ensureCoverTexture } from './renderers/cover-textures';
 import {
   renderCrosshair as drawCrosshair,
   renderEffects as drawEffects,
@@ -79,6 +79,8 @@ export class BattleScene extends Phaser.Scene {
   private corpseSprites = new Map<number, Phaser.GameObjects.Image>();
   private unitSprites = new Map<number, Phaser.GameObjects.Image>();
   private dropSprites = new Map<number, Phaser.GameObjects.Image>();
+  private barricadeSprite?: Phaser.GameObjects.Image;
+  private barricadeDamageStage: 0 | 1 | 2 = 0;
   private floatingTextPool: Phaser.GameObjects.Text[] = [];
   private crosshairGfx!: Phaser.GameObjects.Graphics;
   private minimapGfx!: Phaser.GameObjects.Graphics;
@@ -159,6 +161,8 @@ export class BattleScene extends Phaser.Scene {
     this.corpseSprites.clear();
     this.unitSprites.clear();
     this.dropSprites.clear();
+    this.barricadeSprite = undefined;
+    this.barricadeDamageStage = 0;
     this.floatingTextPool = [];
     this.crosshairGfx = this.add.graphics().setDepth(9);
     this.minimapGfx = this.add.graphics().setDepth(14);
@@ -339,16 +343,32 @@ export class BattleScene extends Phaser.Scene {
       this.physics.add.existing(hqZone, true);
       this.coverGroup.add(hqZone);
       this.world.hqZone = hqZone;
+      const isBarricade = this.startConfig.mode === 'defense' && hq.height > hq.width * 2;
+      if (isBarricade) {
+        const bTex = ensureBarricadeTexture(this, this.startConfig.era, hq.width, hq.height, 0);
+        if (bTex) {
+          this.barricadeSprite = this.add
+            .image(hq.x, hq.y, bTex.key)
+            .setOrigin(0.5, 0.5)
+            .setScale(1 / bTex.texScale)
+            .setDepth(3.1);
+        }
+      }
       this.add
-        .text(hq.x, hq.y - hq.height / 2 - 22, '본부 HQ', {
-          fontFamily: 'Pretendard, sans-serif',
-          fontSize: '12px',
-          fontStyle: 'bold',
-          color: '#ffe09c',
-          backgroundColor: '#141a13cc',
-          padding: { x: 6, y: 2 },
-          resolution: textRes,
-        })
+        .text(
+          hq.x,
+          isBarricade ? 18 : hq.y - hq.height / 2 - 22,
+          isBarricade ? '방어 바리게이트' : '본부 HQ',
+          {
+            fontFamily: 'Pretendard, sans-serif',
+            fontSize: '12px',
+            fontStyle: 'bold',
+            color: '#ffe09c',
+            backgroundColor: '#141a13cc',
+            padding: { x: 6, y: 2 },
+            resolution: textRes,
+          },
+        )
         .setOrigin(0.5, 0.5)
         .setDepth(6);
     } else if (mapConfig.captureZone) {
@@ -701,6 +721,31 @@ export class BattleScene extends Phaser.Scene {
 
     w.runStats.elapsedMs += dtMs;
     if (w.hqHitFlashMs > 0) w.hqHitFlashMs = Math.max(0, w.hqHitFlashMs - dtMs);
+    if (this.barricadeSprite && w.mapConfig.hq && w.hqMaxHp > 0) {
+      const ratio = w.hqHp / w.hqMaxHp;
+      const nextStage: 0 | 1 | 2 = ratio <= 0.3 ? 2 : ratio <= 0.65 ? 1 : 0;
+      if (nextStage !== this.barricadeDamageStage) {
+        this.barricadeDamageStage = nextStage;
+        const nextTex = ensureBarricadeTexture(
+          this,
+          this.startConfig.era,
+          w.mapConfig.hq.width,
+          w.mapConfig.hq.height,
+          nextStage,
+        );
+        if (nextTex) {
+          this.barricadeSprite.setTexture(nextTex.key);
+        }
+      }
+      if (w.hqHitFlashMs > 0) {
+        const shakeX = Math.sin(this.time.now * 0.14) * 2.2;
+        this.barricadeSprite.setPosition(w.mapConfig.hq.x + shakeX, w.mapConfig.hq.y);
+        this.barricadeSprite.setTint(0xffe8c2).setTintMode(Phaser.TintModes.FILL);
+      } else {
+        this.barricadeSprite.setPosition(w.mapConfig.hq.x, w.mapConfig.hq.y);
+        this.barricadeSprite.clearTint();
+      }
+    }
     this.syncAimWorldPoint();
 
     for (const record of w.coverRecords) {

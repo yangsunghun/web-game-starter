@@ -402,11 +402,20 @@ export function renderMapPreviewSvg(map: BattlefieldConfig, era: EraId): string 
     const hq = map.hq;
     const hx = Math.round(hq.x - hq.width / 2);
     const hy = Math.round(hq.y - hq.height / 2);
-    parts.push(
-      `<rect x="${hx - 8}" y="${hy - 8}" width="${hq.width + 16}" height="${hq.height + 16}" fill="#e8be63" fill-opacity="0.12" stroke="#f5d27a" stroke-width="2" stroke-dasharray="8 5" />`,
-      `<rect x="${hx}" y="${hy}" width="${hq.width}" height="${hq.height}" fill="#e8be63" fill-opacity="0.32" stroke="#fff0b8" stroke-width="3" />`,
-      `<text x="${hq.x}" y="${hq.y + 9}" text-anchor="middle" fill="#fff6dc" font-size="24" font-weight="900">HQ</text>`,
-    );
+    if (hq.height > hq.width * 2) {
+      parts.push(
+        `<rect x="${hx - 4}" y="${hy}" width="${hq.width + 8}" height="${hq.height}" fill="#e8be63" fill-opacity="0.14" />`,
+        `<rect x="${hx}" y="${hy}" width="${hq.width}" height="${hq.height}" fill="#b3935c" fill-opacity="0.72" stroke="#fff0b8" stroke-width="2.5" />`,
+        `<line x1="${hx + hq.width + 5}" y1="${hy + 6}" x2="${hx + hq.width + 5}" y2="${hy + hq.height - 6}" stroke="#d9d2be" stroke-width="2.5" stroke-dasharray="6 8" stroke-opacity="0.75" />`,
+        `<text x="${hq.x}" y="${Math.max(24, hy + 26)}" text-anchor="middle" fill="#fff6dc" font-size="16" font-weight="900">LINE</text>`,
+      );
+    } else {
+      parts.push(
+        `<rect x="${hx - 8}" y="${hy - 8}" width="${hq.width + 16}" height="${hq.height + 16}" fill="#e8be63" fill-opacity="0.12" stroke="#f5d27a" stroke-width="2" stroke-dasharray="8 5" />`,
+        `<rect x="${hx}" y="${hy}" width="${hq.width}" height="${hq.height}" fill="#e8be63" fill-opacity="0.32" stroke="#fff0b8" stroke-width="3" />`,
+        `<text x="${hq.x}" y="${hq.y + 9}" text-anchor="middle" fill="#fff6dc" font-size="24" font-weight="900">HQ</text>`,
+      );
+    }
   }
 
   // Enemy turrets hubs

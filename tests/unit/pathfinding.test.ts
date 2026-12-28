@@ -53,21 +53,21 @@ describe('grid A* pathfinding', () => {
     const map = getMapForStage('ev-shrine', 'defense', 'ww2');
     const grid = buildGridForMap(map);
 
-    expect(hasWalkableLine(grid, 920, 290, 220, 290)).toBe(false);
-    const wp = findNextWaypoint(grid, 920, 290, 220, 290);
+    expect(hasWalkableLine(grid, 920, 290, 260, 290)).toBe(false);
+    const wp = findNextWaypoint(grid, 920, 290, 260, 290);
     expect(wp).not.toBeNull();
     // Next waypoint must steer north or south toward a bridge instead of straight into the river.
     expect(Math.abs(wp!.y - 290)).toBeGreaterThan(50);
 
-    // Follow waypoints step by step and confirm the enemy reaches the west side of the river.
+    // Follow waypoints step by step and confirm the enemy reaches the east face of the barricade.
     let x = 920;
     let y = 290;
     for (let step = 0; step < 30; step += 1) {
-      const next = findNextWaypoint(grid, x, y, 220, 290);
+      const next = findNextWaypoint(grid, x, y, 260, 290);
       expect(next).not.toBeNull();
       x = next!.x;
       y = next!.y;
-      if (Math.hypot(220 - x, 290 - y) < 12) break;
+      if (Math.hypot(260 - x, 290 - y) < 12) break;
     }
     expect(x).toBeLessThan(350);
   });

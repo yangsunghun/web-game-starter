@@ -279,6 +279,11 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(map.hq, `${id} hq`).toBeDefined();
       expect(map.hq!.x, `${id} hq west`).toBeLessThan(map.width * 0.25);
+      expect(map.hq!.height, `${id} full-height barricade`).toBeGreaterThanOrEqual(500);
+      expect(map.playerSpawn.x, `${id} player behind barricade`).toBeLessThan(map.hq!.x);
+      for (const pad of map.turretPads ?? []) {
+        expect(pad.x, `${id} turret pad behind barricade`).toBeLessThan(map.hq!.x);
+      }
       expect(map.waves.length, `${id} wave count`).toBe(5);
       for (const wave of map.waves) {
         for (const enemy of wave) {

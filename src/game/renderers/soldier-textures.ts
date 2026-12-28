@@ -358,138 +358,262 @@ function getFallenPalette(era: EraId, team: 'ally' | 'enemy', role: UnitRole) {
 
 export function ensureFallenSoldierTexture(
   scene: Phaser.Scene,
+  spriteKey: UnitSpriteKey,
   era: EraId,
   team: 'ally' | 'enemy',
   role: UnitRole,
 ): string | null {
   const isRobot = role === 'drone' || role === 'spider_bot';
-  const key = isRobot ? `fallen-${role}` : `fallen-${era}-${team}-${role}`;
+  const key = `fallen-${spriteKey}`;
   if (scene.textures.exists(key)) return key;
 
-  const w = 64;
-  const h = 38;
-  const tex = scene.textures.createCanvas(key, w * 2, h * 2);
+  const w = 192;
+  const h = 120;
+  const tex = scene.textures.createCanvas(key, w, h);
   if (!tex) return null;
 
   const ctx = tex.getContext();
-  ctx.scale(2, 2);
   const cx = w / 2;
   const cy = h / 2;
 
-  if (isRobot) {
-    ctx.fillStyle = 'rgba(8,8,8,0.5)';
-    ctx.beginPath();
-    ctx.ellipse(cx + 1, cy + 2, 16, 12, 0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#383d42';
-    ctx.lineWidth = 2.6;
-    for (let i = 0; i < 4; i += 1) {
-      const a = 0.4 + i * 1.45;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 13);
-      ctx.stroke();
+  const pickSourceTextureKey = (): string | null => {
+    if (!isRobot && team === 'ally') {
+      const unarmedKey = `${spriteKey}_unarmed` as UnitSpriteKey;
+      const unarmedTexKey = getUnitTextureKey(unarmedKey);
+      if (scene.textures.exists(unarmedTexKey)) return unarmedTexKey;
     }
-    ctx.fillStyle = '#25292d';
+    const baseKey = getUnitTextureKey(spriteKey);
+    return scene.textures.exists(baseKey) ? baseKey : null;
+  };
+
+  const srcKey = pickSourceTextureKey();
+  const srcImg = srcKey
+    ? (scene.textures.get(srcKey).getSourceImage() as HTMLImageElement | HTMLCanvasElement | null)
+    : null;
+
+  if (!srcImg) {
+    // Minimal safe fallback for headless environments without loaded unit PNGs
+    const pal = getFallenPalette(era, team, role);
+    ctx.fillStyle = 'rgba(6, 8, 5, 0.35)';
     ctx.beginPath();
-    ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 4, 52, 22, 0.05, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#ff6b4a';
-    ctx.lineWidth = 1.2;
+    ctx.fillStyle = pal.uniform;
     ctx.beginPath();
-    ctx.arc(cx - 2, cy - 1, 3.2, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.ellipse(cx, cy, 44, 18, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    tex.refresh();
+    return key;
+  }
+
+  const sw = srcImg.width || 192;
+  const sh = srcImg.height || 192;
+
+  if (isRobot) {
+    // Ground contact shadow + tilted/flattened real drone/spider PNG wreck
+    ctx.fillStyle = 'rgba(6, 6, 5, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 3, cy + 5, 58, 36, 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    if (octx) {
+      octx.save();
+      octx.translate(cx, cy);
+      octx.rotate(-0.22);
+      octx.scale(1.08, 0.82);
+      octx.drawImage(srcImg, -48, -48, 96, 96);
+      octx.restore();
+
+      octx.globalCompositeOperation = 'source-atop';
+      const scorch = octx.createRadialGradient(cx - 10, cy - 6, 6, cx, cy, 62);
+      scorch.addColorStop(0, 'rgba(12, 10, 9, 0.72)');
+      scorch.addColorStop(0.55, 'rgba(26, 22, 18, 0.38)');
+      scorch.addColorStop(1, 'rgba(26, 22, 18, 0)');
+      octx.fillStyle = scorch;
+      octx.fillRect(0, 0, w, h);
+      octx.fillStyle = 'rgba(20, 18, 16, 0.28)';
+      octx.fillRect(0, 0, w, h);
+      octx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(off, 0, 0);
+    }
     tex.refresh();
     return key;
   }
 
   const pal = getFallenPalette(era, team, role);
-  const drawCapsule = (
+  const isUnarmedSource = srcKey ? srcKey.endsWith('_unarmed') : false;
+
+  // 1) Prepare upper body from the real painted top-down PNG, softly fading out protruding weapon barrels/blades
+  const bodyCanvas = document.createElement('canvas');
+  bodyCanvas.width = sw;
+  bodyCanvas.height = sh;
+  const bctx = bodyCanvas.getContext('2d');
+  if (bctx) {
+    bctx.drawImage(srcImg, 0, 0, sw, sh);
+    if (!isUnarmedSource) {
+      const cutRatio = spriteKey === 'enemy_katana' ? 0.5 : 0.56;
+      const cutStart = sw * cutRatio;
+      const fadeWidth = sw * 0.08;
+      const bandTop = sh * 0.28;
+      const bandBottom = sh * 0.74;
+      bctx.save();
+      bctx.globalCompositeOperation = 'destination-out';
+      const maskGrad = bctx.createLinearGradient(cutStart, 0, cutStart + fadeWidth, 0);
+      maskGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      maskGrad.addColorStop(1, 'rgba(0,0,0,1)');
+      bctx.fillStyle = maskGrad;
+      bctx.fillRect(cutStart, bandTop, sw - cutStart, bandBottom - bandTop);
+      bctx.fillStyle = 'rgba(0,0,0,1)';
+      bctx.fillRect(
+        cutStart + fadeWidth,
+        bandTop,
+        sw - (cutStart + fadeWidth),
+        bandBottom - bandTop,
+      );
+      bctx.restore();
+    }
+  }
+
+  // 2) Sample actual painted uniform fabric patch from torso/shoulder area for seamless leg texturing
+  const patchCanvas = document.createElement('canvas');
+  patchCanvas.width = 28;
+  patchCanvas.height = 28;
+  const pctx = patchCanvas.getContext('2d');
+  let fabricPattern: CanvasPattern | null = null;
+  if (pctx) {
+    const sx = Math.max(0, Math.min(sw - 28, Math.round(sw * 0.22)));
+    const sy = Math.max(0, Math.min(sh - 28, Math.round(sh * 0.34)));
+    pctx.drawImage(srcImg, sx, sy, 28, 28, 0, 0, 28, 28);
+    fabricPattern = ctx.createPattern(patchCanvas, 'repeat');
+  }
+
+  // 3) Ground contact shadow beneath entire sprawled body
+  ctx.fillStyle = 'rgba(6, 7, 5, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(cx - 2, cy + 5, 76, 30, 0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drawTexturedLeg = (
     x1: number,
     y1: number,
     x2: number,
     y2: number,
-    width: number,
-    color: string,
-    outline = 'rgba(12,13,10,0.78)',
+    thickness: number,
+    bootX: number,
+    bootY: number,
   ) => {
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = width + 1.8;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    ctx.save();
+    ctx.translate(x1, y1);
+    ctx.rotate(ang);
+
+    // Outer dark contact outline
+    ctx.fillStyle = 'rgba(10, 11, 8, 0.8)';
     ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+    ctx.roundRect(-4, -thickness / 2 - 2, len + 8, thickness + 4, thickness * 0.45);
+    ctx.fill();
+
+    // Base uniform fill using sampled painted fabric pattern (or palette fallback)
+    ctx.fillStyle = fabricPattern ?? pal.dark;
     ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
+    ctx.roundRect(-2, -thickness / 2, len + 4, thickness, thickness * 0.42);
+    ctx.fill();
+
+    // Cylindrical top-down cloth shading & crease lines
+    const cyl = ctx.createLinearGradient(0, -thickness / 2, 0, thickness / 2);
+    cyl.addColorStop(0, 'rgba(255, 248, 230, 0.14)');
+    cyl.addColorStop(0.45, 'rgba(0, 0, 0, 0.08)');
+    cyl.addColorStop(1, 'rgba(6, 7, 5, 0.58)');
+    ctx.fillStyle = cyl;
+    ctx.beginPath();
+    ctx.roundRect(-2, -thickness / 2, len + 4, thickness, thickness * 0.42);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(12, 11, 9, 0.48)';
+    ctx.lineWidth = 1.6;
+    for (let cxPos = len * 0.3; cxPos < len * 0.82; cxPos += len * 0.25) {
+      ctx.beginPath();
+      ctx.moveTo(cxPos, -thickness * 0.38);
+      ctx.lineTo(cxPos + 4, thickness * 0.36);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Splayed leather combat boot at ankle end
+    const bootAng = Math.atan2(bootY - y2, bootX - x2);
+    ctx.save();
+    ctx.translate(x2, y2);
+    ctx.rotate(bootAng);
+    ctx.fillStyle = 'rgba(10, 9, 7, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(6, 0, 12.5, 6.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const bootGrad = ctx.createLinearGradient(-4, -5, 14, 5);
+    bootGrad.addColorStop(0, '#3a2c20');
+    bootGrad.addColorStop(0.55, pal.boot);
+    bootGrad.addColorStop(1, '#15120f');
+    ctx.fillStyle = bootGrad;
+    ctx.beginPath();
+    ctx.ellipse(5.5, 0, 10.6, 5.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(220, 200, 175, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(3.5, -1.6, 5.2, 1.8, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   };
 
-  // Soft ground shadow beneath sprawled body (+X head, -X feet)
-  ctx.fillStyle = 'rgba(6, 8, 5, 0.36)';
-  ctx.beginPath();
-  ctx.ellipse(cx - 1, cy + 2, 24, 11, 0.04, 0, Math.PI * 2);
-  ctx.fill();
+  // Sprawled legs extending toward -X (hips sit beneath upper torso PNG)
+  drawTexturedLeg(cx - 2, cy - 11, cx - 54, cy - 18, 17, cx - 68, cy - 26);
+  drawTexturedLeg(cx + 2, cy + 12, cx - 49, cy + 21, 17, cx - 62, cy + 31);
 
-  // Stretched bent legs and splayed combat boots (-X)
-  drawCapsule(cx - 2, cy - 3.6, cx - 18, cy - 5.8, 5.4, pal.dark);
-  drawCapsule(cx - 2, cy + 3.6, cx - 16.5, cy + 6.4, 5.4, pal.dark);
-  drawCapsule(cx - 19, cy - 6.2, cx - 23.5, cy - 8.4, 4.4, pal.boot);
-  drawCapsule(cx - 17.5, cy + 6.8, cx - 21.8, cy + 9.4, 4.4, pal.boot);
+  // 4) Composite the cleaned real painted PNG upper body, helmet, shoulders, arms & backpack
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext('2d');
+  if (octx) {
+    octx.drawImage(ctx.canvas, 0, 0);
+    octx.save();
+    octx.translate(cx + 20, cy - 1);
+    octx.rotate(0.11);
+    octx.scale(1.12, 0.86);
+    const drawSize = 104;
+    octx.drawImage(bodyCanvas, -drawSize * 0.42, -drawSize / 2, drawSize, drawSize);
+    octx.restore();
 
-  // Sprawl arms splayed asymmetrically from shoulders
-  drawCapsule(cx + 8, cy - 6.2, cx + 1.5, cy - 13.5, 4.4, pal.uniform);
-  drawCapsule(cx + 8, cy + 6.4, cx + 15.5, cy + 12.6, 4.4, pal.uniform);
-  ctx.fillStyle = '#c4a183';
-  ctx.beginPath();
-  ctx.arc(cx + 0.8, cy - 14.3, 2.0, 0, Math.PI * 2);
-  ctx.arc(cx + 16.4, cy + 13.2, 2.0, 0, Math.PI * 2);
-  ctx.fill();
+    // Dust/desaturation weathering wash & subtle dark crimson battle staining across whole body
+    octx.globalCompositeOperation = 'source-atop';
+    const grime = octx.createLinearGradient(0, 0, w, h);
+    grime.addColorStop(0, 'rgba(64, 54, 42, 0.28)');
+    grime.addColorStop(0.55, 'rgba(42, 34, 28, 0.2)');
+    grime.addColorStop(1, 'rgba(28, 22, 18, 0.34)');
+    octx.fillStyle = grime;
+    octx.fillRect(0, 0, w, h);
 
-  // Torso jacket with shoulder armor shading & webbing belt
-  ctx.fillStyle = pal.uniform;
-  ctx.strokeStyle = 'rgba(12,13,10,0.85)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(cx - 4.5, cy - 7.8, 16.5, 15.6, 4.5);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255, 250, 232, 0.14)';
-  ctx.fillRect(cx - 2, cy - 6.4, 12, 5.2);
-  ctx.fillStyle = pal.accent;
-  ctx.fillRect(cx - 1.5, cy - 7.2, 3.2, 14.4);
-  ctx.fillStyle = 'rgba(16, 15, 12, 0.65)';
-  ctx.fillRect(cx + 1.2, cy - 6.5, 2.2, 13);
+    const blood = octx.createRadialGradient(cx + 12, cy + 6, 4, cx + 10, cy + 8, 38);
+    blood.addColorStop(0, 'rgba(84, 14, 12, 0.46)');
+    blood.addColorStop(0.6, 'rgba(62, 10, 8, 0.22)');
+    blood.addColorStop(1, 'rgba(62, 10, 8, 0)');
+    octx.fillStyle = blood;
+    octx.fillRect(0, 0, w, h);
 
-  // Slightly turned fallen head & helmet (+X)
-  ctx.fillStyle = '#c29c7d';
-  ctx.beginPath();
-  ctx.arc(cx + 15.8, cy - 0.6, 4.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = pal.helm;
-  ctx.strokeStyle = 'rgba(10,12,10,0.9)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.ellipse(cx + 16.6, cy - 1.2, 5.4, 5.0, 0.25, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.2)';
-  ctx.beginPath();
-  ctx.ellipse(cx + 15.4, cy - 2.8, 2.6, 1.5, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-  if (role === 'katana_rusher') {
-    ctx.strokeStyle = '#d43a2e';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(cx + 13.5, cy - 5.2);
-    ctx.lineTo(cx + 19.5, cy + 2.8);
-    ctx.stroke();
-  } else if (era === 'future') {
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(cx + 19.2, cy - 3.2, 1.8, 4.4);
+    // Subtle grit speckles for photographic cohesion
+    for (let i = 0; i < 42; i += 1) {
+      const px = ((i * 53 + w) % (w - 20)) + 10;
+      const py = ((i * 37 + h) % (h - 20)) + 10;
+      octx.fillStyle = i % 2 === 0 ? 'rgba(22, 18, 14, 0.28)' : 'rgba(182, 168, 144, 0.16)';
+      octx.fillRect(px, py, 2, 2);
+    }
+    octx.globalCompositeOperation = 'source-over';
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(off, 0, 0);
   }
 
   tex.refresh();

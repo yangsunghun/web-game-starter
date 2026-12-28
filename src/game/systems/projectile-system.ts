@@ -379,21 +379,40 @@ export function updateProjectiles(
 
     if (p.team === 'enemy' && world.mapConfig.hq && world.hqHp > 0) {
       if (segmentIntersectsRect(prevX, prevY, p.x, p.y, world.mapConfig.hq)) {
-        applyHqDamage(world, ctx, p.damage);
-        if (p.blastRadius > 0) {
-          triggerExplosion(
-            world,
-            ctx,
-            p.x,
-            p.y,
-            p.blastRadius,
-            p.damage,
-            p.coverDamageMultiplier,
-            p.knockback,
-            false,
-          );
+        if (world.startConfig.mode === 'defense') {
+          // One-way barricade: blocks enemy ranged fire without losing HP (only melee breaches damage it)
+          ctx.sound.playHit(true);
+          spawnSparks(world, p.x, p.y, 0xd4b483, 4, 130);
+          if (p.blastRadius > 0) {
+            triggerExplosion(
+              world,
+              ctx,
+              p.x,
+              p.y,
+              p.blastRadius,
+              p.damage,
+              p.coverDamageMultiplier,
+              p.knockback,
+              false,
+            );
+          }
         } else {
-          spawnSparks(world, p.x, p.y, 0xffd262, 4, 130);
+          applyHqDamage(world, ctx, p.damage);
+          if (p.blastRadius > 0) {
+            triggerExplosion(
+              world,
+              ctx,
+              p.x,
+              p.y,
+              p.blastRadius,
+              p.damage,
+              p.coverDamageMultiplier,
+              p.knockback,
+              false,
+            );
+          } else {
+            spawnSparks(world, p.x, p.y, 0xffd262, 4, 130);
+          }
         }
         world.projectiles.splice(i, 1);
         continue;

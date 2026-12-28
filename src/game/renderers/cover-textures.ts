@@ -1358,3 +1358,222 @@ export function ensureCoverTexture(
   tex.refresh();
   return { key, pad, texScale };
 }
+
+export function ensureBarricadeTexture(
+  scene: Phaser.Scene,
+  era: EraId,
+  width: number,
+  height: number,
+  damageStage: 0 | 1 | 2,
+): CoverTextureInfo | null {
+  const w = Math.max(20, Math.round(width));
+  const h = Math.max(120, Math.round(height));
+  const pad = 18;
+  const texScale = 3;
+  const key = `barricade-${era}-${w}x${h}-d${damageStage}`;
+  if (scene.textures.exists(key)) return { key, pad, texScale };
+
+  const cw = w + pad * 2;
+  const ch = h + pad * 2;
+  const tex = scene.textures.createCanvas(key, cw * texScale, ch * texScale);
+  if (!tex) return null;
+
+  const ctx = tex.getContext();
+  ctx.scale(texScale, texScale);
+  const rng = mulberry32(w * 97 + h * 31 + damageStage * 709 + era.length * 193);
+  const left = pad;
+  const top = pad;
+  const right = left + w;
+
+  // Ambient directional shadow along east (enemy-facing) and west firing step
+  const eastShadow = ctx.createLinearGradient(right - 2, 0, right + 16, 0);
+  eastShadow.addColorStop(0, 'rgba(6, 8, 5, 0.56)');
+  eastShadow.addColorStop(1, 'rgba(6, 8, 5, 0)');
+  ctx.fillStyle = eastShadow;
+  ctx.fillRect(right - 2, top + 2, 18, h - 2);
+
+  // Western wooden/steel duckboard firing step for defenders
+  const stepLeft = left - 12;
+  ctx.fillStyle = era === 'future' ? '#25313a' : '#3a2f22';
+  ctx.fillRect(stepLeft, top + 4, 13, h - 8);
+  ctx.strokeStyle = 'rgba(10, 11, 8, 0.72)';
+  ctx.lineWidth = 0.8;
+  for (let py = top + 6; py < top + h - 6; py += 12) {
+    ctx.fillStyle =
+      era === 'future'
+        ? rng() > 0.5
+          ? '#30404c'
+          : '#293742'
+        : rng() > 0.5
+          ? '#57432f'
+          : '#4a3826';
+    ctx.fillRect(stepLeft + 1, py, 11, 10);
+    ctx.strokeRect(stepLeft + 1, py, 11, 10);
+  }
+  const plankRim = ctx.createLinearGradient(stepLeft, 0, left, 0);
+  plankRim.addColorStop(0, 'rgba(12, 10, 8, 0.35)');
+  plankRim.addColorStop(1, 'rgba(12, 10, 8, 0.05)');
+  ctx.fillStyle = plankRim;
+  ctx.fillRect(stepLeft, top + 4, 13, h - 8);
+
+  // Structural core wall backing
+  const coreGrad = ctx.createLinearGradient(left, 0, right, 0);
+  if (era === 'future') {
+    coreGrad.addColorStop(0, '#334654');
+    coreGrad.addColorStop(0.5, '#4b6375');
+    coreGrad.addColorStop(1, '#26343e');
+  } else if (era === 'modern') {
+    coreGrad.addColorStop(0, '#4f554e');
+    coreGrad.addColorStop(0.5, '#6a7066');
+    coreGrad.addColorStop(1, '#3b403a');
+  } else {
+    coreGrad.addColorStop(0, '#4d3b27');
+    coreGrad.addColorStop(0.5, '#6d583c');
+    coreGrad.addColorStop(1, '#382b1d');
+  }
+  ctx.fillStyle = coreGrad;
+  roundRectPath(ctx, left, top, w, h, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#181612';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Stacked burlap sandbags (two staggered rows) with weave texture & stitching
+  const bagH = 22;
+  const bagColors =
+    era === 'future'
+      ? ['#475b69', '#3f515e', '#526878']
+      : era === 'modern'
+        ? ['#8c8369', '#7d755c', '#988e72']
+        : ['#99835b', '#88734d', '#a69066'];
+
+  for (let row = 0; row < 2; row += 1) {
+    const bx = row === 0 ? left + 1.5 : left + w * 0.44;
+    const bw = w * 0.54;
+    for (let by = top + 3 + (row === 1 ? bagH * 0.45 : 0); by < top + h - 10; by += bagH - 1) {
+      const actualH = Math.min(bagH - 1, top + h - 3 - by);
+      if (actualH < 8) continue;
+      // Torn missing chunk in heavy damage stage
+      const damaged = damageStage === 2 ? rng() < 0.34 : damageStage === 1 ? rng() < 0.14 : false;
+
+      if (damaged) {
+        // Spilled sand pile instead of intact sandbag
+        const spill = ctx.createRadialGradient(
+          bx + bw * 0.55,
+          by + actualH * 0.5,
+          1,
+          bx + bw * 0.65,
+          by + actualH * 0.5,
+          bw * 0.95,
+        );
+        spill.addColorStop(
+          0,
+          era === 'future' ? 'rgba(98, 242, 255, 0.25)' : 'rgba(168, 146, 102, 0.78)',
+        );
+        spill.addColorStop(1, 'rgba(120, 104, 72, 0)');
+        ctx.fillStyle = spill;
+        ctx.beginPath();
+        ctx.ellipse(bx + bw * 0.6, by + actualH * 0.5, bw * 1.1, actualH * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+
+      const baseCol = bagColors[Math.floor(rng() * bagColors.length)]!;
+      const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+      bg.addColorStop(0, 'rgba(255, 244, 214, 0.25)');
+      bg.addColorStop(0.5, baseCol);
+      bg.addColorStop(1, 'rgba(24, 20, 14, 0.42)');
+      ctx.fillStyle = baseCol;
+      roundRectPath(ctx, bx, by, bw, actualH, 4.5);
+      ctx.fill();
+      ctx.fillStyle = bg;
+      roundRectPath(ctx, bx, by, bw, actualH, 4.5);
+      ctx.fill();
+
+      // Burlap weave lines
+      ctx.strokeStyle = 'rgba(28, 22, 14, 0.22)';
+      ctx.lineWidth = 0.5;
+      for (let wy = by + 3; wy < by + actualH - 2; wy += 3.2) {
+        ctx.beginPath();
+        ctx.moveTo(bx + 2, wy);
+        ctx.lineTo(bx + bw - 2, wy);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(18, 15, 10, 0.85)';
+      ctx.lineWidth = 0.9;
+      roundRectPath(ctx, bx, by, bw, actualH, 4.5);
+      ctx.stroke();
+    }
+  }
+
+  // Timber / steel reinforcement posts & bolted brackets spaced vertically
+  const rivetPoints: [number, number][] = [];
+  for (let py = top + 18; py < top + h - 10; py += 68) {
+    ctx.fillStyle = 'rgba(10, 10, 8, 0.5)';
+    ctx.fillRect(left - 1, py - 4, w + 4, 11);
+    ctx.fillStyle = era === 'future' ? '#2c3d4a' : '#3a2b1c';
+    ctx.strokeStyle = '#141210';
+    ctx.lineWidth = 1.1;
+    roundRectPath(ctx, left - 2, py - 5, w + 4, 10, 2);
+    ctx.fill();
+    ctx.stroke();
+    if (era === 'future') {
+      ctx.fillStyle = damageStage === 2 ? 'rgba(255, 84, 70, 0.8)' : 'rgba(98, 242, 255, 0.72)';
+      ctx.fillRect(left + w * 0.42, py - 2, 4, 4);
+    }
+    rivetPoints.push([left + 3, py], [right - 3, py]);
+  }
+  drawRivets(ctx, rivetPoints, 1.15);
+
+  // Eastern defensive barbed wire coils along the enemy breach face
+  const wireX = right + 6;
+  ctx.strokeStyle = 'rgba(18, 20, 18, 0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let wy = top + 8; wy < top + h - 8; wy += 12) {
+    const r = 4.6 + rng() * 1.4;
+    ctx.moveTo(wireX + r, wy);
+    ctx.arc(wireX, wy, r, 0, Math.PI * 2);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(155, 165, 162, 0.65)';
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+  for (let wy = top + 8; wy < top + h - 8; wy += 12) {
+    const r = 4.4;
+    ctx.moveTo(wireX - r * 0.6, wy - r * 0.6);
+    ctx.lineTo(wireX + r * 0.6, wy + r * 0.6);
+    ctx.moveTo(wireX + r * 0.6, wy - r * 0.6);
+    ctx.lineTo(wireX - r * 0.6, wy + r * 0.6);
+  }
+  ctx.stroke();
+
+  // Weathering, cracks & red warning stress marks for damaged stages
+  paintWeatheringPatches(ctx, left, top, w, h, damageStage === 0 ? 8 : 22, rng, [
+    'rgba(22, 18, 12, 0.25)',
+    'rgba(102, 86, 58, 0.2)',
+    ...(damageStage >= 1 ? ['rgba(12, 10, 8, 0.42)'] : []),
+  ]);
+  if (damageStage >= 1) {
+    ctx.strokeStyle = damageStage === 2 ? 'rgba(20, 14, 10, 0.85)' : 'rgba(28, 20, 14, 0.65)';
+    ctx.lineWidth = damageStage === 2 ? 1.8 : 1.1;
+    const crackCount = damageStage === 2 ? 16 : 8;
+    for (let i = 0; i < crackCount; i += 1) {
+      const sy = top + 20 + rng() * (h - 40);
+      const sx = left + 4 + rng() * (w - 8);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + (rng() - 0.5) * 14, sy + 10 + rng() * 14);
+      ctx.lineTo(sx + (rng() - 0.5) * 18, sy + 20 + rng() * 18);
+      ctx.stroke();
+    }
+  }
+  if (damageStage === 2) {
+    ctx.fillStyle = 'rgba(255, 76, 62, 0.16)';
+    ctx.fillRect(left, top, w, h);
+  }
+  speckle(ctx, left, top, w, h, 70, rng, 'rgba(18, 14, 10, 0.3)', 'rgba(225, 208, 175, 0.18)');
+
+  tex.refresh();
+  return { key, pad, texScale };
+}

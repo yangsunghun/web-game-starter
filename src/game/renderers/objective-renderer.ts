@@ -120,40 +120,60 @@ export function renderObjectives(
     const hq = mapConfig.hq;
     const left = hq.x - hq.width / 2;
     const top = hq.y - hq.height / 2;
-    // Soft multi-layer ambient shadow
-    g.fillStyle(0x060805, 0.28);
-    g.fillRoundedRect(left + 4, top + 6, hq.width + 6, hq.height + 6, 10);
-    g.fillStyle(0x060805, 0.36);
-    g.fillRoundedRect(left + 6, top + 7, hq.width, hq.height, 8);
-    // Reinforced concrete roof slab with dark side rim
-    g.fillStyle(0x283226, 1);
-    g.fillRoundedRect(left, top + 4, hq.width, hq.height, 8);
-    g.fillStyle(input.hqHitFlashMs > 0 ? 0xffffff : 0x566452, 1);
-    g.fillRoundedRect(left, top, hq.width, hq.height, 8);
-    g.fillStyle(0x6e7d69, 0.55);
-    g.fillRoundedRect(left + 4, top + 4, hq.width - 8, 18, 5);
-    g.lineStyle(2.4, 0x1d241b, 0.9);
-    g.strokeRoundedRect(left, top, hq.width, hq.height, 8);
-    g.lineStyle(1.4, 0x9aa894, 0.42);
-    g.strokeRoundedRect(left + 5, top + 5, hq.width - 10, hq.height - 10, 5);
-    // Recessed command emblem pad
-    g.fillStyle(0x1f261d, 0.92);
-    g.fillCircle(hq.x, hq.y, 21);
-    g.fillStyle(input.theme.accentColor, 0.92);
-    g.fillCircle(hq.x, hq.y, 16);
-    g.fillStyle(0x1b221a, 1);
-    g.fillRect(hq.x - 9, hq.y - 3, 18, 6);
-    g.fillRect(hq.x - 3, hq.y - 9, 6, 18);
-
-    const bw = hq.width;
-    const bh = 8;
-    const bx = left;
-    const by = top - 14;
-    g.fillStyle(0x111512, 0.85);
-    g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
     const ratio = input.hqMaxHp > 0 ? Math.max(0, input.hqHp / input.hqMaxHp) : 0;
-    g.fillStyle(ratio > 0.35 ? 0x72df96 : 0xff6255, 1);
-    g.fillRect(bx, by, bw * ratio, bh);
+
+    if (input.mode === 'defense' && hq.height > hq.width * 2) {
+      // Barricade body is rendered by high-res Canvas2D sprite; draw HP gauge & low-HP warning pulse
+      if (ratio <= 0.35) {
+        const pulse = 0.5 + 0.5 * Math.sin(input.timeNowMs * 0.012);
+        g.lineStyle(3, 0xff4e42, 0.25 + pulse * 0.5);
+        g.strokeRect(left - 2, top + 2, hq.width + 4, hq.height - 4);
+      }
+      const bw = 112;
+      const bh = 9;
+      const bx = hq.x - bw / 2;
+      const by = 32;
+      g.fillStyle(0x0d120e, 0.88);
+      g.fillRoundedRect(bx - 2, by - 2, bw + 4, bh + 4, 3);
+      g.fillStyle(ratio > 0.55 ? 0x72df96 : ratio > 0.3 ? 0xf2b94b : 0xff5a4a, 1);
+      g.fillRoundedRect(bx, by, Math.max(0, bw * ratio), bh, 2);
+      g.lineStyle(1.2, 0xe8d9b5, 0.45);
+      g.strokeRoundedRect(bx - 2, by - 2, bw + 4, bh + 4, 3);
+    } else {
+      // Soft multi-layer ambient shadow
+      g.fillStyle(0x060805, 0.28);
+      g.fillRoundedRect(left + 4, top + 6, hq.width + 6, hq.height + 6, 10);
+      g.fillStyle(0x060805, 0.36);
+      g.fillRoundedRect(left + 6, top + 7, hq.width, hq.height, 8);
+      // Reinforced concrete roof slab with dark side rim
+      g.fillStyle(0x283226, 1);
+      g.fillRoundedRect(left, top + 4, hq.width, hq.height, 8);
+      g.fillStyle(input.hqHitFlashMs > 0 ? 0xffffff : 0x566452, 1);
+      g.fillRoundedRect(left, top, hq.width, hq.height, 8);
+      g.fillStyle(0x6e7d69, 0.55);
+      g.fillRoundedRect(left + 4, top + 4, hq.width - 8, 18, 5);
+      g.lineStyle(2.4, 0x1d241b, 0.9);
+      g.strokeRoundedRect(left, top, hq.width, hq.height, 8);
+      g.lineStyle(1.4, 0x9aa894, 0.42);
+      g.strokeRoundedRect(left + 5, top + 5, hq.width - 10, hq.height - 10, 5);
+      // Recessed command emblem pad
+      g.fillStyle(0x1f261d, 0.92);
+      g.fillCircle(hq.x, hq.y, 21);
+      g.fillStyle(input.theme.accentColor, 0.92);
+      g.fillCircle(hq.x, hq.y, 16);
+      g.fillStyle(0x1b221a, 1);
+      g.fillRect(hq.x - 9, hq.y - 3, 18, 6);
+      g.fillRect(hq.x - 3, hq.y - 9, 6, 18);
+
+      const bw = hq.width;
+      const bh = 8;
+      const bx = left;
+      const by = top - 14;
+      g.fillStyle(0x111512, 0.85);
+      g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      g.fillStyle(ratio > 0.35 ? 0x72df96 : 0xff6255, 1);
+      g.fillRect(bx, by, bw * ratio, bh);
+    }
   }
 
   for (let i = 0; i < (mapConfig.turretPads?.length ?? 0); i += 1) {

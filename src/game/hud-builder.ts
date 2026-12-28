@@ -78,7 +78,7 @@ export function buildUpgradesHud(
       label: '응급 보급',
       cost: getUpgradeCost(economy, 'supply'),
       enabled: canPurchaseUpgrade(economy, 'supply', alliesAlive),
-      detail: 'HP+60 / 탄약',
+      detail: 'HP+60 / 수리',
     },
   ];
 }
