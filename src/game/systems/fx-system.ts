@@ -69,6 +69,56 @@ export function updateVisualEffects(world: BattleWorldState, dtMs: number, dtSec
     ft.y += ft.vy * dtSec;
     ft.vy *= Math.max(0, 1 - 2.4 * dtSec);
   }
+  const mapW = world.mapConfig.width;
+  const mapH = world.mapConfig.height;
+  const slideDrag = Math.exp(-10.5 * dtSec);
+  const spinDrag = Math.exp(-9.5 * dtSec);
+  for (let i = world.corpses.length - 1; i >= 0; i -= 1) {
+    const c = world.corpses[i]!;
+    c.ageMs += dtMs;
+    if (c.ageMs >= c.maxLifeMs) {
+      world.corpses.splice(i, 1);
+      continue;
+    }
+    if (Math.abs(c.vx) > 0.5 || Math.abs(c.vy) > 0.5) {
+      c.x = Math.max(20, Math.min(mapW - 20, c.x + c.vx * dtSec));
+      c.y = Math.max(20, Math.min(mapH - 20, c.y + c.vy * dtSec));
+      c.vx *= slideDrag;
+      c.vy *= slideDrag;
+    } else {
+      c.vx = 0;
+      c.vy = 0;
+    }
+    if (Math.abs(c.spin) > 0.01) {
+      c.angle += c.spin * dtSec;
+      c.spin *= spinDrag;
+    } else {
+      c.spin = 0;
+    }
+    // Expand blood/oil pool smoothly using easeOutQuad over the first 950ms
+    const poolT = Math.min(1, c.ageMs / 950);
+    const eased = 1 - (1 - poolT) * (1 - poolT);
+    c.bloodPoolRadius = c.maxBloodPoolRadius * eased;
+
+    if ((c.charred || c.isRobot) && c.ageMs < 1800) {
+      c.smokeTimerMs -= dtMs;
+      if (c.smokeTimerMs <= 0) {
+        c.smokeTimerMs = c.isRobot ? 140 + Math.random() * 120 : 190 + Math.random() * 140;
+        const isSpark = c.isRobot && Math.random() > 0.55;
+        world.particles.push({
+          x: c.x + (Math.random() - 0.5) * 14,
+          y: c.y + (Math.random() - 0.5) * 14,
+          vx: (Math.random() - 0.5) * (isSpark ? 75 : 18),
+          vy: isSpark ? (Math.random() - 0.5) * 75 : -24 - Math.random() * 20,
+          size: isSpark ? 2.2 : 4 + Math.random() * 3.5,
+          color: isSpark ? 0x62f2ff : 0x2a2622,
+          lifeMs: isSpark ? 190 : 460,
+          maxLifeMs: isSpark ? 190 : 460,
+          drag: isSpark ? 4 : 1.2,
+        });
+      }
+    }
+  }
 }
 
 export function spawnFloatingText(

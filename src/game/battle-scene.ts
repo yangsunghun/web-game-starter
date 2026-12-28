@@ -65,10 +65,12 @@ export class BattleScene extends Phaser.Scene {
 
   private decalGfx!: Phaser.GameObjects.Graphics;
   private objectiveGfx!: Phaser.GameObjects.Graphics;
+  private corpsesGfx!: Phaser.GameObjects.Graphics;
   private coverGfx!: Phaser.GameObjects.Graphics;
   private unitsGfx!: Phaser.GameObjects.Graphics;
   private unitOverlayGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
+  private corpseSprites = new Map<number, Phaser.GameObjects.Image>();
   private unitSprites = new Map<number, Phaser.GameObjects.Image>();
   private dropSprites = new Map<number, Phaser.GameObjects.Image>();
   private floatingTextPool: Phaser.GameObjects.Text[] = [];
@@ -136,10 +138,12 @@ export class BattleScene extends Phaser.Scene {
     drawBattlefieldMarkings(this, this.world.mapConfig, this.startConfig.era, renderScale);
     this.decalGfx = this.add.graphics().setDepth(1);
     this.objectiveGfx = this.add.graphics().setDepth(2);
+    this.corpsesGfx = this.add.graphics().setDepth(2.5);
     this.coverGfx = this.add.graphics().setDepth(3.2);
     this.unitsGfx = this.add.graphics().setDepth(4.8);
     this.unitOverlayGfx = this.add.graphics().setDepth(5.4);
     this.fxGfx = this.add.graphics().setDepth(7);
+    this.corpseSprites.clear();
     this.unitSprites.clear();
     this.dropSprites.clear();
     this.floatingTextPool = [];
@@ -855,8 +859,10 @@ export class BattleScene extends Phaser.Scene {
       world: this.world,
       era: this.startConfig.era,
       timeMs: this.time.now,
+      corpsesGfx: this.corpsesGfx,
       unitsGfx: this.unitsGfx,
       unitOverlayGfx: this.unitOverlayGfx,
+      corpseSprites: this.corpseSprites,
       unitSprites: this.unitSprites,
       dropSprites: this.dropSprites,
       uiCamera: this.uiCamera,

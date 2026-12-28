@@ -18,18 +18,105 @@ export type SyncBattleUnitSpritesParams = {
   world: BattleWorldState;
   era: EraId;
   timeMs: number;
+  corpsesGfx: Phaser.GameObjects.Graphics;
   unitsGfx: Phaser.GameObjects.Graphics;
   unitOverlayGfx: Phaser.GameObjects.Graphics;
+  corpseSprites: Map<number, Phaser.GameObjects.Image>;
   unitSprites: Map<number, Phaser.GameObjects.Image>;
   dropSprites: Map<number, Phaser.GameObjects.Image>;
   uiCamera: Phaser.Cameras.Scene2D.Camera;
 };
 
+function lerpColor(from: number, to: number, t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  const r1 = (from >> 16) & 0xff;
+  const g1 = (from >> 8) & 0xff;
+  const b1 = from & 0xff;
+  const r2 = (to >> 16) & 0xff;
+  const g2 = (to >> 8) & 0xff;
+  const b2 = to & 0xff;
+  const r = Math.round(r1 + (r2 - r1) * c);
+  const g = Math.round(g1 + (g2 - g1) * c);
+  const b = Math.round(b1 + (b2 - b1) * c);
+  return (r << 16) | (g << 8) | b;
+}
+
 export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void {
-  const { scene, world: w, era, timeMs, unitsGfx: g, unitOverlayGfx: og } = params;
-  const { unitSprites, dropSprites, uiCamera } = params;
+  const { scene, world: w, era, timeMs, corpsesGfx: cg, unitsGfx: g, unitOverlayGfx: og } = params;
+  const { corpseSprites, unitSprites, dropSprites, uiCamera } = params;
+  cg.clear();
   g.clear();
   og.clear();
+
+  // Draw fallen corpses beneath live units with expanding blood/oil pools
+  const liveCorpseIds = new Set<number>();
+  for (const corpse of w.corpses) {
+    liveCorpseIds.add(corpse.id);
+    const fadeStart = corpse.maxLifeMs - 2500;
+    const alpha =
+      corpse.ageMs >= fadeStart ? Math.max(0, (corpse.maxLifeMs - corpse.ageMs) / 2500) : 1;
+
+    // Expanding irregular blood or oil/soot pool underneath body
+    if (corpse.bloodPoolRadius > 0.5) {
+      const poolR = corpse.bloodPoolRadius;
+      const poolColor = corpse.isRobot ? 0x151412 : 0x5c110e;
+      const poolCore = corpse.isRobot ? 0x0b0a09 : 0x3b0907;
+      const s = corpse.bloodSeed;
+      cg.fillStyle(poolColor, (corpse.isRobot ? 0.52 : 0.62) * alpha);
+      cg.fillCircle(corpse.x, corpse.y, poolR);
+      cg.fillCircle(
+        corpse.x + Math.cos(s) * poolR * 0.42,
+        corpse.y + Math.sin(s) * poolR * 0.42,
+        poolR * 0.58,
+      );
+      cg.fillCircle(
+        corpse.x + Math.cos(s + 2.3) * poolR * 0.36,
+        corpse.y + Math.sin(s + 2.3) * poolR * 0.36,
+        poolR * 0.48,
+      );
+      cg.fillStyle(poolCore, (corpse.isRobot ? 0.55 : 0.5) * alpha);
+      cg.fillCircle(corpse.x + 1, corpse.y + 1, poolR * 0.55);
+    }
+
+    // Soft grounded shadow under fallen body
+    cg.fillStyle(0x050705, 0.32 * alpha);
+    cg.fillEllipse(
+      corpse.x + 2,
+      corpse.y + 3,
+      corpse.displaySize * 0.62,
+      corpse.displaySize * 0.44,
+    );
+
+    const key = getUnitTextureKey(corpse.spriteKey);
+    if (!scene.textures.exists(key)) continue;
+    let cs = corpseSprites.get(corpse.id);
+    if (!cs) {
+      cs = scene.add
+        .image(corpse.x, corpse.y, key)
+        .setOrigin(0.5, 0.5)
+        .setDepth(2.8)
+        .setDisplaySize(corpse.displaySize, corpse.displaySize);
+      corpseSprites.set(corpse.id, cs);
+      uiCamera.ignore(cs);
+    }
+    const collapseT = Math.min(1, corpse.ageMs / Math.max(1, corpse.collapseMs));
+    const scaleFactor = 1 - collapseT * 0.14;
+    const size = corpse.displaySize * scaleFactor;
+    const targetTint = corpse.charred ? 0x524c48 : 0x8c8278;
+    const tint = lerpColor(0xffffff, targetTint, collapseT);
+    cs.setPosition(corpse.x, corpse.y)
+      .setRotation(corpse.angle)
+      .setDisplaySize(size, size)
+      .setTint(tint)
+      .setTintMode(Phaser.TintModes.MULTIPLY)
+      .setAlpha(alpha);
+  }
+  for (const [id, sprite] of corpseSprites) {
+    if (!liveCorpseIds.has(id)) {
+      sprite.destroy();
+      corpseSprites.delete(id);
+    }
+  }
 
   const activeSlot = w.weaponController.getActiveState();
   const activeWeapon = activeSlot.weapon;

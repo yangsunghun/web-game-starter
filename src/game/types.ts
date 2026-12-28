@@ -5,6 +5,7 @@ import type { CoverEntity } from '../core/cover/cover-system';
 import type { DirectionInput } from '../core/direction-input';
 import type { UpgradeId } from '../core/modes/defense-economy';
 import type { BattleRunStats } from '../domain/missions';
+import type { UnitSpriteKey } from '../domain/art-assets';
 import type {
   BattleTheater,
   EraId,
@@ -155,6 +156,27 @@ export type UnitActor = {
   navWaypointX: number;
   navWaypointY: number;
   navRefreshMs: number;
+};
+
+export type CorpseActor = {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  displaySize: number;
+  spriteKey: UnitSpriteKey;
+  isRobot: boolean;
+  charred: boolean;
+  ageMs: number;
+  collapseMs: number;
+  maxLifeMs: number;
+  bloodPoolRadius: number;
+  maxBloodPoolRadius: number;
+  bloodSeed: number;
+  smokeTimerMs: number;
 };
 
 export type EnemyTurretActor = {

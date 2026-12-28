@@ -3,6 +3,7 @@ import { ROLE_STATS, type SquadOrder, type UnitRole } from '../../core/ai/squad-
 import { applyPersonalShieldDamage, isBlockedByFrontalShield } from '../../core/combat/damage';
 import { getKillGold } from '../../core/modes/defense-economy';
 import { getWeaponById, MELEE_SPEC } from '../../domain/weapons';
+import { getUnitDisplaySize, resolveUnitSpriteKey } from '../renderers/soldier-textures';
 import type { UnitActor } from '../types';
 import {
   clamp,
@@ -246,21 +247,100 @@ export function applyUnitDamage(
 
   if (fromPlayerOrAlly && unit.team === 'enemy') {
     ctx.sound.playHit(false);
+  } else if (unit.team === 'ally' && finalDamage > 0) {
+    ctx.sound.playAllyHit(unit.isPlayer);
+    if (unit.isPlayer) {
+      ctx.shakeCamera(65, 0.004);
+    }
   }
 
   if (unit.hp <= 0) {
     unit.hp = 0;
     unit.alive = false;
     ctx.removeUnitZone(unit.zone);
-    spawnSparks(
-      world,
-      unit.zone.x,
-      unit.zone.y,
-      unit.team === 'enemy' ? 0xb3382c : 0x5c7c92,
-      12,
-      190,
-    );
-    ctx.addBloodDecal(unit.zone.x, unit.zone.y, unit.team === 'enemy' ? 0x5a1d19 : 0x26323a, 12);
+
+    const isRobot = unit.role === 'drone' || unit.role === 'spider_bot';
+    const isBlastDeath =
+      opts?.damageSource === 'explosion' ||
+      opts?.damageSource === 'barrel' ||
+      opts?.damageSource === 'throwable';
+    const charred = isRobot || unit.burnRemainingMs > 0 || isBlastDeath;
+    const kbMag = Math.hypot(kbX, kbY);
+    const impactAngle = kbMag > 1 ? Math.atan2(kbY, kbX) : unit.facing + Math.PI;
+
+    if (isRobot) {
+      spawnSparks(world, unit.zone.x, unit.zone.y, 0xff9a33, 12, 210);
+      spawnSparks(world, unit.zone.x, unit.zone.y, 0x62f2ff, 8, 190);
+      ctx.addScorchDecal(unit.zone.x, unit.zone.y, 20);
+    } else {
+      // Directional blood spray along hit vector + minor gear debris
+      const sprayCount = 14 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < sprayCount; i += 1) {
+        const a = impactAngle + (Math.random() - 0.5) * 1.15;
+        const speed = 75 + Math.random() * (isBlastDeath ? 190 : 135);
+        const life = 240 + Math.random() * 240;
+        const roll = Math.random();
+        world.particles.push({
+          x: unit.zone.x + Math.cos(a) * 4,
+          y: unit.zone.y + Math.sin(a) * 4,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          size: 2.2 + Math.random() * 3.4,
+          color: roll < 0.4 ? 0x8f1d18 : roll < 0.78 ? 0x5c110e : 0xb82921,
+          lifeMs: life,
+          maxLifeMs: life,
+          drag: 4.2,
+        });
+      }
+      for (let i = 0; i < 3; i += 1) {
+        const a = impactAngle + (Math.random() - 0.5) * 1.8;
+        const speed = 60 + Math.random() * 90;
+        world.particles.push({
+          x: unit.zone.x,
+          y: unit.zone.y,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          size: 2.6 + Math.random() * 1.8,
+          color: 0x3b3830,
+          lifeMs: 360 + Math.random() * 160,
+          maxLifeMs: 520,
+          drag: 3.4,
+        });
+      }
+      ctx.addBloodDecal(
+        unit.zone.x + Math.cos(impactAngle) * 5,
+        unit.zone.y + Math.sin(impactAngle) * 5,
+        0x5a1310,
+        13,
+      );
+    }
+
+    // Push tumbling corpse that slides to rest and fades gradually
+    if (world.corpses.length >= 28) world.corpses.shift();
+    const slideSpeed = isBlastDeath ? 140 + Math.random() * 80 : 75 + Math.random() * 80;
+    const isUnarmedPlayer = unit.isPlayer && world.weaponController.isActiveSlotEmpty();
+    world.corpses.push({
+      id: world.nextId++,
+      x: unit.zone.x,
+      y: unit.zone.y,
+      vx: Math.cos(impactAngle) * slideSpeed,
+      vy: Math.sin(impactAngle) * slideSpeed,
+      angle: unit.facing + (Math.random() - 0.5) * 0.4,
+      spin: (Math.random() > 0.5 ? 1 : -1) * (1.4 + Math.random() * 1.8),
+      displaySize: getUnitDisplaySize(unit.role, unit.isPlayer),
+      spriteKey: resolveUnitSpriteKey(world.startConfig.era, unit.team, unit.role, isUnarmedPlayer),
+      isRobot,
+      charred,
+      ageMs: 0,
+      collapseMs: 280,
+      maxLifeMs: 22000,
+      bloodPoolRadius: 0,
+      maxBloodPoolRadius: isRobot ? 16 : 19 + Math.random() * 9,
+      bloodSeed: Math.random() * Math.PI * 2,
+      smokeTimerMs: 120,
+    });
+
+    ctx.sound.playUnitDeath(isRobot, unit.team === 'ally');
 
     if (stats.explodesOnDeath) {
       const exp = stats.explodesOnDeath;

@@ -31,6 +31,21 @@ describe('SoundEngine and SFX manifest', () => {
     expect(SFX_URLS.briefing_type.length).toBeGreaterThan(0);
     expect(typeof SFX_URLS.dryfire).toBe('string');
     expect(SFX_URLS.dryfire.length).toBeGreaterThan(0);
+    for (const key of [
+      'hit_ally',
+      'body_fall',
+      'hurt_male',
+      'death_male_1',
+      'death_male_2',
+      'war_cry',
+      'ui_tick',
+      'ui_confirm',
+      'mission_victory',
+      'mission_defeat',
+    ] as const) {
+      expect(typeof SFX_URLS[key], key).toBe('string');
+      expect(SFX_URLS[key].length, key).toBeGreaterThan(0);
+    }
     for (const [key, url] of entries) {
       expect(key.length).toBeGreaterThan(0);
       expect(typeof url).toBe('string');
@@ -55,6 +70,11 @@ describe('SoundEngine and SFX manifest', () => {
       engine.playExplosion(1.2);
       engine.playHit(true);
       engine.playHit(false);
+      engine.playAllyHit(true);
+      engine.playAllyHit(false);
+      engine.playUnitDeath(false, false);
+      engine.playUnitDeath(false, true);
+      engine.playUnitDeath(true, false);
       engine.playReload();
       engine.playGrenadeBounce();
       engine.playPurchase();

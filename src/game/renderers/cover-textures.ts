@@ -51,6 +51,50 @@ function speckle(
   }
 }
 
+function drawRivets(
+  ctx: CanvasRenderingContext2D,
+  points: readonly (readonly [number, number])[],
+  r = 1.1,
+  light = 'rgba(210, 214, 204, 0.55)',
+  dark = 'rgba(14, 15, 12, 0.85)',
+) {
+  for (const [rx, ry] of points) {
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.arc(rx + 0.5, ry + 0.6, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.arc(rx, ry, r * 0.82, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function paintWeatheringPatches(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  count: number,
+  rng: () => number,
+  colors: readonly string[],
+) {
+  for (let i = 0; i < count; i += 1) {
+    const px = x + rng() * w;
+    const py = y + rng() * h;
+    const r = 2.5 + rng() * Math.min(w, h) * 0.28;
+    const col = colors[Math.floor(rng() * colors.length)]!;
+    const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, col);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export type CoverTextureInfo = {
   key: string;
   pad: number;
@@ -504,88 +548,197 @@ export function drawCoverToContext(
     }
   } else if (kind === 'car') {
     const palettes = [
-      ['#64778a', '#40505f', '#242e38'],
-      ['#785e54', '#503b34', '#2e221e'],
-      ['#5c6658', '#3c443a', '#212620'],
+      ['#59655e', '#3d4741', '#222824'],
+      ['#696356', '#4a453b', '#28251f'],
+      ['#4b5660', '#323a42', '#1c2126'],
     ] as const;
     const pal = palettes[variant % palettes.length]!;
+    const vertical = h > w;
+    const lw = vertical ? h : w;
+    const lh = vertical ? w : h;
 
-    // Soft tire ground shadow
-    ctx.fillStyle = 'rgba(5, 7, 5, 0.48)';
-    roundRectPath(ctx, left + 3, top + 5, w, h, 9);
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (vertical) ctx.rotate(Math.PI / 2);
+
+    const hl = -lw / 2;
+    const ht = -lh / 2;
+
+    // Multi-pass soft under-chassis contact shadow & ambient occlusion
+    ctx.fillStyle = 'rgba(5, 7, 5, 0.26)';
+    roundRectPath(ctx, hl + 4, ht + 6, lw + 3, lh + 4, 10);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(4, 6, 4, 0.48)';
+    roundRectPath(ctx, hl + 2, ht + 4, lw, lh, 9);
     ctx.fill();
 
-    // Metallic body gradient
-    const bg = ctx.createLinearGradient(left, top, left, top + h);
+    // Heavy off-road tires protruding subtly at four wheel arches
+    for (const wx of [hl + lw * 0.14, hl + lw * 0.72]) {
+      for (const wy of [ht - 1.5, ht + lh - 4.5]) {
+        ctx.fillStyle = '#141614';
+        roundRectPath(ctx, wx, wy, lw * 0.16, 6, 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(72, 74, 68, 0.55)';
+        ctx.lineWidth = 0.9;
+        for (let tx = wx + 2; tx < wx + lw * 0.16 - 1; tx += 2.6) {
+          ctx.beginPath();
+          ctx.moveTo(tx, wy + 0.5);
+          ctx.lineTo(tx, wy + 5.5);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Rear & front steel armored bumpers + front bullbar winch
+    ctx.fillStyle = '#1e2220';
+    roundRectPath(ctx, hl - 2, ht + 4, 5, lh - 8, 2);
+    ctx.fill();
+    roundRectPath(ctx, hl + lw - 3, ht + 3, 6, lh - 6, 2);
+    ctx.fill();
+    ctx.fillStyle = '#3c4246';
+    ctx.fillRect(hl + lw + 1, -5, 2.6, 10);
+
+    // Painted tactical armored body shell with metallic gradient
+    const bg = ctx.createLinearGradient(0, ht, 0, ht + lh);
     bg.addColorStop(0, pal[0]);
-    bg.addColorStop(0.55, pal[1]);
+    bg.addColorStop(0.28, pal[1]);
+    bg.addColorStop(0.75, pal[1]);
     bg.addColorStop(1, pal[2]);
     ctx.fillStyle = bg;
-    roundRectPath(ctx, left, top, w, h, 8);
+    roundRectPath(ctx, hl, ht, lw, lh, 6);
     ctx.fill();
 
-    // Hood crease highlights
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    // Soft organic dust, mud splatter, and fine grit (clipped cleanly inside body)
+    ctx.save();
+    roundRectPath(ctx, hl, ht, lw, lh, 6);
+    ctx.clip();
+    paintWeatheringPatches(ctx, hl, ht, lw, lh, 22, rng, [
+      'rgba(18, 20, 16, 0.24)',
+      'rgba(128, 114, 88, 0.18)',
+      'rgba(210, 218, 210, 0.08)',
+    ]);
+    speckle(ctx, hl, ht, lw, lh, 120, rng, 'rgba(12, 14, 12, 0.18)', 'rgba(205, 204, 186, 0.1)');
+    ctx.restore();
+
+    // Hood louvers, panel seams, and pressed fender creases
+    ctx.strokeStyle = 'rgba(12, 14, 12, 0.58)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(left + w * 0.72, top + 7);
-    ctx.lineTo(left + w - 8, top + 9);
-    ctx.moveTo(left + w * 0.72, top + h - 7);
-    ctx.lineTo(left + w - 8, top + h - 9);
+    ctx.moveTo(hl + lw * 0.72, ht + 2);
+    ctx.lineTo(hl + lw * 0.72, ht + lh - 2);
+    ctx.moveTo(hl + lw * 0.48, ht + 2);
+    ctx.lineTo(hl + lw * 0.48, ht + lh - 2);
     ctx.stroke();
 
-    // Tinted windshield & rear window with diagonal reflection
-    const glass = ctx.createLinearGradient(left + w * 0.2, top + 5, left + w * 0.74, top + h - 5);
-    glass.addColorStop(0, '#2a3c4a');
-    glass.addColorStop(0.45, '#131d25');
-    glass.addColorStop(1, '#1d2b35');
-    ctx.fillStyle = glass;
-    roundRectPath(ctx, left + w * 0.22, top + 5, w * 0.52, h - 10, 4);
-    ctx.fill();
+    // Engine air intake vents on hood
+    ctx.fillStyle = 'rgba(12, 14, 12, 0.62)';
+    for (let vy = -lh * 0.28; vy < lh * 0.28; vy += 4.2) {
+      ctx.fillRect(hl + lw * 0.77, vy, lw * 0.11, 2);
+    }
 
-    // Roof panel bevel
-    const roof = ctx.createLinearGradient(0, top + 7, 0, top + h - 7);
-    roof.addColorStop(0, pal[0]);
-    roof.addColorStop(1, pal[2]);
-    ctx.fillStyle = roof;
-    roundRectPath(ctx, left + w * 0.33, top + 7, w * 0.29, h - 14, 3);
-    ctx.fill();
-
-    // Sky glare streak across windshield
-    ctx.fillStyle = 'rgba(220, 240, 255, 0.22)';
+    // Subtle specular highlight creases along hood and flanks
+    ctx.strokeStyle = 'rgba(240, 246, 238, 0.2)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(left + w * 0.63, top + 7);
-    ctx.lineTo(left + w * 0.69, top + 7);
-    ctx.lineTo(left + w * 0.65, top + h - 7);
-    ctx.lineTo(left + w * 0.59, top + h - 7);
+    ctx.moveTo(hl + lw * 0.74, ht + 5.5);
+    ctx.lineTo(hl + lw - 6, ht + 6.5);
+    ctx.moveTo(hl + lw * 0.74, ht + lh - 5.5);
+    ctx.lineTo(hl + lw - 6, ht + lh - 6.5);
+    ctx.moveTo(hl + 4, ht + 2.5);
+    ctx.lineTo(hl + lw - 4, ht + 2.5);
+    ctx.stroke();
+
+    // Armored windshield & rear glass with wiper arcs and sky glare
+    const glass = ctx.createLinearGradient(hl + lw * 0.18, ht + 5, hl + lw * 0.73, ht + lh - 5);
+    glass.addColorStop(0, '#2a3942');
+    glass.addColorStop(0.5, '#121b22');
+    glass.addColorStop(1, '#243540');
+    ctx.fillStyle = glass;
+    roundRectPath(ctx, hl + lw * 0.16, ht + 5, lw * 0.56, lh - 10, 3);
+    ctx.fill();
+    // Side dust frosting on glass + crisp reflection slash
+    ctx.fillStyle = 'rgba(165, 152, 126, 0.18)';
+    ctx.fillRect(hl + lw * 0.61, ht + 5, lw * 0.1, lh - 10);
+    ctx.fillStyle = 'rgba(218, 238, 250, 0.25)';
+    ctx.beginPath();
+    ctx.moveTo(hl + lw * 0.62, ht + 6);
+    ctx.lineTo(hl + lw * 0.68, ht + 6);
+    ctx.lineTo(hl + lw * 0.63, ht + lh - 6);
+    ctx.lineTo(hl + lw * 0.57, ht + lh - 6);
     ctx.closePath();
     ctx.fill();
 
-    // Headlight & taillight glows
-    ctx.fillStyle = '#fff1be';
-    ctx.fillRect(left + w - 4, top + 5, 3, 7);
-    ctx.fillRect(left + w - 4, top + h - 12, 3, 7);
-    ctx.fillStyle = '#ff4b3a';
-    ctx.fillRect(left + 1, top + 5, 3, 7);
-    ctx.fillRect(left + 1, top + h - 12, 3, 7);
+    // Roof armor panel with turret hatch ring / tactical roof rack
+    ctx.fillStyle = 'rgba(8, 10, 8, 0.42)';
+    roundRectPath(ctx, hl + lw * 0.25 + 1.5, ht + 7.5, lw * 0.36, lh - 14, 3);
+    ctx.fill();
+    const roof = ctx.createLinearGradient(0, ht + 6, 0, ht + lh - 6);
+    roof.addColorStop(0, pal[0]);
+    roof.addColorStop(0.55, pal[1]);
+    roof.addColorStop(1, pal[2]);
+    ctx.fillStyle = roof;
+    roundRectPath(ctx, hl + lw * 0.24, ht + 6, lw * 0.37, lh - 12, 3);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(14, 16, 14, 0.78)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
-    // Side-view mirrors & windshield wiper blades
-    ctx.fillStyle = pal[2];
-    ctx.fillRect(left + w * 0.64, top - 2, 5, 3);
-    ctx.fillRect(left + w * 0.64, top + h - 1, 5, 3);
-    ctx.strokeStyle = 'rgba(18, 22, 26, 0.85)';
-    ctx.lineWidth = 1;
+    // Roof rack bars, tied tarp roll, and military jerrycan/spare tire
+    ctx.strokeStyle = '#1b1e1c';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(hl + lw * 0.28, ht + 8.5, lw * 0.29, lh - 17);
     ctx.beginPath();
-    ctx.moveTo(left + w * 0.68, top + 9);
-    ctx.lineTo(left + w * 0.72, top + 19);
-    ctx.moveTo(left + w * 0.68, top + h - 18);
-    ctx.lineTo(left + w * 0.72, top + h - 8);
+    ctx.moveTo(hl + lw * 0.37, ht + 8.5);
+    ctx.lineTo(hl + lw * 0.37, ht + lh - 8.5);
+    ctx.moveTo(hl + lw * 0.48, ht + 8.5);
+    ctx.lineTo(hl + lw * 0.48, ht + lh - 8.5);
+    ctx.stroke();
+    // Canvas gear bag & strap on roof
+    ctx.fillStyle = '#5c543e';
+    roundRectPath(ctx, hl + lw * 0.29, ht + 10, lw * 0.14, lh * 0.34, 2);
+    ctx.fill();
+    ctx.fillStyle = '#2b2820';
+    ctx.fillRect(hl + lw * 0.35, ht + 10, 2, lh * 0.34);
+    // Rear-mounted spare tire
+    ctx.fillStyle = '#181a18';
+    ctx.beginPath();
+    ctx.ellipse(hl - 0.5, 0, 3.8, Math.min(8, lh * 0.22), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Windshield wiper blades & armored side mirrors
+    ctx.strokeStyle = '#121514';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(hl + lw * 0.69, ht + 8);
+    ctx.lineTo(hl + lw * 0.64, ht + 18);
+    ctx.moveTo(hl + lw * 0.69, ht + lh - 16);
+    ctx.lineTo(hl + lw * 0.64, ht + lh - 6);
+    ctx.stroke();
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(hl + lw * 0.65, ht - 2.5, 4.5, 3);
+    ctx.fillRect(hl + lw * 0.65, ht + lh - 0.5, 4.5, 3);
+
+    // Armored headlights & cracked taillights
+    ctx.fillStyle = '#f5e4ad';
+    ctx.fillRect(hl + lw - 3, ht + 5, 2.5, 6);
+    ctx.fillRect(hl + lw - 3, ht + lh - 11, 2.5, 6);
+    ctx.fillStyle = '#d43f2e';
+    ctx.fillRect(hl + 0.5, ht + 5, 2.5, 6);
+    ctx.fillRect(hl + 0.5, ht + lh - 11, 2.5, 6);
+
+    // Rivets along outer hood/roof edges & crisp outline
+    drawRivets(ctx, [
+      [hl + lw * 0.74, ht + 4],
+      [hl + lw * 0.74, ht + lh - 4],
+      [hl + lw * 0.26, ht + 7],
+      [hl + lw * 0.26, ht + lh - 7],
+    ]);
+    ctx.strokeStyle = 'rgba(12, 14, 12, 0.88)';
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, hl + 0.5, ht + 0.5, lw - 1, lh - 1, 6);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(14, 16, 18, 0.8)';
-    ctx.lineWidth = 1.5;
-    roundRectPath(ctx, left + 0.5, top + 0.5, w - 1, h - 1, 8);
-    ctx.stroke();
+    ctx.restore();
   } else if (kind === 'wreck') {
     const vertical = h > w;
     const lw = vertical ? h : w;
@@ -595,173 +748,414 @@ export function drawCoverToContext(
     ctx.translate(cx, cy);
     if (vertical) ctx.rotate(Math.PI / 2);
 
-    // Oil stain & scorched shadow underneath
-    const soot = ctx.createRadialGradient(0, 0, lw * 0.1, 0, 0, lw * 0.65);
-    soot.addColorStop(0, 'rgba(10, 8, 6, 0.68)');
-    soot.addColorStop(0.7, 'rgba(18, 14, 10, 0.34)');
-    soot.addColorStop(1, 'rgba(18, 14, 10, 0)');
+    // Wide ragged scorch crater, oil seepage, and dirt scars underneath
+    const soot = ctx.createRadialGradient(2, 2, lw * 0.06, 0, 0, lw * 0.68);
+    soot.addColorStop(0, 'rgba(8, 6, 4, 0.72)');
+    soot.addColorStop(0.42, 'rgba(18, 13, 9, 0.42)');
+    soot.addColorStop(0.75, 'rgba(28, 20, 13, 0.14)');
+    soot.addColorStop(1, 'rgba(28, 20, 13, 0)');
     ctx.fillStyle = soot;
     ctx.beginPath();
-    ctx.arc(0, 0, lw * 0.65, 0, Math.PI * 2);
+    ctx.ellipse(2, 2, lw * 0.68, lh * 0.8, 0, 0, Math.PI * 2);
     ctx.fill();
+    paintWeatheringPatches(ctx, -lw * 0.56, -lh * 0.56, lw * 1.12, lh * 1.12, 10, rng, [
+      'rgba(10, 8, 6, 0.32)',
+      'rgba(24, 18, 12, 0.24)',
+    ]);
 
-    // Armored steel tracks with tread ridges
-    ctx.fillStyle = '#1b1d1a';
-    roundRectPath(ctx, -lw * 0.48, -lh * 0.5, lw * 0.96, lh * 0.24, 3);
-    ctx.fill();
-    roundRectPath(ctx, -lw * 0.48, lh * 0.26, lw * 0.96, lh * 0.24, 3);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(92, 92, 82, 0.4)';
-    ctx.lineWidth = 1.5;
-    for (let tx = -lw * 0.44; tx < lw * 0.44; tx += 7) {
-      ctx.beginPath();
-      ctx.moveTo(tx, -lh * 0.48);
-      ctx.lineTo(tx, -lh * 0.28);
-      ctx.moveTo(tx, lh * 0.28);
-      ctx.lineTo(tx, lh * 0.48);
+    // Heavy tracked steel treads with individual plate links, rust, and sprockets
+    const drawTrack = (ty: number, th: number, brokenEnd: boolean) => {
+      const tg = ctx.createLinearGradient(0, ty, 0, ty + th);
+      tg.addColorStop(0, '#2e2b26');
+      tg.addColorStop(0.5, '#1b1a17');
+      tg.addColorStop(1, '#12110f');
+      ctx.fillStyle = tg;
+      roundRectPath(ctx, -lw * 0.5, ty, lw * (brokenEnd ? 0.92 : 1.0), th, 2.5);
+      ctx.fill();
+
+      // Drive sprocket teeth & mud-caked cleats
+      for (let tx = -lw * 0.47; tx < lw * (brokenEnd ? 0.39 : 0.47); tx += 5.2) {
+        ctx.fillStyle = rng() > 0.35 ? 'rgba(98, 92, 80, 0.5)' : 'rgba(116, 66, 36, 0.48)';
+        ctx.fillRect(tx, ty + 1, 2.6, th - 2);
+        ctx.fillStyle = 'rgba(12, 12, 10, 0.85)';
+        ctx.fillRect(tx + 2.6, ty + 0.5, 1.4, th - 1);
+      }
+      ctx.strokeStyle = 'rgba(14, 13, 11, 0.9)';
+      ctx.lineWidth = 1.1;
+      roundRectPath(ctx, -lw * 0.5, ty, lw * (brokenEnd ? 0.92 : 1.0), th, 2.5);
       ctx.stroke();
-    }
 
-    // Charred hull plating
-    const hg = ctx.createLinearGradient(0, -lh * 0.34, 0, lh * 0.34);
-    hg.addColorStop(0, '#555a4e');
-    hg.addColorStop(0.5, '#3b3e36');
-    hg.addColorStop(1, '#232520');
-    ctx.fillStyle = hg;
-    roundRectPath(ctx, -lw * 0.43, -lh * 0.34, lw * 0.86, lh * 0.68, 4);
+      // Broken splayed track fragment on one side for destroyed feel
+      if (brokenEnd) {
+        ctx.save();
+        ctx.translate(lw * 0.42, ty + th * 0.5);
+        ctx.rotate(0.28);
+        ctx.fillStyle = '#25211c';
+        ctx.fillRect(0, -th * 0.42, 12, th * 0.84);
+        ctx.fillStyle = '#75462b';
+        ctx.fillRect(2, -th * 0.36, 3, th * 0.72);
+        ctx.fillRect(7, -th * 0.36, 3, th * 0.72);
+        ctx.restore();
+      }
+    };
+    drawTrack(-lh * 0.52, lh * 0.25, variant === 0);
+    drawTrack(lh * 0.27, lh * 0.25, variant === 2);
+
+    // Armored steel hull shadow & sloped glacis body
+    ctx.fillStyle = 'rgba(5, 6, 4, 0.55)';
+    roundRectPath(ctx, -lw * 0.44 + 2, -lh * 0.34 + 3, lw * 0.88, lh * 0.68, 4);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(14, 14, 12, 0.85)';
-    ctx.lineWidth = 1.4;
+
+    const hg = ctx.createLinearGradient(-lw * 0.44, -lh * 0.34, lw * 0.44, lh * 0.34);
+    hg.addColorStop(0, '#4f5144');
+    hg.addColorStop(0.45, '#3b3c32');
+    hg.addColorStop(0.75, '#2b2923');
+    hg.addColorStop(1, '#1d1c18');
+    ctx.fillStyle = hg;
+    roundRectPath(ctx, -lw * 0.44, -lh * 0.34, lw * 0.88, lh * 0.68, 4);
+    ctx.fill();
+
+    // Rich rust streaks, blast charring, and olive-drab chipped paint (clipped to hull)
+    ctx.save();
+    roundRectPath(ctx, -lw * 0.44, -lh * 0.34, lw * 0.88, lh * 0.68, 4);
+    ctx.clip();
+    paintWeatheringPatches(ctx, -lw * 0.42, -lh * 0.32, lw * 0.84, lh * 0.64, 28, rng, [
+      'rgba(108, 52, 26, 0.36)',
+      'rgba(16, 12, 10, 0.48)',
+      'rgba(96, 102, 76, 0.24)',
+      'rgba(138, 86, 42, 0.22)',
+    ]);
+    speckle(
+      ctx,
+      -lw * 0.42,
+      -lh * 0.32,
+      lw * 0.84,
+      lh * 0.64,
+      120,
+      rng,
+      'rgba(12, 10, 8, 0.24)',
+      'rgba(176, 168, 140, 0.11)',
+    );
+    ctx.restore();
+
+    // Sloped front glacis armor seam, driver/bow-gunner hatches, and fender boxes
+    ctx.strokeStyle = 'rgba(15, 14, 11, 0.78)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(lw * 0.22, -lh * 0.33);
+    ctx.lineTo(lw * 0.22, lh * 0.33);
+    ctx.moveTo(-lw * 0.16, -lh * 0.33);
+    ctx.lineTo(-lw * 0.16, lh * 0.33);
+    ctx.stroke();
+    // Front bevel glint
+    ctx.strokeStyle = 'rgba(205, 206, 178, 0.24)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(lw * 0.23, -lh * 0.3);
+    ctx.lineTo(lw * 0.42, -lh * 0.3);
+    ctx.moveTo(lw * 0.23, -lh * 0.3);
+    ctx.lineTo(lw * 0.23, lh * 0.3);
     ctx.stroke();
 
-    // Hull engine deck ventilation louvers (rear)
-    ctx.strokeStyle = 'rgba(16, 18, 14, 0.65)';
-    ctx.lineWidth = 1.4;
-    for (let lx = -lw * 0.38; lx < -lw * 0.16; lx += 4.5) {
-      ctx.beginPath();
-      ctx.moveTo(lx, -lh * 0.24);
-      ctx.lineTo(lx, lh * 0.24);
-      ctx.stroke();
+    // Driver & machine-gunner hatches on front glacis
+    for (const hy of [-lh * 0.16, lh * 0.16]) {
+      ctx.fillStyle = '#262721';
+      ctx.fillRect(lw * 0.26, hy - 4, 8, 8);
+      ctx.strokeStyle = '#606253';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(lw * 0.26, hy - 4, 8, 8);
     }
 
-    // Blown skewed turret & bent steel barrel
-    const tr = Math.min(lw, lh) * 0.28;
-    const tg = ctx.createRadialGradient(-2, -3, 1, 4, -1, tr);
-    tg.addColorStop(0, '#494c42');
-    tg.addColorStop(1, '#1c1d19');
+    // Rear engine deck cooling louver grilles & charred twin exhaust mufflers
+    ctx.fillStyle = '#141411';
+    ctx.fillRect(-lw * 0.39, -lh * 0.25, lw * 0.2, lh * 0.5);
+    ctx.strokeStyle = '#535147';
+    ctx.lineWidth = 1.1;
+    for (let lx = -lw * 0.37; lx < -lw * 0.2; lx += 3.8) {
+      ctx.beginPath();
+      ctx.moveTo(lx, -lh * 0.23);
+      ctx.lineTo(lx, lh * 0.23);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#3a2a20';
+    ctx.fillRect(-lw * 0.45, -lh * 0.2, 5, lh * 0.14);
+    ctx.fillRect(-lw * 0.45, lh * 0.06, 5, lh * 0.14);
+
+    // Hull edge weld rivets
+    drawRivets(ctx, [
+      [-lw * 0.4, -lh * 0.3],
+      [-lw * 0.18, -lh * 0.3],
+      [lw * 0.2, -lh * 0.3],
+      [lw * 0.4, -lh * 0.3],
+      [-lw * 0.4, lh * 0.3],
+      [-lw * 0.18, lh * 0.3],
+      [lw * 0.2, lh * 0.3],
+      [lw * 0.4, lh * 0.3],
+    ]);
+
+    // Twisted blown-open cast steel turret casting directional shadow onto hull
+    const turX = 4;
+    const turY = variant % 2 === 0 ? -1.5 : 1.5;
+    const tr = Math.min(lw, lh) * 0.3;
+    const gunAngle = variant === 0 ? -0.42 : variant === 1 ? 2.55 : -2.68;
+
+    ctx.fillStyle = 'rgba(4, 5, 3, 0.62)';
+    ctx.beginPath();
+    ctx.arc(turX + 4, turY + 5, tr * 1.06, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gun barrel shadow & tapered steel barrel with double-baffle muzzle brake
+    ctx.save();
+    ctx.translate(turX, turY);
+    ctx.rotate(gunAngle);
+    ctx.strokeStyle = 'rgba(4, 5, 3, 0.52)';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(tr * 0.4, 3);
+    ctx.lineTo(tr * 2.42, 3);
+    ctx.stroke();
+
+    // Armored mantlet
+    ctx.fillStyle = '#2d2e27';
+    roundRectPath(ctx, tr * 0.42, -tr * 0.52, tr * 0.48, tr * 1.04, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#11120f';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Tapered barrel core
+    const brg = ctx.createLinearGradient(0, -3.5, 0, 3.5);
+    brg.addColorStop(0, '#7c7e70');
+    brg.addColorStop(0.45, '#3b3c33');
+    brg.addColorStop(1, '#1a1a16');
+    ctx.fillStyle = brg;
+    ctx.fillRect(tr * 0.72, -3.1, tr * 1.62, 6.2);
+    // Double-baffle muzzle brake + scorched tip
+    ctx.fillStyle = '#22211d';
+    ctx.fillRect(tr * 2.28, -4.4, 6.2, 8.8);
+    ctx.fillStyle = '#0e0d0b';
+    ctx.fillRect(tr * 2.38, -2.5, 2.2, 5);
+    ctx.restore();
+
+    // Cast turret dome with scorched paint & burnt interior hatch
+    const tg = ctx.createRadialGradient(turX - 4, turY - 5, 1.5, turX, turY, tr);
+    tg.addColorStop(0, '#626454');
+    tg.addColorStop(0.48, '#3f4035');
+    tg.addColorStop(0.85, '#26251f');
+    tg.addColorStop(1, '#161512');
     ctx.fillStyle = tg;
     ctx.beginPath();
-    ctx.arc(4, -1, tr, 0, Math.PI * 2);
+    ctx.arc(turX, turY, tr, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(12, 12, 10, 0.9)';
+    paintWeatheringPatches(ctx, turX - tr, turY - tr, tr * 2, tr * 2, 8, rng, [
+      'rgba(105, 48, 22, 0.36)',
+      'rgba(12, 10, 8, 0.5)',
+    ]);
+    ctx.strokeStyle = 'rgba(12, 12, 10, 0.92)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(turX, turY, tr, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Dark open commander cupola hatch
-    ctx.fillStyle = '#0d0e0b';
+    // Open commander cupola hatch (deep dark pit + steel rim)
+    ctx.fillStyle = '#090907';
     ctx.beginPath();
-    ctx.arc(1, -3, tr * 0.34, 0, Math.PI * 2);
+    ctx.arc(turX - 3, turY - 2, tr * 0.38, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#686e60';
+    ctx.strokeStyle = '#6f7160';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Swung-open hatch lid beside cupola
+    ctx.fillStyle = '#47493e';
+    ctx.beginPath();
+    ctx.arc(turX - tr * 0.52, turY - tr * 0.45, tr * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#181814';
     ctx.lineWidth = 1;
-    ctx.stroke();
-
-    const angle = variant % 2 === 0 ? -0.58 : 2.38;
-    ctx.strokeStyle = '#181a16';
-    ctx.lineWidth = 5.5;
-    ctx.beginPath();
-    ctx.moveTo(4, -1);
-    ctx.lineTo(4 + Math.cos(angle) * tr * 2.2, -1 + Math.sin(angle) * tr * 2.2);
-    ctx.stroke();
-    ctx.strokeStyle = '#6c7268';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(4, -1);
-    ctx.lineTo(4 + Math.cos(angle) * tr * 2.1, -1 + Math.sin(angle) * tr * 2.1);
     ctx.stroke();
 
     ctx.restore();
   } else if (kind === 'hedgehog') {
-    const r = Math.min(w, h) * 0.46;
-    const drawBeam = (angle: number) => {
-      const dx = Math.cos(angle) * r;
-      const dy = Math.sin(angle) * r;
-      ctx.lineCap = 'square';
-      ctx.strokeStyle = 'rgba(6, 8, 6, 0.42)';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(cx - dx + 2.5, cy - dy + 3.5);
-      ctx.lineTo(cx + dx + 2.5, cy + dy + 3.5);
-      ctx.stroke();
-      ctx.strokeStyle = '#3b3833';
-      ctx.lineWidth = 6.2;
-      ctx.beginPath();
-      ctx.moveTo(cx - dx, cy - dy);
-      ctx.lineTo(cx + dx, cy + dy);
-      ctx.stroke();
-      ctx.strokeStyle = '#9aa0a4';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(cx - dx * 0.9, cy - dy * 0.9 - 1);
-      ctx.lineTo(cx + dx * 0.9, cy + dy * 0.9 - 1);
-      ctx.stroke();
-    };
-    drawBeam(0.25);
-    drawBeam(0.25 + (Math.PI * 2) / 3);
-    drawBeam(0.25 + (Math.PI * 4) / 3);
-    ctx.fillStyle = '#262422';
+    const r = Math.min(w, h) * 0.47;
+    // Piled sand/mud drift mound anchoring the steel beams into the ground
+    const dirt = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r * 0.98);
+    dirt.addColorStop(0, 'rgba(32, 26, 18, 0.52)');
+    dirt.addColorStop(0.65, 'rgba(64, 52, 34, 0.25)');
+    dirt.addColorStop(1, 'rgba(64, 52, 34, 0)');
+    ctx.fillStyle = dirt;
     ctx.beginPath();
-    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 0.98, 0, Math.PI * 2);
     ctx.fill();
-    // Welded gusset rivets
-    ctx.fillStyle = '#b4bcc2';
-    for (let i = 0; i < 3; i += 1) {
-      const a = 0.25 + (i * Math.PI * 2) / 3;
+
+    const drawIBeam = (angle: number) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(5, 7, 4, 0.48)';
+      ctx.fillRect(-r + 3, -4 + 4, r * 2, 8);
+      // Dark steel flanges
+      ctx.fillStyle = '#2d2a26';
+      ctx.fillRect(-r, -4.4, r * 2, 8.8);
+      // Rust-streaked recessed inner web
+      const wg = ctx.createLinearGradient(0, -3, 0, 3);
+      wg.addColorStop(0, '#5a3824');
+      wg.addColorStop(0.5, '#3b3732');
+      wg.addColorStop(1, '#262320');
+      ctx.fillStyle = wg;
+      ctx.fillRect(-r, -2.2, r * 2, 4.4);
+      // Chipped raw steel edge highlight
+      ctx.fillStyle = 'rgba(190, 198, 202, 0.55)';
+      ctx.fillRect(-r + 1, -4.2, r * 2 - 2, 1.3);
+      // Organic rust patina blotches along beam
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * 2.8, cy + Math.sin(a) * 2.8, 0.9, 0, Math.PI * 2);
-      ctx.fill();
-    }
+      ctx.rect(-r, -4.4, r * 2, 8.8);
+      ctx.clip();
+      paintWeatheringPatches(ctx, -r, -5, r * 2, 10, 8, rng, [
+        'rgba(128, 58, 24, 0.5)',
+        'rgba(88, 40, 18, 0.45)',
+        'rgba(28, 24, 20, 0.3)',
+      ]);
+      ctx.restore();
+      ctx.restore();
+    };
+    drawIBeam(0.28 + variant * 0.25);
+    drawIBeam(0.28 + variant * 0.25 + (Math.PI * 2) / 3);
+    drawIBeam(0.28 + variant * 0.25 + (Math.PI * 4) / 3);
+
+    // Welded central steel gusset plate + heavy hex bolts
+    ctx.fillStyle = '#2c2926';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6c5a46';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    drawRivets(
+      ctx,
+      [
+        [cx + 3.2, cy],
+        [cx - 1.6, cy + 2.8],
+        [cx - 1.6, cy - 2.8],
+      ],
+      1.1,
+      '#c8ced2',
+      '#141311',
+    );
   } else if (kind === 'reactor') {
     const r = Math.min(w, h) * 0.48;
-    const glow = ctx.createRadialGradient(cx, cy, r * 0.35, cx, cy, r + 11);
-    glow.addColorStop(0, 'rgba(98, 242, 255, 0.45)');
+    // Ambient cyan floor illumination halo
+    const glow = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r + 12);
+    glow.addColorStop(0, 'rgba(98, 242, 255, 0.48)');
+    glow.addColorStop(0.6, 'rgba(24, 152, 198, 0.16)');
     glow.addColorStop(1, 'rgba(98, 242, 255, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r + 12, 0, Math.PI * 2);
     ctx.fill();
 
-    const housing = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
-    housing.addColorStop(0, '#4d6578');
-    housing.addColorStop(0.65, '#293b4b');
-    housing.addColorStop(1, '#16202a');
+    // Heavy octagonal titanium base plinth + AO shadow
+    ctx.fillStyle = 'rgba(4, 8, 12, 0.56)';
+    ctx.beginPath();
+    ctx.arc(cx + 3, cy + 4, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    const housing = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.12, cx, cy, r);
+    housing.addColorStop(0, '#5a7082');
+    housing.addColorStop(0.55, '#2d3f4f');
+    housing.addColorStop(1, '#141e28');
     ctx.fillStyle = housing;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 8 radial cooling fins
-    ctx.strokeStyle = '#18242e';
-    ctx.lineWidth = 3.2;
     for (let i = 0; i < 8; i += 1) {
-      const a = (i * Math.PI) / 4;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * r * 0.56, cy + Math.sin(a) * r * 0.56);
-      ctx.lineTo(cx + Math.cos(a) * r * 0.94, cy + Math.sin(a) * r * 0.94);
-      ctx.stroke();
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#62f2ff';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(10, 14, 18, 0.92)';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    const core = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 0.46);
-    core.addColorStop(0, '#e6ffff');
-    core.addColorStop(0.45, '#58ecff');
-    core.addColorStop(1, '#127391');
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.clip();
+    speckle(
+      ctx,
+      cx - r,
+      cy - r,
+      r * 2,
+      r * 2,
+      90,
+      rng,
+      'rgba(10, 16, 22, 0.24)',
+      'rgba(195, 224, 240, 0.12)',
+    );
+    ctx.restore();
+
+    // 8 beveled radial heat-sink fins & hazard trim accents
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.fillStyle = '#0e161d';
+      ctx.fillRect(r * 0.56, -3.2, r * 0.38, 6.4);
+      ctx.fillStyle = i % 2 === 0 ? '#52687a' : '#3d5162';
+      ctx.fillRect(r * 0.56, -2.0, r * 0.36, 4.0);
+      // Warning chevron tips on cardinal fins
+      if (i % 2 === 0) {
+        ctx.fillStyle = 'rgba(232, 186, 58, 0.85)';
+        ctx.fillRect(r * 0.84, -2.0, r * 0.08, 4.0);
+      }
+      ctx.restore();
+    }
+
+    // Perimeter containment bolts
+    const boltPts: [number, number][] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      boltPts.push([cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8]);
+    }
+    drawRivets(ctx, boltPts, 1.3, '#b8d0e0', '#0f161d');
+
+    // Containment copper/steel coil ring
+    ctx.strokeStyle = '#18242e';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#62f2ff';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Multi-layer plasma core + glass dome specular highlight
+    const core = ctx.createRadialGradient(cx - r * 0.08, cy - r * 0.08, 1, cx, cy, r * 0.45);
+    core.addColorStop(0, '#f0ffff');
+    core.addColorStop(0.32, '#7ef5ff');
+    core.addColorStop(0.7, '#1da4c9');
+    core.addColorStop(1, '#0b3a4f');
     ctx.fillStyle = core;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.46, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.14, cy - r * 0.14, r * 0.18, r * 0.1, -Math.PI / 4, 0, Math.PI * 2);
     ctx.fill();
   } else if (kind === 'wire') {
     const vertical = h > w;
@@ -854,8 +1248,8 @@ export function ensureCoverTexture(
 
   const w = Math.max(8, Math.round(width));
   const h = Math.max(8, Math.round(height));
-  const pad = 14;
-  const texScale = 2;
+  const pad = 16;
+  const texScale = 3;
   const key = `cov-${kind}-${era}-${w}x${h}-v${variant}`;
   if (scene.textures.exists(key)) return { key, pad, texScale };
 

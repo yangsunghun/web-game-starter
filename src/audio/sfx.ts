@@ -602,8 +602,8 @@ export class SoundEngine {
     } else {
       if (
         this.playSample('hit_enemy', {
-          volume: 0.24,
-          rate: 1.05,
+          volume: 0.28,
+          rate: 1.0,
           rateJitter: 0.1,
           minIntervalMs: 35,
         })
@@ -611,6 +611,65 @@ export class SoundEngine {
         return;
       }
       this.playTone('triangle', 420, 180, 0.04, 0.05);
+    }
+  }
+
+  playAllyHit(isPlayer = false): void {
+    if (this.muted) return;
+    const hitPlayed = this.playSample('hit_ally', {
+      volume: isPlayer ? 0.42 : 0.22,
+      rate: isPlayer ? 0.96 : 1.04,
+      rateJitter: 0.08,
+      minIntervalMs: isPlayer ? 90 : 140,
+    });
+    const hurtPlayed = this.playSample('hurt_male', {
+      volume: isPlayer ? 0.34 : 0.16,
+      rate: isPlayer ? 1.0 : 0.94,
+      rateJitter: 0.07,
+      minIntervalMs: 320,
+    });
+    if (!hitPlayed && !hurtPlayed) {
+      this.playNoiseBurst(0.07, isPlayer ? 0.11 : 0.06, 'lowpass', 680, 220);
+    }
+  }
+
+  playUnitDeath(isRobot = false, isAlly = false): void {
+    if (this.muted) return;
+    if (isRobot) {
+      const crunch = this.playSample('explosion_crunch', {
+        volume: 0.32,
+        rate: 1.25,
+        rateJitter: 0.08,
+        minIntervalMs: 80,
+      });
+      const spark = this.playSample('ricochet', {
+        volume: 0.24,
+        rate: 1.45,
+        rateJitter: 0.12,
+        minIntervalMs: 80,
+      });
+      if (!crunch && !spark) {
+        this.playNoiseBurst(0.18, 0.14, 'bandpass', 1400, 260);
+      }
+      return;
+    }
+    const key: SfxKey = Math.random() < 0.5 ? 'death_male_1' : 'death_male_2';
+    const voiced = this.playSample(key, {
+      volume: isAlly ? 0.28 : 0.36,
+      rate: isAlly ? 0.96 : 1.02,
+      rateJitter: 0.08,
+      minIntervalMs: 110,
+    });
+    setTimeout(() => {
+      this.playSample('body_fall', {
+        volume: isAlly ? 0.22 : 0.28,
+        rate: 0.98,
+        rateJitter: 0.09,
+        minIntervalMs: 120,
+      });
+    }, 140);
+    if (!voiced) {
+      this.playNoiseBurst(0.16, 0.1, 'lowpass', 540, 140);
     }
   }
 
@@ -642,9 +701,12 @@ export class SoundEngine {
 
   playPurchase(): void {
     if (this.muted) return;
-    this.playSample('reload_clipload', { volume: 0.22, rate: 1.25 });
-    this.playTone('triangle', 520, 680, 0.09, 0.08);
-    setTimeout(() => this.playTone('triangle', 680, 920, 0.12, 0.08), 75);
+    const loaded = this.playSample('reload_clipload', { volume: 0.24, rate: 1.25 });
+    const confirmed = this.playSample('ui_confirm', { volume: 0.24, rate: 1.2 });
+    if (!loaded && !confirmed) {
+      this.playTone('triangle', 520, 680, 0.09, 0.08);
+      setTimeout(() => this.playTone('triangle', 680, 920, 0.12, 0.08), 75);
+    }
   }
 
   playTurretFire(): void {
@@ -702,6 +764,16 @@ export class SoundEngine {
 
   playWarCry(): void {
     if (this.muted) return;
+    if (
+      this.playSample('war_cry', {
+        volume: 0.34,
+        rate: 1.02,
+        rateJitter: 0.07,
+        minIntervalMs: 280,
+      })
+    ) {
+      return;
+    }
     this.playTone('sawtooth', 320, 520, 0.16, 0.085);
     this.playNoiseBurst(0.14, 0.07, 'bandpass', 980, 460);
   }
@@ -737,24 +809,31 @@ export class SoundEngine {
 
   playAmbush(): void {
     if (this.muted) return;
-    this.playSample('ricochet', { volume: 0.18, rate: 1.45 });
-    this.playTone('triangle', 680, 1140, 0.09, 0.09);
+    const hit = this.playSample('melee', { volume: 0.22, rate: 1.18, minIntervalMs: 80 });
+    const confirm = this.playSample('ui_confirm', { volume: 0.22, rate: 1.35, minIntervalMs: 80 });
+    if (!hit && !confirm) {
+      this.playTone('triangle', 680, 1140, 0.09, 0.09);
+    }
   }
 
   playCountdownTick(step: number): void {
     if (this.muted) return;
+    const rate = step === 1 ? 1.18 : step === 2 ? 1.06 : 0.96;
+    if (this.playSample('ui_tick', { volume: 0.32, rate, minIntervalMs: 90 })) return;
     const freq = step === 1 ? 720 : step === 2 ? 620 : 540;
     this.playTone('triangle', freq, freq * 0.92, 0.09, 0.09);
   }
 
   playCountdownGo(): void {
     if (this.muted) return;
+    if (this.playSample('ui_confirm', { volume: 0.38, rate: 1.12 })) return;
     this.playTone('triangle', 860, 1120, 0.18, 0.11);
     setTimeout(() => this.playTone('triangle', 1180, 1420, 0.2, 0.1), 80);
   }
 
   playVictory(): void {
     if (this.muted) return;
+    if (this.playSample('mission_victory', { volume: 0.42, rate: 1.0 })) return;
     this.playTone('triangle', 440, 660, 0.22, 0.1);
     setTimeout(() => this.playTone('triangle', 660, 880, 0.32, 0.12), 140);
   }
@@ -800,6 +879,7 @@ export class SoundEngine {
 
   playDefeat(): void {
     if (this.muted) return;
+    if (this.playSample('mission_defeat', { volume: 0.4, rate: 0.92 })) return;
     this.playTone('sawtooth', 260, 130, 0.28, 0.1);
     setTimeout(() => this.playTone('sawtooth', 180, 82, 0.42, 0.12), 170);
   }

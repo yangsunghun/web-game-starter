@@ -44,7 +44,14 @@ All bundled audio files in `src/assets/audio/` were converted to mono 16-bit PCM
 - Author: rubberduck
 - Source: https://opengameart.org/content/100-cc0-sfx
 - License: CC0 1.0 Universal (Public Domain)
-- Files used: `hit_enemy.wav` (from `hit_02.ogg`), `melee.wav` (from `hit_04.ogg`), `briefing_type.wav` (from `key_open_01.ogg`, trimmed to 65ms)
+- Files used: `melee.wav` (from `hit_04.ogg`), `briefing_type.wav` (from `key_open_01.ogg`, trimmed to 65ms), `body_fall.wav` (from `door_close_02.ogg`, lowpass filtered), `ui_tick.wav` (from `switch_01.ogg`)
+
+### Male Grunt/Yelling Sounds
+
+- Author: HaelDB
+- Source: https://opengameart.org/content/male-gruntyelling-sounds
+- License: CC0 1.0 Universal (Public Domain)
+- Files used: `hurt_male.wav` (from `3grunt3.wav`), `death_male_1.wav` (from `1yell1.wav`), `death_male_2.wav` (from `2yell1.wav`), `war_cry.wav` (from `3yell3.wav`)
 
 ### Covert Operations (Lobby BGM)
 
@@ -58,11 +65,11 @@ All bundled audio files in `src/assets/audio/` were converted to mono 16-bit PCM
 - Author: rubberduck
 - Source: https://opengameart.org/content/100-cc0-sfx-2
 - License: CC0 1.0 Universal (Public Domain)
-- Files used: `hit_cover.wav` (from `sfx100v2_wood_hit_01.ogg`)
+- Files used: `hit_cover.wav` (from `sfx100v2_wood_hit_01.ogg`), `hit_enemy.wav` (from `sfx100v2_hit_01.ogg`), `hit_ally.wav` (from `sfx100v2_hit_02.ogg`, lowpass filtered)
 
 ### 50 CC0 Sci-Fi SFX
 
 - Author: rubberduck
 - Source: https://opengameart.org/content/50-cc0-sci-fi-sfx
 - License: CC0 1.0 Universal (Public Domain)
-- Files used: `alert.wav` (from `beep_02.ogg`)
+- Files used: `alert.wav` (from `beep_02.ogg`), `ui_confirm.wav` (from `terminal_02.ogg`), `mission_victory.wav` (from `terminal_05.ogg`), `mission_defeat.wav` (from `terminal_08.ogg`, lowpass filtered)
