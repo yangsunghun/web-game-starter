@@ -382,15 +382,25 @@ export class SoundEngine {
     if (this.muted) return;
     switch (weaponId) {
       case 'rifle':
-        if (this.playSample('rifle', { volume: 0.44, rate: 1.0, rateJitter: 0.05 })) return;
+      case 'kar98k':
+        if (
+          this.playSample('rifle', {
+            volume: 0.44,
+            rate: weaponId === 'kar98k' ? 0.94 : 1.0,
+            rateJitter: 0.05,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.14, 0.16, 'bandpass', 1900, 320);
         this.playTone('triangle', 220, 65, 0.12, 0.14);
         break;
       case 'smg':
+      case 'mp40':
         if (
           this.playSample('mg', {
             volume: 0.28,
-            rate: 1.18,
+            rate: weaponId === 'mp40' ? 1.08 : 1.18,
             rateJitter: 0.06,
             filterType: 'highpass',
             filterFreq: 380,
@@ -417,10 +427,11 @@ export class SoundEngine {
         this.playTone('sawtooth', 240, 82, 0.045, 0.06);
         break;
       case 'sniper':
+      case 'kar98k_sniper':
         if (
           this.playSample('rifle', {
             volume: 0.56,
-            rate: 0.82,
+            rate: weaponId === 'kar98k_sniper' ? 0.78 : 0.82,
             rateJitter: 0.03,
             filterType: 'lowpass',
             filterFreq: 4200,
@@ -432,10 +443,11 @@ export class SoundEngine {
         this.playTone('triangle', 190, 45, 0.22, 0.18);
         break;
       case 'assault_rifle':
+      case 'ak74m':
         if (
           this.playSample('rifle', {
             volume: 0.36,
-            rate: 1.15,
+            rate: weaponId === 'ak74m' ? 1.02 : 1.15,
             rateJitter: 0.05,
             minIntervalMs: 36,
           })
@@ -541,10 +553,11 @@ export class SoundEngine {
         this.playTone('sawtooth', 160, 42, 0.18, 0.16);
         break;
       case 'flamethrower':
+      case 'flammenwerfer':
         if (
           this.playSample('flamethrower', {
             volume: 0.18,
-            rate: 1.05,
+            rate: weaponId === 'flammenwerfer' ? 0.96 : 1.05,
             rateJitter: 0.08,
             minIntervalMs: 55,
           })
@@ -554,7 +567,17 @@ export class SoundEngine {
         this.playNoiseBurst(0.08, 0.055, 'bandpass', 620, 260);
         break;
       case 'bazooka':
-        if (this.playSample('launcher', { volume: 0.58, rate: 0.78, rateJitter: 0.04 })) return;
+      case 'panzerschreck':
+      case 'rpg7':
+        if (
+          this.playSample('launcher', {
+            volume: 0.58,
+            rate: weaponId === 'rpg7' ? 0.84 : weaponId === 'panzerschreck' ? 0.72 : 0.78,
+            rateJitter: 0.04,
+          })
+        ) {
+          return;
+        }
         this.playNoiseBurst(0.28, 0.18, 'bandpass', 850, 210);
         this.playTone('sawtooth', 130, 52, 0.25, 0.12);
         break;

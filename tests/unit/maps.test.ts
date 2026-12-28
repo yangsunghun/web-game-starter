@@ -295,7 +295,7 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
       for (const pad of map.turretPads ?? []) {
         expect(pad.x, `${id} turret pad behind barricade`).toBeLessThan(map.hq!.x);
       }
-      expect(map.waves.length, `${id} wave count`).toBe(5);
+      expect(map.waves.length, `${id} wave count`).toBe(10);
       for (const wave of map.waves) {
         for (const enemy of wave) {
           expect(enemy.x, `${id} enemy east spawn (${enemy.x},${enemy.y})`).toBeGreaterThanOrEqual(

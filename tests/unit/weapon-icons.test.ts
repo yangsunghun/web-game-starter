@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PORTRAIT_EXPRESSION_URLS, WEAPON_ART_URLS } from '../../src/domain/art-assets';
-import { THROWABLES, WEAPONS } from '../../src/domain/weapons';
+import { ENEMY_FIELD_WEAPONS, getWeaponById, THROWABLES, WEAPONS } from '../../src/domain/weapons';
 import {
   getHudIconSvg,
   getModeIconSvg,
@@ -25,6 +25,16 @@ describe('icons and weapon art metadata', () => {
       expect(bars.rate).toBeLessThanOrEqual(100);
       expect(bars.range).toBeGreaterThanOrEqual(0);
       expect(bars.range).toBeLessThanOrEqual(100);
+    }
+
+    expect(ENEMY_FIELD_WEAPONS).toHaveLength(7);
+    for (const weapon of ENEMY_FIELD_WEAPONS) {
+      expect(getWeaponById(weapon.id).id).toBe(weapon.id);
+      expect(typeof WEAPON_ART_URLS[weapon.id]).toBe('string');
+      expect(WEAPON_ART_URLS[weapon.id].length).toBeGreaterThan(0);
+      const bars = getWeaponStatBars(weapon);
+      expect(bars.power).toBeGreaterThanOrEqual(0);
+      expect(bars.power).toBeLessThanOrEqual(100);
     }
   });
 

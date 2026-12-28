@@ -255,6 +255,61 @@ function drawWeaponToContext(
         ctx.stroke();
       }
       break;
+    case 'kar98k':
+      rect(-4.5, -1.9, 14.2, 1.9, woodGrad);
+      rect(7, -2.1, 15.2, 2.1, steelGrad);
+      rect(15.2, -1.0, 31, 1.0, steelGrad);
+      rect(9.2, 1.5, 11.4, 3.8, '#8a949e');
+      ctx.fillStyle = highlight;
+      ctx.fillRect(ox + 15.5 * s, oy - 0.6 * s, 14.5 * s, 0.5 * s);
+      break;
+    case 'mp40':
+      rect(-5.5, -1.3, 1.5, 1.3, gunmetal);
+      rect(1.5, -2.0, 13.5, 2.0, steelGrad);
+      rect(8.5, -5.6, 11.4, -1.9, '#2b3036');
+      rect(13.5, -1.2, 23, 1.2, gunmetal);
+      ctx.fillStyle = highlight;
+      ctx.fillRect(ox + 14 * s, oy - 0.65 * s, 8 * s, 0.5 * s);
+      break;
+    case 'kar98k_sniper':
+      rect(-5, -1.9, 13.5, 1.9, woodGrad);
+      rect(6.5, -2.1, 16.5, 2.1, steelGrad);
+      rect(16.5, -1.05, 34.5, 1.05, steelGrad);
+      rect(7.2, -4.0, 17.8, -1.4, '#1b1f24');
+      ctx.fillStyle = '#d4f2ff';
+      ctx.fillRect(ox + 17 * s, oy - 3.6 * s, 1.1 * s, 1.8 * s);
+      break;
+    case 'panzerschreck':
+      rect(-16, -3.5, 25, 3.5, '#4f5650');
+      rect(-19, -4.8, -14.5, 4.8, '#2b2f2c');
+      rect(4.5, -7.2, 7.6, 7.2, '#5c645e');
+      rect(24, -3.6, 28, 3.6, '#39403c');
+      ctx.fillStyle = 'rgba(215,222,212,0.22)';
+      ctx.fillRect(ox - 12 * s, oy - 1.6 * s, 32 * s, 1.1 * s);
+      break;
+    case 'flammenwerfer':
+      rect(1.5, -2.5, 20.5, 2.5, '#3b4245');
+      rect(5.5, -4.4, 13.5, -2.2, '#4a5248');
+      rect(20.5, -2.0, 27.5, 2.0, '#6e452d');
+      ctx.fillStyle = 'rgba(255,148,48,0.9)';
+      ctx.beginPath();
+      ctx.arc(ox + 29 * s, oy, 2.4 * s, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'ak74m':
+      rect(-4.5, -2.0, 5.5, 2.0, '#232629');
+      rect(5.5, -2.0, 16.5, 2.0, steelGrad);
+      rect(10.5, -5.2, 13.8, -1.8, '#7a4924');
+      rect(16.5, -1.25, 27.5, 1.25, steelGrad);
+      rect(25.5, -1.8, 28, 1.8, '#232629');
+      break;
+    case 'rpg7':
+      rect(-15, -2.7, 21.5, 2.7, '#6c5a3f');
+      rect(-17.8, -4.2, -13.6, 4.2, '#2e332d');
+      rect(0, -3.2, 10, 3.2, '#8b5c34');
+      rect(21.5, -4.5, 29.5, 4.5, '#4b5a3c');
+      rect(27.5, -2.4, 32, 2.4, '#36422c');
+      break;
   }
 }
 

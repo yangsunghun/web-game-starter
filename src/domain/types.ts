@@ -16,7 +16,14 @@ export type WeaponId =
   | 'smart_launcher'
   | 'railgun'
   | 'silenced_pistol'
-  | 'silenced_smg';
+  | 'silenced_smg'
+  | 'kar98k'
+  | 'mp40'
+  | 'kar98k_sniper'
+  | 'panzerschreck'
+  | 'flammenwerfer'
+  | 'ak74m'
+  | 'rpg7';
 
 export type ThrowableId = 'frag' | 'flashbang' | 'emp';
 export type FireMode = 'semi' | 'auto' | 'stream' | 'charge';

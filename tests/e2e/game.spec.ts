@@ -224,7 +224,7 @@ test('신규 저장 상태에서도 EVENT OPS 6종이 상시 개방되고 정상
     timeout: 10000,
   });
   await expect(page.locator('#mode-label')).toHaveText('웨이브 디펜스');
-  await expect(page.locator('#wave')).toHaveText('1/5');
+  await expect(page.locator('#wave')).toHaveText('1/10');
   await expect(page.locator('#defense-shop')).toBeVisible();
   await expect(page.locator('#gold')).toHaveText('120');
   await expect(page.locator('#hq-hp')).toHaveText('450 / 450');

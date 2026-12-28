@@ -48,27 +48,47 @@ export function getBarricadeBreachSpec(role: UnitRole): { damage: number; interv
   return { damage: 13, intervalMs: 960 };
 }
 
-export function resolveUnitWeapon(world: BattleWorldState, role: UnitRole): WeaponId {
-  if (role === 'heavy') return 'bazooka';
+export function resolveUnitWeapon(
+  world: BattleWorldState,
+  team: 'ally' | 'enemy',
+  role: UnitRole,
+): WeaponId {
+  const era = world.startConfig.era;
   if (role === 'mg_gunner') return 'mg42';
-  if (role === 'flamer') return 'flamethrower';
   if (role === 'grenadier') return 'grenade_launcher';
   if (role === 'laser_sniper') return 'dmr';
   if (role === 'shield_heavy') return 'plasma_rifle';
   if (role === 'riot_shield') return 'silenced_pistol';
-  if (role === 'sniper') return world.startConfig.era === 'ww2' ? 'sniper' : 'dmr';
-  if (role === 'assault') {
-    return world.startConfig.era === 'future'
-      ? 'plasma_rifle'
-      : world.startConfig.era === 'modern'
-        ? 'assault_rifle'
-        : 'smg';
+
+  if (team === 'enemy') {
+    if (era === 'ww2') {
+      if (role === 'heavy') return 'panzerschreck';
+      if (role === 'flamer') return 'flammenwerfer';
+      if (role === 'sniper') return 'kar98k_sniper';
+      if (role === 'assault') return 'mp40';
+      return 'kar98k';
+    }
+    if (era === 'modern') {
+      if (role === 'heavy') return 'rpg7';
+      if (role === 'flamer') return 'flamethrower';
+      if (role === 'sniper') return 'dmr';
+      return 'ak74m';
+    }
+    if (role === 'heavy') return 'smart_launcher';
+    if (role === 'flamer') return 'flamethrower';
+    if (role === 'sniper') return 'dmr';
+    return 'plasma_rifle';
   }
-  return world.startConfig.era === 'future'
-    ? 'plasma_rifle'
-    : world.startConfig.era === 'modern'
-      ? 'assault_rifle'
-      : 'rifle';
+
+  if (role === 'heavy') {
+    return era === 'future' ? 'smart_launcher' : era === 'modern' ? 'grenade_launcher' : 'bazooka';
+  }
+  if (role === 'flamer') return 'flamethrower';
+  if (role === 'sniper') return era === 'ww2' ? 'sniper' : 'dmr';
+  if (role === 'assault') {
+    return era === 'future' ? 'plasma_rifle' : era === 'modern' ? 'assault_rifle' : 'smg';
+  }
+  return era === 'future' ? 'plasma_rifle' : era === 'modern' ? 'assault_rifle' : 'rifle';
 }
 
 export type AllyCombatTuning = {
@@ -169,7 +189,7 @@ export function spawnUnit(
     walkPhase: Math.random() * Math.PI * 2,
     walkIntensity: 0,
     recoilOffset: 0,
-    weaponId: resolveUnitWeapon(world, role),
+    weaponId: resolveUnitWeapon(world, team, role),
     hvt: Boolean(opts?.hvt),
     awareness: createAwarenessState(initialAlert, baseFacing, opts?.patrol ?? []),
     alive: true,

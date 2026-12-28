@@ -50,7 +50,14 @@ export function handlePlayerShot(
     if (world.shellCasings.length > 45) world.shellCasings.shift();
   }
   ctx.shakeCamera(
-    weapon.id === 'bazooka' || weapon.id === 'railgun' || weapon.id === 'sniper' ? 130 : 52,
+    weapon.id === 'bazooka' ||
+      weapon.id === 'panzerschreck' ||
+      weapon.id === 'rpg7' ||
+      weapon.id === 'railgun' ||
+      weapon.id === 'sniper' ||
+      weapon.id === 'kar98k_sniper'
+      ? 130
+      : 52,
     Math.min(0.012, weapon.recoilKick * 0.0011),
   );
 

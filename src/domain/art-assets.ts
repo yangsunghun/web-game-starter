@@ -74,6 +74,13 @@ export const WEAPON_ART_URLS: Record<WeaponId, string> = {
   railgun: railgunUrl,
   silenced_pistol: silencedPistolUrl,
   silenced_smg: silencedSmgUrl,
+  kar98k: rifleUrl,
+  mp40: smgUrl,
+  kar98k_sniper: sniperUrl,
+  panzerschreck: bazookaUrl,
+  flammenwerfer: flamethrowerUrl,
+  ak74m: assaultRifleUrl,
+  rpg7: bazookaUrl,
 };
 
 export const PORTRAIT_ART_URLS: Record<NpcId, string> = {
