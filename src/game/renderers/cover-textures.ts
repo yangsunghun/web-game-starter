@@ -1525,12 +1525,30 @@ export function ensureBarricadeTexture(
   }
   drawRivets(ctx, rivetPoints, 1.15);
 
-  // Eastern defensive barbed wire coils along the enemy breach face
+  // Center defender gate / step-over pass so the player can read where to cross out for loot
+  const gateTop = top + h / 2 - 32;
+  const gateH = 64;
+  ctx.fillStyle = era === 'future' ? 'rgba(30, 52, 68, 0.92)' : 'rgba(66, 50, 32, 0.95)';
+  ctx.fillRect(left - 2, gateTop, w + 4, gateH);
+  ctx.strokeStyle = era === 'future' ? 'rgba(98, 242, 255, 0.72)' : 'rgba(218, 190, 128, 0.68)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(left - 1, gateTop + 1, w + 2, gateH - 2);
+  ctx.strokeStyle = era === 'future' ? 'rgba(98, 242, 255, 0.45)' : 'rgba(20, 16, 10, 0.55)';
+  ctx.lineWidth = 1.1;
+  for (let gy = gateTop + 10; gy < gateTop + gateH - 6; gy += 11) {
+    ctx.beginPath();
+    ctx.moveTo(left + 2, gy);
+    ctx.lineTo(right - 2, gy);
+    ctx.stroke();
+  }
+
+  // Eastern defensive barbed wire coils along the enemy breach face (gap at center gate)
   const wireX = right + 6;
   ctx.strokeStyle = 'rgba(18, 20, 18, 0.6)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   for (let wy = top + 8; wy < top + h - 8; wy += 12) {
+    if (wy > gateTop - 6 && wy < gateTop + gateH + 6) continue;
     const r = 4.6 + rng() * 1.4;
     ctx.moveTo(wireX + r, wy);
     ctx.arc(wireX, wy, r, 0, Math.PI * 2);
@@ -1540,6 +1558,7 @@ export function ensureBarricadeTexture(
   ctx.lineWidth = 0.75;
   ctx.beginPath();
   for (let wy = top + 8; wy < top + h - 8; wy += 12) {
+    if (wy > gateTop - 6 && wy < gateTop + gateH + 6) continue;
     const r = 4.4;
     ctx.moveTo(wireX - r * 0.6, wy - r * 0.6);
     ctx.lineTo(wireX + r * 0.6, wy + r * 0.6);

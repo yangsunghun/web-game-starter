@@ -1,5 +1,5 @@
 export const NAV_CELL_SIZE = 20;
-export const NAV_OBSTACLE_PAD = 11;
+export const NAV_OBSTACLE_PAD = 15;
 const MAX_ASTAR_EXPANSIONS = 4500;
 
 export type NavObstacleRect = {

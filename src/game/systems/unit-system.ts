@@ -224,10 +224,10 @@ export function buyUpgrade(
 
   switch (id) {
     case 'reinforce': {
-      const hq = world.mapConfig.hq ?? { x: 228, y: 290, width: 28, height: 564 };
+      const hq = world.mapConfig.hq ?? { x: 256, y: 387, width: 32, height: 754 };
       const role: UnitRole = Math.random() > 0.45 ? 'assault' : 'rifleman';
-      const offsetY = (Math.random() - 0.5) * 240;
-      const spawnX = Math.max(58, hq.x - hq.width / 2 - 72);
+      const offsetY = (Math.random() - 0.5) * 640;
+      const spawnX = Math.max(58, hq.x - hq.width / 2 - 76);
       spawnUnit(
         world,
         ctx,
@@ -250,7 +250,7 @@ export function buyUpgrade(
           y: pad.y,
           angle: 0,
           cooldownMs: 220,
-          range: 540,
+          range: 640,
           damage: 14,
           flashMs: 0,
         });
@@ -338,6 +338,71 @@ function resolveUnitSteerTarget(
     return nextWp;
   }
   return { x: goalX, y: goalY };
+}
+
+function applyObstacleSlide(
+  world: BattleWorldState,
+  unit: UnitActor,
+  moveX: number,
+  moveY: number,
+): { moveX: number; moveY: number } {
+  const len = Math.hypot(moveX, moveY);
+  if (ROLE_STATS[unit.role].flying || len <= 0.15) return { moveX, moveY };
+  let mx = moveX;
+  let my = moveY;
+  const pad = unit.radius + 7;
+  const ux = unit.zone.x;
+  const uy = unit.zone.y;
+
+  for (const record of world.coverRecords) {
+    const c = record.entity;
+    if (c.destroyed || !c.stats.blocksMovement) continue;
+    const hw = c.width / 2;
+    const hh = c.height / 2;
+    const closestX = clamp(ux, c.x - hw, c.x + hw);
+    const closestY = clamp(uy, c.y - hh, c.y + hh);
+    const dx = ux - closestX;
+    const dy = uy - closestY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > pad) continue;
+
+    let nx: number;
+    let ny: number;
+    if (dist > 0.01) {
+      nx = dx / dist;
+      ny = dy / dist;
+    } else {
+      const relX = (ux - c.x) / Math.max(1, hw);
+      const relY = (uy - c.y) / Math.max(1, hh);
+      if (Math.abs(relX) > Math.abs(relY)) {
+        nx = relX >= 0 ? 1 : -1;
+        ny = 0;
+      } else {
+        nx = 0;
+        ny = relY >= 0 ? 1 : -1;
+      }
+    }
+
+    const into = -(mx * nx + my * ny);
+    if (into <= 0.05) continue;
+
+    // Remove inward normal component and bias tangent deterministically so units slide around hedgehogs without jitter
+    const tx = -ny;
+    const ty = nx;
+    const tProj = mx * tx + my * ty;
+    let tDir: number;
+    if (Math.abs(tProj) < 0.35) {
+      const offsetProj = (ux - c.x) * tx + (uy - c.y) * ty;
+      tDir = Math.abs(offsetProj) > 6 ? (offsetProj > 0 ? 1 : -1) : unit.id % 2 === 0 ? 1 : -1;
+    } else {
+      tDir = tProj > 0 ? 1 : -1;
+    }
+    const slideSpeed = Math.max(0.75, Math.min(1, len));
+    mx = tx * tDir * slideSpeed + nx * 0.08;
+    my = ty * tDir * slideSpeed + ny * 0.08;
+  }
+
+  return { moveX: mx, moveY: my };
 }
 
 function computeFormationSlot(
@@ -634,7 +699,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         }
       } else {
         const breachY = clamp(
-          unit.zone.x < 480 ? unit.zone.y : unit.holdY,
+          unit.zone.x < world.mapConfig.width * 0.52 ? unit.zone.y : unit.holdY,
           hq.y - hq.height / 2 + 28,
           hq.y + hq.height / 2 - 28,
         );
@@ -859,10 +924,11 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       }
     }
 
+    const slid = applyObstacleSlide(world, unit, decision.moveX, decision.moveY);
     const dashMult = unit.dashRemainingMs > 0 ? (stats.dashSpeedMult ?? 1) : 1;
     const maxSpeed = stats.speed * speedMult * wireSlow * dashMult;
-    const targetVx = decision.moveX * maxSpeed;
-    const targetVy = decision.moveY * maxSpeed;
+    const targetVx = slid.moveX * maxSpeed;
+    const targetVy = slid.moveY * maxSpeed;
     const smooth = Math.min(1, dtMs * 0.018);
     let nextVx = lerp(unit.body.velocity.x, targetVx, smooth);
     let nextVy = lerp(unit.body.velocity.y, targetVy, smooth);

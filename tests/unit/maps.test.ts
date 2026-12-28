@@ -91,14 +91,22 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
     expect(theaters.size).toBe(19);
   });
 
-  it('고정 화면(fixedCamera) 맵 6종은 정확히 960x580 크기이다', () => {
-    const fixedIds = ['ww2-1', 'ev-defense', 'ev-shrine', 'ev-metro', 'mod-10', 'fut-1'] as const;
-    for (const id of fixedIds) {
+  it('고정 화면(fixedCamera) 맵 6종은 캠페인 960x580과 이벤트 디펜스 1280x774 크기이다', () => {
+    const campaignFixed = ['ww2-1', 'mod-10', 'fut-1'] as const;
+    for (const id of campaignFixed) {
       const stage = ALL_STAGES.find((s) => s.id === id)!;
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(map.fixedCamera, id).toBe(true);
       expect(map.width, id).toBe(960);
       expect(map.height, id).toBe(580);
+    }
+    const eventDefenseFixed = ['ev-defense', 'ev-shrine', 'ev-metro'] as const;
+    for (const id of eventDefenseFixed) {
+      const stage = ALL_STAGES.find((s) => s.id === id)!;
+      const map = getMapForStage(stage.id, stage.mode, stage.era);
+      expect(map.fixedCamera, id).toBe(true);
+      expect(map.width, id).toBe(1280);
+      expect(map.height, id).toBe(774);
     }
   });
 
@@ -279,7 +287,10 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
       const map = getMapForStage(stage.id, stage.mode, stage.era);
       expect(map.hq, `${id} hq`).toBeDefined();
       expect(map.hq!.x, `${id} hq west`).toBeLessThan(map.width * 0.25);
-      expect(map.hq!.height, `${id} full-height barricade`).toBeGreaterThanOrEqual(500);
+      expect(map.hq!.height, `${id} full-height barricade`).toBeGreaterThanOrEqual(700);
+      expect(map.difficulty?.enemySpeedMult ?? 1, `${id} slower enemy speed`).toBeLessThanOrEqual(
+        0.7,
+      );
       expect(map.playerSpawn.x, `${id} player behind barricade`).toBeLessThan(map.hq!.x);
       for (const pad of map.turretPads ?? []) {
         expect(pad.x, `${id} turret pad behind barricade`).toBeLessThan(map.hq!.x);

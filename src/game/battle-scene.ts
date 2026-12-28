@@ -188,7 +188,18 @@ export class BattleScene extends Phaser.Scene {
     }
     spawnWave(this.world, this.ctx, 0);
 
-    this.physics.add.collider(this.unitGroup, this.coverGroup);
+    this.physics.add.collider(this.unitGroup, this.coverGroup, undefined, (objA, objB) => {
+      if (this.startConfig.mode !== 'defense' || !this.world.hqZone || !this.world.playerUnit) {
+        return true;
+      }
+      const pZone = this.world.playerUnit.zone;
+      const hZone = this.world.hqZone;
+      // Allow only the player to step through the barricade to scavenge dropped weapons
+      if ((objA === pZone && objB === hZone) || (objA === hZone && objB === pZone)) {
+        return false;
+      }
+      return true;
+    });
 
     this.initOverlayTexts();
     this.setupUiCamera();

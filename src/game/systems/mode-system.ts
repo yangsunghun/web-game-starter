@@ -201,21 +201,36 @@ export function updateModeState(
 
   if (world.waveIndex + 1 < totalWaves) {
     if (world.waveTransitionTimerMs <= 0) {
-      world.waveTransitionTimerMs = 1600;
       if (world.startConfig.mode === 'defense') {
+        world.waveTransitionTimerMs = 8000;
         world.economy = {
           ...world.economy,
           gold: world.economy.gold + WAVE_CLEAR_BONUS_GOLD,
         };
-        world.waveBanner = `WAVE ${world.waveIndex + 1} 방어 성공! +${WAVE_CLEAR_BONUS_GOLD} 골드`;
+        const secs = Math.ceil(world.waveTransitionTimerMs / 1000);
+        world.waveBanner = `WAVE ${world.waveIndex + 1} 방어 성공! +${WAVE_CLEAR_BONUS_GOLD}G | 정비 시간 ${secs}초 (총기 줍기 / 보급)`;
+        world.waveBannerTimerMs = 1200;
       } else {
+        world.waveTransitionTimerMs = 1600;
         world.waveBanner = `WAVE ${world.waveIndex + 1} 클리어, 적 증원 접근 중!`;
+        world.waveBannerTimerMs = 1600;
       }
-      world.waveBannerTimerMs = 1600;
       ctx.onAnnounce(world.waveBanner);
       ctx.emitHud();
     } else {
+      const prevSec = Math.ceil(world.waveTransitionTimerMs / 1000);
       world.waveTransitionTimerMs -= dtMs;
+      if (world.startConfig.mode === 'defense' && world.waveTransitionTimerMs > 0) {
+        const nextSec = Math.ceil(world.waveTransitionTimerMs / 1000);
+        world.waveBannerTimerMs = Math.max(world.waveBannerTimerMs, 900);
+        if (nextSec !== prevSec) {
+          world.waveBanner = `WAVE ${world.waveIndex + 1} 방어 성공! +${WAVE_CLEAR_BONUS_GOLD}G | 정비 시간 ${nextSec}초 (총기 줍기 / 보급)`;
+          if (nextSec >= 1 && nextSec <= 3) {
+            ctx.sound.playCountdownTick(nextSec);
+          }
+          ctx.emitHud();
+        }
+      }
       if (world.waveTransitionTimerMs <= 0) {
         world.waveIndex += 1;
         spawnWave(world, ctx, world.waveIndex);

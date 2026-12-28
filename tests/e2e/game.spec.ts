@@ -193,7 +193,7 @@ test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 
   await expect(page.locator('#weapon-name')).toHaveText('맨손');
 
   await page.keyboard.press('Digit2');
-  await expect(page.locator('#weapon-name')).toHaveText('Kar98k');
+  await expect(page.locator('#weapon-name')).toHaveText('M1 Garand');
 
   await expect(page.locator('#grenade-count')).toHaveText('4');
   await page.keyboard.press('KeyG');

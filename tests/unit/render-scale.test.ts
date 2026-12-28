@@ -19,9 +19,11 @@ describe('resolveRenderScale', () => {
     expect(resolveRenderScale(390, 2)).toBe(1);
   });
 
-  it('고정 카메라 맵은 1.0, 스크롤 맵은 0.76 전술 줌아웃을 반환한다', () => {
+  it('고정 카메라 맵은 기본 크기에서 1.0, 확장 이벤트 맵에서는 전체 시야 줌아웃을 반환하고 스크롤 맵은 0.76을 반환한다', () => {
     expect(resolveTacticalZoom(960, 580, true)).toBe(1);
     expect(resolveTacticalZoom(960, 580, false)).toBe(1);
+    expect(resolveTacticalZoom(1280, 774, true)).toBeLessThan(0.76);
+    expect(resolveTacticalZoom(1280, 774, true)).toBeCloseTo(0.749, 2);
     expect(resolveTacticalZoom(1080, 1460, false)).toBe(0.76);
     expect(resolveTacticalZoom(1800, 1100, false)).toBe(0.76);
   });

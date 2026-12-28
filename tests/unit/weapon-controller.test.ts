@@ -13,7 +13,7 @@ describe('WeaponController', () => {
     const shot = ctrl.step(16, 0, press);
     expect(shot).not.toBeNull();
     expect(shot!.weapon.id).toBe('rifle');
-    expect(ctrl.getActiveState().ammo).toBe(4);
+    expect(ctrl.getActiveState().ammo).toBe(7);
     expect(ctrl.getActiveState().bloomDeg).toBeGreaterThan(0);
 
     // Holding does not fire semi-auto again.
@@ -163,13 +163,13 @@ describe('WeaponController', () => {
     const smg = getWeaponById('smg');
     const ctrl = new WeaponController([rifle, smg], () => 0.5);
 
-    ctrl.step(16, 0, press); // rifle 4 / 30
+    ctrl.step(16, 0, press); // rifle 7 / 48
     expect(ctrl.pickupIntoActiveSlot(smg, 20, 40)).toBe(false);
 
     const dropped = ctrl.dropActiveWeapon();
     expect(dropped?.weapon.id).toBe('rifle');
-    expect(dropped?.ammo).toBe(4);
-    expect(dropped?.reserveAmmo).toBe(30);
+    expect(dropped?.ammo).toBe(7);
+    expect(dropped?.reserveAmmo).toBe(48);
     expect(ctrl.isActiveSlotEmpty()).toBe(true);
     expect(ctrl.step(16, 0, press)).toBeNull();
     expect(ctrl.dropActiveWeapon()).toBeNull();

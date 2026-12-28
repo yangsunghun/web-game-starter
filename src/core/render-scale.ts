@@ -14,9 +14,12 @@ export function resolveTacticalZoom(
   mapHeight: number,
   fixedCamera?: boolean,
 ): number {
-  if (fixedCamera || (mapWidth <= LOGICAL_WIDTH && mapHeight <= LOGICAL_HEIGHT)) {
+  if (mapWidth <= LOGICAL_WIDTH && mapHeight <= LOGICAL_HEIGHT) {
     return 1;
   }
   const fitZoom = Math.min(LOGICAL_WIDTH / mapWidth, LOGICAL_HEIGHT / mapHeight);
+  if (fixedCamera) {
+    return Math.min(1, fitZoom);
+  }
   return Math.min(1, Math.max(0.76, fitZoom));
 }
