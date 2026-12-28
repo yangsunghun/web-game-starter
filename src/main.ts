@@ -102,10 +102,22 @@ function updateStorageMessage() {
   ui.briefingStorageStatus.textContent = text;
 }
 
+function syncAudioButtons() {
+  const sfxMuted = sound.isSfxMuted();
+  ui.mute.setAttribute('aria-pressed', String(sfxMuted));
+  ui.muteIcon.innerHTML = getHudIconSvg(sfxMuted ? 'sound_off' : 'sound_on');
+  ui.muteLabel.textContent = sfxMuted ? 'MUTE' : 'SFX';
+
+  const bgmMuted = sound.isBgmMuted();
+  ui.bgmToggle.setAttribute('aria-pressed', String(bgmMuted));
+  ui.bgmIcon.innerHTML = getHudIconSvg(bgmMuted ? 'sound_off' : 'sound_on');
+  ui.bgmLabel.textContent = bgmMuted ? 'OFF' : 'BGM';
+}
+
 function initStaticIcons() {
   ui.coverArtImg.src = COVER_ART_URL;
   ui.theaterBackdropImg.src = COVER_ART_URL;
-  ui.muteIcon.innerHTML = getHudIconSvg('sound_on');
+  syncAudioButtons();
 
   document.querySelectorAll<HTMLElement>('[data-hud-icon]').forEach((el) => {
     const kind = el.dataset.hudIcon as HudIconKind;
@@ -234,7 +246,9 @@ function renderBriefing() {
 function setState(next: PlayState, detail = '') {
   state.playState = next;
   input.setEnabled(next === 'playing');
-  sound.setLobbyBgmActive(next === 'briefing');
+  sound.setBgmMode(
+    next === 'briefing' ? 'lobby' : next === 'playing' || next === 'countdown' ? 'battle' : 'none',
+  );
   hudView.applyPlayState(next, state.pendingNextStageId, detail);
 }
 
@@ -535,14 +549,20 @@ ui.messageAction.addEventListener(
   listenerOptions,
 );
 
+ui.bgmToggle.addEventListener(
+  'click',
+  () => {
+    sound.setBgmMuted(!sound.isBgmMuted());
+    syncAudioButtons();
+  },
+  listenerOptions,
+);
+
 ui.mute.addEventListener(
   'click',
   () => {
-    const nextMuted = !sound.isMuted();
-    sound.setMuted(nextMuted);
-    ui.mute.setAttribute('aria-pressed', String(nextMuted));
-    ui.muteIcon.innerHTML = getHudIconSvg(nextMuted ? 'sound_off' : 'sound_on');
-    ui.muteLabel.textContent = nextMuted ? 'MUTE' : 'SFX';
+    sound.setSfxMuted(!sound.isSfxMuted());
+    syncAudioButtons();
   },
   listenerOptions,
 );

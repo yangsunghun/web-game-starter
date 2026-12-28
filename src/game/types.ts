@@ -96,6 +96,8 @@ export type BattleHudState = {
   stealthAlert: AlertState;
   meleeReady: boolean;
   meleeInRange: boolean;
+  meleeCooldownRatio: number;
+  grenadeCooldownRatio: number;
   nearbyDropName: string | null;
   hasSquadAllies: boolean;
 };
@@ -309,6 +311,17 @@ export type ShellCasing = {
   spin: number;
   lifeMs: number;
   maxLifeMs: number;
+};
+
+export type FloatingText = {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  lifeMs: number;
+  maxLifeMs: number;
+  scale: number;
 };
 
 export type SoldierPaletteInput = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEAPON_ART_URLS } from '../../src/domain/art-assets';
+import { PORTRAIT_EXPRESSION_URLS, WEAPON_ART_URLS } from '../../src/domain/art-assets';
 import { THROWABLES, WEAPONS } from '../../src/domain/weapons';
 import {
   getHudIconSvg,
@@ -16,6 +16,7 @@ describe('icons and weapon art metadata', () => {
     for (const weapon of WEAPONS) {
       expect(typeof WEAPON_ART_URLS[weapon.id]).toBe('string');
       expect(WEAPON_ART_URLS[weapon.id].length).toBeGreaterThan(0);
+      expect(WEAPON_ART_URLS[weapon.id].endsWith('.svg')).toBe(false);
 
       const bars = getWeaponStatBars(weapon);
       expect(bars.power).toBeGreaterThanOrEqual(0);
@@ -24,6 +25,14 @@ describe('icons and weapon art metadata', () => {
       expect(bars.rate).toBeLessThanOrEqual(100);
       expect(bars.range).toBeGreaterThanOrEqual(0);
       expect(bars.range).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('주요 NPC 표정 바리에이션(smile)이 정상 등록되어 있다', () => {
+    for (const npcId of ['elena', 'aria', 'marco', 'vera'] as const) {
+      const url = PORTRAIT_EXPRESSION_URLS[npcId].smile;
+      expect(typeof url).toBe('string');
+      expect(url!.length).toBeGreaterThan(0);
     }
   });
 

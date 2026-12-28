@@ -59,6 +59,40 @@ export function updateVisualEffects(world: BattleWorldState, dtMs: number, dtSec
     m.lifeMs -= dtMs;
     if (m.lifeMs <= 0) world.meleeSlashes.splice(i, 1);
   }
+  for (let i = world.floatingTexts.length - 1; i >= 0; i -= 1) {
+    const ft = world.floatingTexts[i]!;
+    ft.lifeMs -= dtMs;
+    if (ft.lifeMs <= 0) {
+      world.floatingTexts.splice(i, 1);
+      continue;
+    }
+    ft.y += ft.vy * dtSec;
+    ft.vy *= Math.max(0, 1 - 2.4 * dtSec);
+  }
+}
+
+export function spawnFloatingText(
+  world: BattleWorldState,
+  x: number,
+  y: number,
+  text: string,
+  color: string,
+  scale = 1,
+): void {
+  if (world.floatingTexts.length >= 24) {
+    world.floatingTexts.shift();
+  }
+  const jitterX = (Math.random() - 0.5) * 14;
+  world.floatingTexts.push({
+    x: x + jitterX,
+    y,
+    vy: -42,
+    text,
+    color,
+    lifeMs: 650,
+    maxLifeMs: 650,
+    scale,
+  });
 }
 
 export function spawnSparks(

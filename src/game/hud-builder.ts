@@ -39,6 +39,8 @@ export type HudBuildInput = {
   stealthAlert: AlertState;
   meleeReady: boolean;
   meleeInRange: boolean;
+  meleeCooldownRatio: number;
+  grenadeCooldownRatio: number;
   nearbyDropName: string | null;
   hasSquadAllies: boolean;
 };
@@ -176,6 +178,8 @@ export function buildHudState(input: HudBuildInput): BattleHudState {
     stealthAlert: input.stealthAlert,
     meleeReady: input.meleeReady,
     meleeInRange: input.meleeInRange,
+    meleeCooldownRatio: input.meleeCooldownRatio,
+    grenadeCooldownRatio: input.grenadeCooldownRatio,
     nearbyDropName: input.nearbyDropName,
     hasSquadAllies: input.hasSquadAllies,
   };

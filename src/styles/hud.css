@@ -575,6 +575,23 @@
   gap: 5px;
 }
 
+.melee-btn,
+.grenade-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.melee-btn.on-cooldown::after,
+.grenade-btn.on-cooldown::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 7, 0.62);
+  transform-origin: bottom center;
+  transform: scaleY(var(--cd-ratio, 0));
+  pointer-events: none;
+}
+
 .melee-btn.ready-hit {
   border-color: var(--ok);
   color: #d9ffe5;

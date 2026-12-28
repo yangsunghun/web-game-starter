@@ -1,5 +1,7 @@
 import alertUrl from '../assets/audio/alert.wav';
+import battleBgmUrl from '../assets/audio/battle_bgm.mp3';
 import briefingTypeUrl from '../assets/audio/briefing_type.wav';
+import dryfireUrl from '../assets/audio/dryfire.wav';
 import empUrl from '../assets/audio/emp.wav';
 import explosionCrunchUrl from '../assets/audio/explosion_crunch.wav';
 import explosionMiniUrl from '../assets/audio/explosion_mini.wav';
@@ -44,9 +46,11 @@ export type SfxKey =
   | 'hit_enemy'
   | 'melee'
   | 'alert'
-  | 'briefing_type';
+  | 'briefing_type'
+  | 'dryfire';
 
 export const LOBBY_BGM_URL = lobbyBgmUrl;
+export const BATTLE_BGM_URL = battleBgmUrl;
 
 export const SFX_URLS: Record<SfxKey, string> = {
   rifle: rifleUrl,
@@ -71,4 +75,5 @@ export const SFX_URLS: Record<SfxKey, string> = {
   melee: meleeUrl,
   alert: alertUrl,
   briefing_type: briefingTypeUrl,
+  dryfire: dryfireUrl,
 };

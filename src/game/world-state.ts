@@ -29,6 +29,7 @@ import type {
   DroppedWeapon,
   EnemyTurretActor,
   ExplosionEffect,
+  FloatingText,
   Grenade,
   LightningBolt,
   MeleeSlash,
@@ -68,6 +69,7 @@ export type BattleWorldState = {
   shellCasings: ShellCasing[];
   noiseRings: NoiseRing[];
   meleeSlashes: MeleeSlash[];
+  floatingTexts: FloatingText[];
   meleeCooldownMs: number;
   hvtTotal: number;
   alertCount: number;
@@ -209,6 +211,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     shellCasings: [],
     noiseRings: [],
     meleeSlashes: [],
+    floatingTexts: [],
     meleeCooldownMs: 0,
     hvtTotal: 0,
     alertCount: 0,

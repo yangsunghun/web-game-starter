@@ -8,7 +8,9 @@ import portraitElenaUrl from '../assets/portraits/elena.jpg';
 import portraitElenaSmileUrl from '../assets/portraits/elena_smile.jpg';
 import portraitKaitoUrl from '../assets/portraits/kaito.jpg';
 import portraitMarcoUrl from '../assets/portraits/marco.jpg';
+import portraitMarcoSmileUrl from '../assets/portraits/marco_smile.jpg';
 import portraitVeraUrl from '../assets/portraits/vera.jpg';
+import portraitVeraSmileUrl from '../assets/portraits/vera_smile.jpg';
 import unitAllyFutureUrl from '../assets/units/ally_future.png';
 import unitAllyFutureUnarmedUrl from '../assets/units/ally_future_unarmed.png';
 import unitAllyModernUrl from '../assets/units/ally_modern.png';
@@ -24,20 +26,20 @@ import unitEnemyRiotUrl from '../assets/units/enemy_riot.png';
 import unitEnemySpiderUrl from '../assets/units/enemy_spider.png';
 import unitEnemyWw2HeavyUrl from '../assets/units/enemy_ww2_heavy.png';
 import unitEnemyWw2Url from '../assets/units/enemy_ww2.png';
-import arcCannonUrl from '../assets/weapons/arc_cannon.svg';
-import assaultRifleUrl from '../assets/weapons/assault_rifle.svg';
+import arcCannonUrl from '../assets/weapons/arc_cannon.jpg';
+import assaultRifleUrl from '../assets/weapons/assault_rifle.jpg';
 import bazookaUrl from '../assets/weapons/bazooka.jpg';
 import dmrUrl from '../assets/weapons/dmr.jpg';
 import flamethrowerUrl from '../assets/weapons/flamethrower.jpg';
-import grenadeLauncherUrl from '../assets/weapons/grenade_launcher.svg';
+import grenadeLauncherUrl from '../assets/weapons/grenade_launcher.jpg';
 import mg42Url from '../assets/weapons/mg42.jpg';
-import plasmaRifleUrl from '../assets/weapons/plasma_rifle.svg';
-import railgunUrl from '../assets/weapons/railgun.svg';
+import plasmaRifleUrl from '../assets/weapons/plasma_rifle.jpg';
+import railgunUrl from '../assets/weapons/railgun.jpg';
 import rifleUrl from '../assets/weapons/rifle.jpg';
 import shotgunUrl from '../assets/weapons/shotgun.jpg';
 import silencedPistolUrl from '../assets/weapons/silenced_pistol.jpg';
 import silencedSmgUrl from '../assets/weapons/silenced_smg.jpg';
-import smartLauncherUrl from '../assets/weapons/smart_launcher.svg';
+import smartLauncherUrl from '../assets/weapons/smart_launcher.jpg';
 import smgUrl from '../assets/weapons/smg.jpg';
 import sniperUrl from '../assets/weapons/sniper.jpg';
 import type { NpcExpression, NpcId } from './dialogue';
@@ -80,9 +82,9 @@ export const PORTRAIT_ART_URLS: Record<NpcId, string> = {
 
 export const PORTRAIT_EXPRESSION_URLS: Record<NpcId, Partial<Record<NpcExpression, string>>> = {
   elena: { smile: portraitElenaSmileUrl },
-  marco: {},
+  marco: { smile: portraitMarcoSmileUrl },
   kaito: {},
-  vera: {},
+  vera: { smile: portraitVeraSmileUrl },
   aria: { smile: portraitAriaSmileUrl },
 };
 

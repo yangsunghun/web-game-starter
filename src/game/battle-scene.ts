@@ -4,7 +4,7 @@ import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
 import type { UpgradeId } from '../core/modes/defense-economy';
 import { UNIT_SPRITE_URLS, type UnitSpriteKey } from '../domain/art-assets';
 import type { SquadOrder } from '../domain/types';
-import { getWeaponById } from '../domain/weapons';
+import { getWeaponById, MELEE_SPEC } from '../domain/weapons';
 import { bindBattleInput } from './battle-input';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/render-scale';
@@ -71,6 +71,7 @@ export class BattleScene extends Phaser.Scene {
   private fxGfx!: Phaser.GameObjects.Graphics;
   private unitSprites = new Map<number, Phaser.GameObjects.Image>();
   private dropSprites = new Map<number, Phaser.GameObjects.Image>();
+  private floatingTextPool: Phaser.GameObjects.Text[] = [];
   private crosshairGfx!: Phaser.GameObjects.Graphics;
   private minimapGfx!: Phaser.GameObjects.Graphics;
   private uiCamera!: Phaser.Cameras.Scene2D.Camera;
@@ -139,6 +140,7 @@ export class BattleScene extends Phaser.Scene {
     this.fxGfx = this.add.graphics().setDepth(7);
     this.unitSprites.clear();
     this.dropSprites.clear();
+    this.floatingTextPool = [];
     this.crosshairGfx = this.add.graphics().setDepth(9);
     this.minimapGfx = this.add.graphics().setDepth(14);
 
@@ -715,6 +717,16 @@ export class BattleScene extends Phaser.Scene {
         shot.damageMultiplier,
         shot.overclocked,
       );
+    } else if (!wasEmptyHanded && clickPressed) {
+      const active = w.weaponController.getActiveState();
+      if (
+        active.weapon &&
+        active.reloadingMs <= 0 &&
+        active.ammo <= 0 &&
+        (active.weapon.useHeat || active.reserveAmmo <= 0)
+      ) {
+        this.options.sound.playDryFire();
+      }
     }
 
     if (w.grenadeCooldownMs > 0) w.grenadeCooldownMs = Math.max(0, w.grenadeCooldownMs - dtMs);
@@ -827,6 +839,44 @@ export class BattleScene extends Phaser.Scene {
       noiseRings: w.noiseRings,
       meleeSlashes: w.meleeSlashes,
     });
+    this.renderFloatingTexts();
+  }
+
+  private renderFloatingTexts(): void {
+    const texts = this.world.floatingTexts;
+    while (this.floatingTextPool.length < texts.length) {
+      const label = this.add
+        .text(0, 0, '', {
+          fontFamily: 'Pretendard, sans-serif',
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: '#fff4d6',
+          stroke: '#0d100c',
+          strokeThickness: 3,
+          resolution: this.getTextResolution(),
+        })
+        .setOrigin(0.5, 0.5)
+        .setDepth(8.5)
+        .setVisible(false);
+      this.uiCamera.ignore(label);
+      this.floatingTextPool.push(label);
+    }
+    for (let i = 0; i < this.floatingTextPool.length; i += 1) {
+      const label = this.floatingTextPool[i]!;
+      const ft = texts[i];
+      if (!ft) {
+        if (label.visible) label.setVisible(false);
+        continue;
+      }
+      const alpha = Math.max(0, Math.min(1, ft.lifeMs / (ft.maxLifeMs * 0.55)));
+      label
+        .setVisible(true)
+        .setPosition(ft.x, ft.y)
+        .setText(ft.text)
+        .setColor(ft.color)
+        .setScale(ft.scale)
+        .setAlpha(alpha);
+    }
   }
 
   private renderCrosshair(): void {
@@ -934,6 +984,11 @@ export class BattleScene extends Phaser.Scene {
       stealthAlert: getHighestAlertState(w),
       meleeReady: w.meleeCooldownMs <= 0,
       meleeInRange: Boolean(findClosestMeleeTarget(w)),
+      meleeCooldownRatio: Math.max(0, Math.min(1, w.meleeCooldownMs / MELEE_SPEC.cooldownMs)),
+      grenadeCooldownRatio: Math.max(
+        0,
+        Math.min(1, w.grenadeCooldownMs / Math.max(1, w.throwableSpec.cooldownMs)),
+      ),
       nearbyDropName,
       hasSquadAllies: w.mapConfig.allies.length > 0,
     });

@@ -10,7 +10,7 @@ import {
   type BattleSystemContext,
   type BattleWorldState,
 } from '../world-state';
-import { spawnSparks } from './fx-system';
+import { spawnFloatingText, spawnSparks } from './fx-system';
 
 export function emitNoise(
   world: BattleWorldState,
@@ -142,6 +142,7 @@ export function applyUnitDamage(
     )
   ) {
     ctx.sound.playShieldRicochet();
+    spawnFloatingText(world, unit.zone.x, unit.zone.y - unit.radius - 6, '도탄', '#cfe4ff', 0.9);
     spawnSparks(
       world,
       unit.zone.x + Math.cos(unit.facing) * 14,
@@ -155,6 +156,7 @@ export function applyUnitDamage(
 
   let finalDamage = damage;
   let isAmbush = false;
+  let shieldAbsorbed = 0;
   if (unit.team === 'enemy' && fromPlayerOrAlly) {
     const stealth = computeStealthDamage(damage, unit.awareness.state);
     finalDamage = stealth.damage;
@@ -174,6 +176,7 @@ export function applyUnitDamage(
   if (unit.maxShieldHp > 0 && (unit.shieldHp > 0 || opts?.isEmp)) {
     const shieldRes = applyPersonalShieldDamage(unit.shieldHp, finalDamage, Boolean(opts?.isEmp));
     unit.shieldHp = shieldRes.nextShieldHp;
+    shieldAbsorbed = shieldRes.shieldAbsorbed;
     unit.shieldRegenDelayMs = opts?.isEmp ? 5500 : (stats.personalShieldRegenDelayMs ?? 3200);
     if (shieldRes.shieldAbsorbed > 0) {
       spawnSparks(world, unit.zone.x, unit.zone.y, 0x62f2ff, 6, 170);
@@ -183,6 +186,39 @@ export function applyUnitDamage(
 
   unit.hp -= finalDamage;
   unit.hitFlashMs = 95;
+  if (fromPlayerOrAlly && unit.team === 'enemy') {
+    const totalDealt = Math.round(finalDamage + shieldAbsorbed);
+    if (totalDealt > 0) {
+      if (isAmbush) {
+        spawnFloatingText(
+          world,
+          unit.zone.x,
+          unit.zone.y - unit.radius - 10,
+          `기습 -${totalDealt}`,
+          '#ffe484',
+          1.15,
+        );
+      } else if (finalDamage <= 0 && shieldAbsorbed > 0) {
+        spawnFloatingText(
+          world,
+          unit.zone.x,
+          unit.zone.y - unit.radius - 8,
+          `-${Math.round(shieldAbsorbed)}`,
+          '#7aefff',
+          0.95,
+        );
+      } else {
+        spawnFloatingText(
+          world,
+          unit.zone.x,
+          unit.zone.y - unit.radius - 8,
+          `-${Math.round(finalDamage)}`,
+          '#fff4d6',
+          1.0,
+        );
+      }
+    }
+  }
   if (unit.isPlayer && finalDamage > 0) {
     world.runStats.damageTaken += finalDamage;
     if (opts?.attackerRole) {

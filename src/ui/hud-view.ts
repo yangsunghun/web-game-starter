@@ -218,7 +218,14 @@ export function createHudView(
     ui.grenadeCount.textContent = String(hud.grenades);
     ui.dropWeaponBtn.disabled = state.playState !== 'playing' || active.empty;
     ui.grenadeBtn.disabled = state.playState !== 'playing' || hud.grenades <= 0;
+    const grenadeCd = Math.max(0, Math.min(1, hud.grenadeCooldownRatio));
+    ui.grenadeBtn.style.setProperty('--cd-ratio', grenadeCd.toFixed(3));
+    ui.grenadeBtn.classList.toggle('on-cooldown', grenadeCd > 0.01);
+
     ui.meleeBtn.disabled = state.playState !== 'playing' || !hud.meleeReady;
+    const meleeCd = Math.max(0, Math.min(1, hud.meleeCooldownRatio));
+    ui.meleeBtn.style.setProperty('--cd-ratio', meleeCd.toFixed(3));
+    ui.meleeBtn.classList.toggle('on-cooldown', meleeCd > 0.01);
     ui.meleeBtn.classList.toggle(
       'ready-hit',
       state.playState === 'playing' && hud.meleeInRange && hud.meleeReady,
