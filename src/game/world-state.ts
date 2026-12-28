@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { SoundEngine } from '../audio/sfx';
 import type { AlertState } from '../core/ai/awareness';
+import type { NavGrid } from '../core/ai/pathfinding';
 import { hasLineOfSight as checkLineOfSight } from '../core/combat/los';
 import { validateLoadout } from '../core/loadout/loadout';
 import { createDefenseEconomy, type DefenseEconomyState } from '../core/modes/defense-economy';
@@ -77,6 +78,8 @@ export type BattleWorldState = {
   hqZone?: Phaser.GameObjects.Zone;
 
   coverDirty: boolean;
+  navGrid: NavGrid | null;
+  navGridDirty: boolean;
   nextId: number;
   ended: boolean;
   countdownRemainingMs: number;
@@ -219,6 +222,8 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     hqZone: undefined,
 
     coverDirty: true,
+    navGrid: null,
+    navGridDirty: true,
     nextId: 1,
     ended: false,
     countdownRemainingMs: 1350,

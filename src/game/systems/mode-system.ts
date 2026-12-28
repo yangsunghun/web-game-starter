@@ -37,12 +37,60 @@ export function finishBattle(
   }
 }
 
+function stepAllyReinforcements(
+  world: BattleWorldState,
+  ctx: BattleSystemContext,
+  dtMs: number,
+): void {
+  const mapAllies = world.mapConfig.allies;
+  if (mapAllies.length === 0) return;
+  const nonPlayerAllies = countAlive(world, 'ally') - (world.playerUnit?.alive ? 1 : 0);
+
+  let targetCount = 0;
+  let intervalMs = 0;
+  let spawnMax = 1;
+  if (world.startConfig.mode === 'assault') {
+    targetCount = Math.max(4, mapAllies.length);
+    intervalMs = 6000;
+    spawnMax = 2;
+  } else if (world.startConfig.mode === 'stealth') {
+    targetCount = mapAllies.length;
+    intervalMs = 10000;
+  } else if (world.startConfig.mode === 'defense') {
+    targetCount = 2;
+    intervalMs = 12000;
+  } else {
+    return;
+  }
+
+  if (nonPlayerAllies >= targetCount) return;
+  world.allyReinforceTimerMs -= dtMs;
+  if (world.allyReinforceTimerMs > 0) return;
+
+  world.allyReinforceTimerMs = intervalMs;
+  const deficit = targetCount - nonPlayerAllies;
+  const count = Math.min(spawnMax, deficit);
+  const points =
+    world.mapConfig.allyReinforcePoints && world.mapConfig.allyReinforcePoints.length > 0
+      ? world.mapConfig.allyReinforcePoints
+      : mapAllies;
+
+  for (let i = 0; i < count; i += 1) {
+    const pt = points[Math.floor(Math.random() * points.length)]!;
+    const role: UnitRole = Math.random() > 0.45 ? 'rifleman' : 'assault';
+    spawnUnit(world, ctx, 'ally', role, pt.x, pt.y, false);
+  }
+  ctx.onAnnounce('아군 증원 병력이 전장에 합류했습니다.');
+  ctx.emitHud();
+}
+
 export function updateModeState(
   world: BattleWorldState,
   ctx: BattleSystemContext,
   dtMs: number,
 ): void {
   if (world.startConfig.mode === 'stealth') {
+    stepAllyReinforcements(world, ctx, dtMs);
     const hvtLeft = countAliveHvts(world);
     if (hvtLeft === 0) {
       const exfil = world.mapConfig.extractionZone;
@@ -138,6 +186,8 @@ export function updateModeState(
     return;
   }
 
+  stepAllyReinforcements(world, ctx, dtMs);
+
   const enemiesLeft = countAlive(world, 'enemy');
   const totalWaves = world.mapConfig.waves.length;
 
@@ -189,9 +239,9 @@ export function updateModeState(
 
   if (!world.captureActive) {
     world.captureActive = true;
-    world.waveBanner = '적 전멸! 동쪽 지휘 거점을 점령하세요';
+    world.waveBanner = '적 전멸! 지휘 거점을 점령하세요';
     world.waveBannerTimerMs = 3600;
-    ctx.onAnnounce('적 전멸! 동쪽 지휘 거점으로 이동해 점령하세요.');
+    ctx.onAnnounce('적 전멸! 지휘 거점으로 이동해 점령하세요.');
     ctx.emitHud();
   }
 

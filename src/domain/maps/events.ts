@@ -25,6 +25,11 @@ export const MAP_WW2_1_BEACH: BattlefieldConfig = {
     { role: 'assault', x: 610, y: 1255 },
     { role: 'rifleman', x: 540, y: 1355 },
   ],
+  allyReinforcePoints: [
+    { x: 340, y: 1335 },
+    { x: 540, y: 1345 },
+    { x: 740, y: 1335 },
+  ],
   captureZone: { x: 540, y: 185, radius: 92 },
   zones: [
     // Sea shoreline at south
@@ -92,7 +97,7 @@ export const MAP_WW2_1_BEACH: BattlefieldConfig = {
       y: 650,
       baseAngle: Math.PI / 2 - 0.14,
       sweepRad: 0.68,
-      range: 540,
+      range: 460,
       hp: 140,
       damage: 7,
       fireIntervalMs: 95,
@@ -105,7 +110,7 @@ export const MAP_WW2_1_BEACH: BattlefieldConfig = {
       y: 650,
       baseAngle: Math.PI / 2 + 0.14,
       sweepRad: 0.68,
-      range: 540,
+      range: 460,
       hp: 140,
       damage: 7,
       fireIntervalMs: 95,
@@ -118,7 +123,7 @@ export const MAP_WW2_1_BEACH: BattlefieldConfig = {
       y: 365,
       baseAngle: Math.PI / 2,
       sweepRad: 0.75,
-      range: 580,
+      range: 490,
       hp: 165,
       damage: 7,
       fireIntervalMs: 90,
@@ -312,11 +317,11 @@ export const MAP_EV_3_SHRINE_SIEGE: BattlefieldConfig = {
     { kind: 'wall', x: 405, y: 355, width: 26, height: 78 },
     { kind: 'sandbag', x: 325, y: 95, width: 82, height: 22 },
     { kind: 'sandbag', x: 325, y: 485, width: 82, height: 22 },
-    // Strategic explosive barrels near bridge chokepoints
-    { kind: 'barrel', x: 455, y: 145, width: 28, height: 28 },
-    { kind: 'barrel', x: 455, y: 435, width: 28, height: 28 },
-    { kind: 'barrel', x: 645, y: 145, width: 28, height: 28 },
-    { kind: 'barrel', x: 645, y: 435, width: 28, height: 28 },
+    // Strategic explosive barrels near bridge shoulders (keeps bridge lane wide open)
+    { kind: 'barrel', x: 455, y: 114, width: 28, height: 28 },
+    { kind: 'barrel', x: 455, y: 466, width: 28, height: 28 },
+    { kind: 'barrel', x: 645, y: 174, width: 28, height: 28 },
+    { kind: 'barrel', x: 645, y: 406, width: 28, height: 28 },
     { kind: 'crate', x: 715, y: 290, width: 42, height: 42 },
   ],
   waves: [

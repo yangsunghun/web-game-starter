@@ -150,6 +150,11 @@ export type UnitActor = {
   telegraphTargetY: number;
   cloaked: boolean;
   burstShotsLeft: number;
+  navGoalX: number;
+  navGoalY: number;
+  navWaypointX: number;
+  navWaypointY: number;
+  navRefreshMs: number;
 };
 
 export type EnemyTurretActor = {

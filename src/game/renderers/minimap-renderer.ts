@@ -82,6 +82,7 @@ export type MinimapRenderInput = {
   cameraScrollY: number;
   currentCorner: MinimapCorner;
   worldView: { x: number; y: number; width: number; height: number };
+  worldZoom?: number;
   era?: EraId;
   timeNowMs?: number;
 };
@@ -121,8 +122,13 @@ export function renderMinimap(
   const mw = Math.round(mapConfig.width * scale);
   const mh = Math.round(mapConfig.height * scale);
 
-  const playerScreenX = input.playerUnit ? input.playerUnit.zone.x - input.cameraScrollX : -9999;
-  const playerScreenY = input.playerUnit ? input.playerUnit.zone.y - input.cameraScrollY : -9999;
+  const zoom = input.worldZoom ?? 1;
+  const playerScreenX = input.playerUnit
+    ? (input.playerUnit.zone.x - input.cameraScrollX) * zoom
+    : -9999;
+  const playerScreenY = input.playerUnit
+    ? (input.playerUnit.zone.y - input.cameraScrollY) * zoom
+    : -9999;
 
   const placement = resolveMinimapPlacement({
     viewportWidth: input.viewportWidth,

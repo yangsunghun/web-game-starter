@@ -6,6 +6,14 @@ import {
   type AlertState,
 } from '../../core/ai/awareness';
 import {
+  buildNavGrid,
+  findNextWaypoint,
+  hasWalkableLine,
+  snapWorldToWalkable,
+  type NavGrid,
+  type NavObstacleRect,
+} from '../../core/ai/pathfinding';
+import {
   computeUnitDecision,
   ROLE_STATS,
   type AITargetView,
@@ -127,6 +135,11 @@ export function spawnUnit(
     telegraphTargetY: y,
     cloaked: Boolean(stats.cloaked),
     burstShotsLeft: stats.burstCount ?? 0,
+    navGoalX: x,
+    navGoalY: y,
+    navWaypointX: x,
+    navWaypointY: y,
+    navRefreshMs: 0,
   };
   world.units.push(actor);
   return actor;
@@ -222,21 +235,99 @@ export function buyUpgrade(
   return true;
 }
 
+function ensureNavGrid(world: BattleWorldState): NavGrid {
+  if (world.navGrid && !world.navGridDirty) return world.navGrid;
+  const obstacles: NavObstacleRect[] = [];
+  for (const record of world.coverRecords) {
+    const c = record.entity;
+    if (c.destroyed) continue;
+    if (c.stats.blocksMovement) {
+      obstacles.push({ x: c.x, y: c.y, width: c.width, height: c.height, kind: 'solid' });
+    } else if (c.kind === 'wire') {
+      obstacles.push({ x: c.x, y: c.y, width: c.width, height: c.height, kind: 'wire' });
+    }
+  }
+  if (world.mapConfig.hq && world.hqHp > 0) {
+    const hq = world.mapConfig.hq;
+    obstacles.push({ x: hq.x, y: hq.y, width: hq.width, height: hq.height, kind: 'solid' });
+  }
+  world.navGrid = buildNavGrid(world.mapConfig.width, world.mapConfig.height, obstacles);
+  world.navGridDirty = false;
+  return world.navGrid;
+}
+
+function resolveUnitSteerTarget(
+  world: BattleWorldState,
+  unit: UnitActor,
+  goalX: number,
+  goalY: number,
+): { x: number; y: number } {
+  if (ROLE_STATS[unit.role].flying) return { x: goalX, y: goalY };
+  const grid = ensureNavGrid(world);
+  if (hasWalkableLine(grid, unit.zone.x, unit.zone.y, goalX, goalY)) {
+    unit.navGoalX = goalX;
+    unit.navGoalY = goalY;
+    unit.navWaypointX = goalX;
+    unit.navWaypointY = goalY;
+    unit.navRefreshMs = 0;
+    return { x: goalX, y: goalY };
+  }
+  const goalMoved = Math.hypot(goalX - unit.navGoalX, goalY - unit.navGoalY);
+  const wpDist = Math.hypot(unit.navWaypointX - unit.zone.x, unit.navWaypointY - unit.zone.y);
+  if (unit.navRefreshMs > 0 && goalMoved < 48 && wpDist > 24) {
+    return { x: unit.navWaypointX, y: unit.navWaypointY };
+  }
+  const nextWp = findNextWaypoint(grid, unit.zone.x, unit.zone.y, goalX, goalY);
+  unit.navGoalX = goalX;
+  unit.navGoalY = goalY;
+  unit.navRefreshMs = 240 + (unit.id % 5) * 35;
+  if (nextWp) {
+    unit.navWaypointX = nextWp.x;
+    unit.navWaypointY = nextWp.y;
+    return nextWp;
+  }
+  return { x: goalX, y: goalY };
+}
+
+function computeFormationSlot(
+  world: BattleWorldState,
+  player: UnitActor,
+  slotIdx: number,
+  totalSlots: number,
+): { x: number; y: number } {
+  const row = Math.floor(slotIdx / 4);
+  const col = slotIdx % 4;
+  const rowCount = Math.min(4, Math.max(1, totalSlots - row * 4));
+  const arcSpread = rowCount === 1 ? 0 : Math.min(1.9, (rowCount - 1) * 0.62);
+  const frac = rowCount === 1 ? 0 : col / (rowCount - 1) - 0.5;
+  const rearAngle = player.facing + Math.PI;
+  const angle = rearAngle + frac * arcSpread;
+  const radius = 84 + row * 48;
+  const rawX = clamp(player.zone.x + Math.cos(angle) * radius, 34, world.mapConfig.width - 34);
+  const rawY = clamp(player.zone.y + Math.sin(angle) * radius, 34, world.mapConfig.height - 34);
+  return snapWorldToWalkable(ensureNavGrid(world), rawX, rawY);
+}
+
 export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, dtMs: number): void {
   const aliveAllies: AITargetView[] = [];
   const aliveEnemies: AITargetView[] = [];
   const alertEnemyIds = new Set<number>();
+  const nonPlayerAllyIds: number[] = [];
 
   for (const unit of world.units) {
     if (!unit.alive) continue;
     const view = { id: unit.id, x: unit.zone.x, y: unit.zone.y };
     if (unit.team === 'ally') {
       aliveAllies.push(view);
+      if (!unit.isPlayer) nonPlayerAllyIds.push(unit.id);
     } else {
       aliveEnemies.push(view);
       if (unit.awareness.state === 'alert') alertEnemyIds.add(unit.id);
     }
   }
+  nonPlayerAllyIds.sort((a, b) => a - b);
+  const allySlotMap = new Map<number, number>();
+  nonPlayerAllyIds.forEach((id, idx) => allySlotMap.set(id, idx));
   const alertEnemies = aliveEnemies.filter((e) => alertEnemyIds.has(e.id));
 
   const enemyTargets: AITargetView[] = [...aliveAllies];
@@ -312,6 +403,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
     const stats = ROLE_STATS[unit.role];
     const wireSlow = !stats.flying && isInBarbedWire(world, unit.zone.x, unit.zone.y) ? 0.52 : 1;
     const speedMult = unit.team === 'enemy' ? world.difficulty.enemySpeedMult : 1;
+    if (unit.navRefreshMs > 0) unit.navRefreshMs = Math.max(0, unit.navRefreshMs - dtMs);
     if (unit.dashCooldownMs > 0) unit.dashCooldownMs = Math.max(0, unit.dashCooldownMs - dtMs);
     if (unit.dashRemainingMs > 0) unit.dashRemainingMs = Math.max(0, unit.dashRemainingMs - dtMs);
 
@@ -365,10 +457,19 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         const dy = unit.awareness.investigateY - unit.zone.y;
         const dist = Math.hypot(dx, dy);
         if (dist > 28) {
-          unit.facing = Math.atan2(dy, dx);
+          const wp = resolveUnitSteerTarget(
+            world,
+            unit,
+            unit.awareness.investigateX,
+            unit.awareness.investigateY,
+          );
+          const wx = wp.x - unit.zone.x;
+          const wy = wp.y - unit.zone.y;
+          const wDist = Math.hypot(wx, wy) || 1;
+          unit.facing = Math.atan2(wy, wx);
           unit.body.setVelocity(
-            (dx / dist) * stats.speed * speedMult * 0.6 * wireSlow,
-            (dy / dist) * stats.speed * speedMult * 0.6 * wireSlow,
+            (wx / wDist) * stats.speed * speedMult * 0.6 * wireSlow,
+            (wy / wDist) * stats.speed * speedMult * 0.6 * wireSlow,
           );
         } else {
           unit.body.setVelocity(0, 0);
@@ -410,10 +511,19 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         const dy = unit.awareness.investigateY - unit.zone.y;
         const dist = Math.hypot(dx, dy);
         if (dist > 28) {
-          unit.facing = Math.atan2(dy, dx);
+          const wp = resolveUnitSteerTarget(
+            world,
+            unit,
+            unit.awareness.investigateX,
+            unit.awareness.investigateY,
+          );
+          const wx = wp.x - unit.zone.x;
+          const wy = wp.y - unit.zone.y;
+          const wDist = Math.hypot(wx, wy) || 1;
+          unit.facing = Math.atan2(wy, wx);
           unit.body.setVelocity(
-            (dx / dist) * stats.speed * speedMult * 0.85 * wireSlow,
-            (dy / dist) * stats.speed * speedMult * 0.85 * wireSlow,
+            (wx / wDist) * stats.speed * speedMult * 0.85 * wireSlow,
+            (wy / wDist) * stats.speed * speedMult * 0.85 * wireSlow,
           );
         } else {
           unit.body.setVelocity(0, 0);
@@ -427,6 +537,16 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       unit.team === 'ally' && world.startConfig.mode === 'stealth' && world.squadOrder !== 'charge'
         ? alertEnemies
         : aliveEnemies;
+
+    const formationTarget =
+      unit.team === 'ally' && world.squadOrder === 'follow'
+        ? computeFormationSlot(
+            world,
+            player,
+            allySlotMap.get(unit.id) ?? 0,
+            Math.max(1, nonPlayerAllyIds.length),
+          )
+        : undefined;
 
     let decision = computeUnitDecision(
       {
@@ -446,6 +566,8 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         enemies: unit.team === 'ally' ? allyEnemies : enemyTargets,
         allies: unit.team === 'ally' ? aliveAllies : aliveEnemies,
         hasLineOfSight: losFn,
+        formationTarget,
+        resolveSteerTarget: (_fx, _fy, tx, ty) => resolveUnitSteerTarget(world, unit, tx, ty),
       },
     );
 
@@ -460,11 +582,13 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
             Math.hypot(b.x - unit.zone.x, b.y - unit.zone.y),
         )[0];
       if (pt && !decision.shouldFire) {
-        const dx = pt.x - unit.zone.x;
-        const dy = pt.y - unit.zone.y;
-        const d = Math.hypot(dx, dy);
+        const d = Math.hypot(pt.x - unit.zone.x, pt.y - unit.zone.y);
         if (d > 38) {
-          decision = { ...decision, moveX: dx / d, moveY: dy / d };
+          const wp = resolveUnitSteerTarget(world, unit, pt.x, pt.y);
+          const wx = wp.x - unit.zone.x;
+          const wy = wp.y - unit.zone.y;
+          const wd = Math.hypot(wx, wy) || 1;
+          decision = { ...decision, moveX: wx / wd, moveY: wy / wd };
         }
       }
     }
@@ -577,10 +701,17 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
     }
 
     const dashMult = unit.dashRemainingMs > 0 ? (stats.dashSpeedMult ?? 1) : 1;
-    unit.body.setVelocity(
-      decision.moveX * stats.speed * speedMult * wireSlow * dashMult,
-      decision.moveY * stats.speed * speedMult * wireSlow * dashMult,
-    );
+    const maxSpeed = stats.speed * speedMult * wireSlow * dashMult;
+    const targetVx = decision.moveX * maxSpeed;
+    const targetVy = decision.moveY * maxSpeed;
+    const smooth = Math.min(1, dtMs * 0.018);
+    let nextVx = lerp(unit.body.velocity.x, targetVx, smooth);
+    let nextVy = lerp(unit.body.velocity.y, targetVy, smooth);
+    if (Math.hypot(nextVx, nextVy) < 6 && Math.hypot(targetVx, targetVy) < 1) {
+      nextVx = 0;
+      nextVy = 0;
+    }
+    unit.body.setVelocity(nextVx, nextVy);
 
     unit.fireCooldownMs -= dtMs;
     if (stats.melee) {

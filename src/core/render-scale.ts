@@ -8,3 +8,15 @@ export function resolveRenderScale(viewportWidth: number, dpr: number): number {
   const clamped = Math.min(2, Math.max(1, raw));
   return Math.min(2, Math.ceil(clamped * 4) / 4);
 }
+
+export function resolveTacticalZoom(
+  mapWidth: number,
+  mapHeight: number,
+  fixedCamera?: boolean,
+): number {
+  if (fixedCamera || (mapWidth <= LOGICAL_WIDTH && mapHeight <= LOGICAL_HEIGHT)) {
+    return 1;
+  }
+  const fitZoom = Math.min(LOGICAL_WIDTH / mapWidth, LOGICAL_HEIGHT / mapHeight);
+  return Math.min(1, Math.max(0.76, fitZoom));
+}

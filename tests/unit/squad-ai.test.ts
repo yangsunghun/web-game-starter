@@ -76,4 +76,63 @@ describe('squad-ai', () => {
     expect(decision.aimAngle).toBeCloseTo(Math.PI / 2);
     expect(decision.shouldFire).toBe(true);
   });
+
+  it('경미하게 인접한 아군에게는 과도한 정규화 이동이 발생하지 않아 떨림이 억제된다', () => {
+    const decision = computeUnitDecision(baseUnit, {
+      player: { x: 100, y: 100 },
+      order: 'hold',
+      enemies: [],
+      allies: [baseUnit, { id: 2, x: 142, y: 100 }],
+      hasLineOfSight: () => true,
+    });
+    expect(Math.hypot(decision.moveX, decision.moveY)).toBeCloseTo(0);
+  });
+
+  it('formationTarget 근처에서는 비례 감속하고 목표 반경 안에서 정지한다', () => {
+    const near = computeUnitDecision(baseUnit, {
+      player: { x: 20, y: 100 },
+      formationTarget: { x: 149, y: 100 },
+      order: 'follow',
+      enemies: [],
+      allies: [baseUnit],
+      hasLineOfSight: () => true,
+    });
+    expect(near.moveX).toBeGreaterThan(0);
+    expect(near.moveX).toBeLessThan(0.8);
+
+    const arrived = computeUnitDecision(baseUnit, {
+      player: { x: 20, y: 100 },
+      formationTarget: { x: 110, y: 100 },
+      order: 'follow',
+      enemies: [],
+      allies: [baseUnit],
+      hasLineOfSight: () => true,
+    });
+    expect(Math.hypot(arrived.moveX, arrived.moveY)).toBeCloseTo(0);
+  });
+
+  it('resolveSteerTarget이 주어지면 발도병은 직선 대신 다리 경유지 방향으로 이동한다', () => {
+    const decision = computeUnitDecision(
+      {
+        id: 7,
+        team: 'enemy',
+        role: 'katana_rusher',
+        x: 920,
+        y: 290,
+        radius: 14,
+        facing: Math.PI,
+        holdX: 920,
+        holdY: 290,
+      },
+      {
+        player: { x: 220, y: 290 },
+        order: 'follow',
+        enemies: [{ id: 1, x: 220, y: 290 }],
+        allies: [],
+        hasLineOfSight: () => false,
+        resolveSteerTarget: () => ({ x: 640, y: 145 }),
+      },
+    );
+    expect(decision.moveY).toBeLessThan(-0.3);
+  });
 });

@@ -7,7 +7,7 @@ import type { SquadOrder } from '../domain/types';
 import { getWeaponById, MELEE_SPEC } from '../domain/weapons';
 import { bindBattleInput } from './battle-input';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
-import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/render-scale';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH, resolveTacticalZoom } from '../core/render-scale';
 import { drawTacticalCover } from './renderers/cover-renderer';
 import { ensureCoverTexture } from './renderers/cover-textures';
 import {
@@ -123,9 +123,11 @@ export class BattleScene extends Phaser.Scene {
 
     const { width, height } = this.world.mapConfig;
     const renderScale = this.getRenderScale();
+    const worldZoom = this.getWorldZoom();
     this.physics.world.setBounds(0, 0, width, height);
     this.cameras.main.setBounds(0, 0, width, height);
-    this.cameras.main.setZoom(renderScale);
+    this.cameras.main.setZoom(renderScale * worldZoom);
+    this.cameras.main.setBackgroundColor(0x0b0f0c);
     this.cameras.main.centerOn(this.world.camTargetX, this.world.camTargetY);
 
     this.input.mouse?.disableContextMenu();
@@ -299,6 +301,14 @@ export class BattleScene extends Phaser.Scene {
     return this.scale.width / LOGICAL_WIDTH;
   }
 
+  private getWorldZoom(): number {
+    return resolveTacticalZoom(
+      this.world.mapConfig.width,
+      this.world.mapConfig.height,
+      this.world.mapConfig.fixedCamera,
+    );
+  }
+
   private getTextResolution(): number {
     return Math.max(1, Math.ceil(this.getRenderScale()));
   }
@@ -409,6 +419,7 @@ export class BattleScene extends Phaser.Scene {
       this.world.coverRecords.push({ entity, zone, sprite });
     }
     this.world.coverDirty = true;
+    this.world.navGridDirty = true;
 
     for (const et of this.world.mapConfig.enemyTurrets ?? []) {
       const kind = et.kind ?? (this.startConfig.era === 'ww2' ? 'mg42_nest' : 'security');
@@ -519,11 +530,21 @@ export class BattleScene extends Phaser.Scene {
     this.uiCamera.ignore(this.children.list.filter((obj) => !uiSet.has(obj)));
   }
 
-  private getCameraViewOrigin(): { x: number; y: number } {
+  private getCameraWorldView(): {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    zoom: number;
+  } {
     const cam = this.cameras.main;
+    const worldZoom = this.getWorldZoom();
     return {
       x: cam.scrollX + (cam.width * (cam.zoom - 1)) / (2 * cam.zoom),
       y: cam.scrollY + (cam.height * (cam.zoom - 1)) / (2 * cam.zoom),
+      width: LOGICAL_WIDTH / worldZoom,
+      height: LOGICAL_HEIGHT / worldZoom,
+      zoom: worldZoom,
     };
   }
 
@@ -666,7 +687,10 @@ export class BattleScene extends Phaser.Scene {
     this.syncAimWorldPoint();
 
     for (const record of w.coverRecords) {
-      if (stepCoverRegen(record.entity, dtMs)) w.coverDirty = true;
+      if (stepCoverRegen(record.entity, dtMs)) {
+        w.coverDirty = true;
+        w.navGridDirty = true;
+      }
     }
 
     if (w.meleeCooldownMs > 0) w.meleeCooldownMs = Math.max(0, w.meleeCooldownMs - dtMs);
@@ -758,8 +782,8 @@ export class BattleScene extends Phaser.Scene {
     updateModeState(w, this.ctx, dtMs);
 
     if (!w.mapConfig.fixedCamera) {
-      const lookX = Phaser.Math.Clamp((w.aimWorldX - player.zone.x) * 0.16, -78, 78);
-      const lookY = Phaser.Math.Clamp((w.aimWorldY - player.zone.y) * 0.16, -54, 54);
+      const lookX = Phaser.Math.Clamp((w.aimWorldX - player.zone.x) * 0.22, -135, 135);
+      const lookY = Phaser.Math.Clamp((w.aimWorldY - player.zone.y) * 0.22, -110, 110);
       const lerpFactor = Math.min(1, dtSec * 8);
       w.camTargetX = Phaser.Math.Linear(w.camTargetX, player.zone.x + lookX, lerpFactor);
       w.camTargetY = Phaser.Math.Linear(w.camTargetY, player.zone.y + lookY, lerpFactor);
@@ -910,7 +934,7 @@ export class BattleScene extends Phaser.Scene {
   private renderCountdownOverlay(): void {
     const w = this.world;
     const player = w.playerUnit;
-    const view = this.getCameraViewOrigin();
+    const view = this.getCameraWorldView();
     drawCountdownOverlay({
       gfx: this.countdownGfx,
       countdownText: this.countdownText,
@@ -923,16 +947,16 @@ export class BattleScene extends Phaser.Scene {
       goBannerTimerMs: w.goBannerTimerMs,
       spawnFocusTimerMs: w.spawnFocusTimerMs,
       timeNowMs: this.time.now,
-      playerScreenX: player ? player.zone.x - view.x : undefined,
-      playerScreenY: player ? player.zone.y - view.y : undefined,
-      playerRadius: player?.radius,
+      playerScreenX: player ? (player.zone.x - view.x) * view.zoom : undefined,
+      playerScreenY: player ? (player.zone.y - view.y) * view.zoom : undefined,
+      playerRadius: player ? player.radius * view.zoom : undefined,
       waveBanner: w.waveBanner,
     });
   }
 
   private renderMinimap(): void {
     const w = this.world;
-    const view = this.getCameraViewOrigin();
+    const view = this.getCameraWorldView();
     w.minimapCorner = drawMinimap(this.minimapGfx, {
       mapConfig: w.mapConfig,
       coverRecords: w.coverRecords,
@@ -948,7 +972,8 @@ export class BattleScene extends Phaser.Scene {
       cameraScrollX: view.x,
       cameraScrollY: view.y,
       currentCorner: w.minimapCorner,
-      worldView: { x: view.x, y: view.y, width: LOGICAL_WIDTH, height: LOGICAL_HEIGHT },
+      worldView: { x: view.x, y: view.y, width: view.width, height: view.height },
+      worldZoom: view.zoom,
       era: this.startConfig.era,
       timeNowMs: this.time.now,
     });

@@ -236,6 +236,13 @@ export type AIContext = {
   enemies: readonly AITargetView[];
   allies: readonly AITargetView[];
   hasLineOfSight: (x1: number, y1: number, x2: number, y2: number) => boolean;
+  formationTarget?: { x: number; y: number };
+  resolveSteerTarget?: (
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+  ) => { x: number; y: number };
 };
 
 export type AIDecision = {
@@ -245,10 +252,11 @@ export type AIDecision = {
   shouldFire: boolean;
 };
 
-function normalize(x: number, y: number): { x: number; y: number } {
+function clampSteering(x: number, y: number, deadzone = 0.12): { x: number; y: number } {
   const len = Math.hypot(x, y);
-  if (len < 0.0001) return { x: 0, y: 0 };
-  return { x: x / len, y: y / len };
+  if (len < deadzone) return { x: 0, y: 0 };
+  if (len > 1) return { x: x / len, y: y / len };
+  return { x, y };
 }
 
 export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecision {
@@ -284,10 +292,15 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
     const d = Math.hypot(dx, dy);
     if (d > 0.01 && d < minSep) {
       const weight = (minSep - d) / minSep;
-      sepX += (dx / d) * weight * 1.4;
-      sepY += (dy / d) * weight * 1.4;
+      if (weight >= 0.14) {
+        sepX += (dx / d) * weight * 1.4;
+        sepY += (dy / d) * weight * 1.4;
+      }
     }
   }
+
+  const steerPoint = (toX: number, toY: number): { x: number; y: number } =>
+    ctx.resolveSteerTarget ? ctx.resolveSteerTarget(unit.x, unit.y, toX, toY) : { x: toX, y: toY };
 
   let desireX = 0;
   let desireY = 0;
@@ -301,22 +314,57 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
     } else if (stats.projectileKind === 'arc_grenade') {
       shouldFire = bestDist >= 110 && bestDist <= stats.preferredRange + 160;
     } else {
-      const maxFireRange = stats.preferredRange + 220;
+      const maxFireRange = Math.min(stats.preferredRange + 120, 520);
       shouldFire = bestHasLos && bestDist <= maxFireRange;
     }
   }
 
   if (unit.team === 'ally') {
     if (ctx.order === 'follow') {
-      const dx = ctx.player.x - unit.x;
-      const dy = ctx.player.y - unit.y;
-      const distToPlayer = Math.hypot(dx, dy);
-      if (distToPlayer > 118) {
-        desireX = dx / distToPlayer;
-        desireY = dy / distToPlayer;
+      const pdx = unit.x - ctx.player.x;
+      const pdy = unit.y - ctx.player.y;
+      const distToPlayer = Math.hypot(pdx, pdy);
+
+      if (ctx.formationTarget) {
+        const fx = ctx.formationTarget.x - unit.x;
+        const fy = ctx.formationTarget.y - unit.y;
+        const distToForm = Math.hypot(fx, fy);
+        if (distToForm > 22) {
+          const wp = steerPoint(ctx.formationTarget.x, ctx.formationTarget.y);
+          const wx = wp.x - unit.x;
+          const wy = wp.y - unit.y;
+          const wDist = Math.hypot(wx, wy);
+          if (wDist > 0.01) {
+            const ramp = distToForm >= 76 ? 1 : (distToForm - 22) / 54;
+            desireX = (wx / wDist) * ramp;
+            desireY = (wy / wDist) * ramp;
+          }
+        }
+        // Keep a comfortable buffer around the player so squads never stack onto the leader.
+        if (distToPlayer > 0.01 && distToPlayer < 46) {
+          const push = ((46 - distToPlayer) / 46) * 1.1;
+          sepX += (pdx / distToPlayer) * push;
+          sepY += (pdy / distToPlayer) * push;
+        }
+      } else if (distToPlayer > 88) {
+        const wp = steerPoint(ctx.player.x, ctx.player.y);
+        const wx = wp.x - unit.x;
+        const wy = wp.y - unit.y;
+        const wDist = Math.hypot(wx, wy);
+        if (wDist > 0.01) {
+          const ramp = distToPlayer >= 118 ? 1 : (distToPlayer - 88) / 30;
+          desireX = (wx / wDist) * ramp;
+          desireY = (wy / wDist) * ramp;
+        }
       } else if (bestTarget && !bestHasLos && distToPlayer > 72) {
-        desireX = (bestTarget.x - unit.x) / bestDist;
-        desireY = (bestTarget.y - unit.y) / bestDist;
+        const wp = steerPoint(bestTarget.x, bestTarget.y);
+        const wx = wp.x - unit.x;
+        const wy = wp.y - unit.y;
+        const wDist = Math.hypot(wx, wy);
+        if (wDist > 0.01) {
+          desireX = wx / wDist;
+          desireY = wy / wDist;
+        }
       } else if (bestTarget && bestDist < stats.preferredRange * 0.45 && unit.role === 'sniper') {
         desireX = -(bestTarget.x - unit.x) / bestDist;
         desireY = -(bestTarget.y - unit.y) / bestDist;
@@ -326,24 +374,42 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
       const dy = unit.holdY - unit.y;
       const distToHold = Math.hypot(dx, dy);
       if (distToHold > 34) {
-        desireX = dx / distToHold;
-        desireY = dy / distToHold;
+        const wp = steerPoint(unit.holdX, unit.holdY);
+        const wx = wp.x - unit.x;
+        const wy = wp.y - unit.y;
+        const wDist = Math.hypot(wx, wy);
+        if (wDist > 0.01) {
+          const ramp = distToHold >= 72 ? 1 : (distToHold - 34) / 38;
+          desireX = (wx / wDist) * ramp;
+          desireY = (wy / wDist) * ramp;
+        }
       }
     } else if (bestTarget) {
-      // charge order: push aggressively toward nearest enemy
+      // charge order: push aggressively toward nearest enemy using navigation waypoints
       const pushDist = Math.max(85, stats.preferredRange * 0.65);
       if (!bestHasLos || bestDist > pushDist) {
-        desireX = (bestTarget.x - unit.x) / bestDist;
-        desireY = (bestTarget.y - unit.y) / bestDist;
+        const wp = steerPoint(bestTarget.x, bestTarget.y);
+        const wx = wp.x - unit.x;
+        const wy = wp.y - unit.y;
+        const wDist = Math.hypot(wx, wy);
+        if (wDist > 0.01) {
+          desireX = wx / wDist;
+          desireY = wy / wDist;
+        }
       }
     }
   } else if (bestTarget) {
     // Enemy tactical movement
     if (stats.melee) {
-      const nx = bestDist > 0.01 ? (bestTarget.x - unit.x) / bestDist : Math.cos(unit.facing);
-      const ny = bestDist > 0.01 ? (bestTarget.y - unit.y) / bestDist : Math.sin(unit.facing);
+      const wp = steerPoint(bestTarget.x, bestTarget.y);
+      const isDirect = Math.hypot(wp.x - bestTarget.x, wp.y - bestTarget.y) < 12;
+      const wx = wp.x - unit.x;
+      const wy = wp.y - unit.y;
+      const wDist = Math.hypot(wx, wy);
+      const nx = wDist > 0.01 ? wx / wDist : Math.cos(unit.facing);
+      const ny = wDist > 0.01 ? wy / wDist : Math.sin(unit.facing);
       const stopDist = Math.max(24, unit.radius + 14);
-      if (bestDist <= stopDist) {
+      if (isDirect && bestDist <= stopDist) {
         if (bestDist < stopDist * 0.78) {
           desireX = -nx * 0.65;
           desireY = -ny * 0.65;
@@ -352,7 +418,7 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
           desireY = 0;
         }
       } else {
-        const amp = bestDist > 65 ? (stats.zigzagAmp ?? 0) : 0;
+        const amp = isDirect && bestDist > 65 ? (stats.zigzagAmp ?? 0) : 0;
         const wave =
           amp > 0
             ? Math.sin((unit.x + unit.y) * 0.02 + unit.id) * (unit.id % 2 === 0 ? 1 : -1) * amp
@@ -361,9 +427,14 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
         desireY = ny + nx * wave;
       }
     } else if (stats.kamikaze) {
-      const nx = bestDist > 0.01 ? (bestTarget.x - unit.x) / bestDist : Math.cos(unit.facing);
-      const ny = bestDist > 0.01 ? (bestTarget.y - unit.y) / bestDist : Math.sin(unit.facing);
-      const amp = bestDist > 65 ? (stats.zigzagAmp ?? 0) : 0;
+      const wp = steerPoint(bestTarget.x, bestTarget.y);
+      const isDirect = Math.hypot(wp.x - bestTarget.x, wp.y - bestTarget.y) < 12;
+      const wx = wp.x - unit.x;
+      const wy = wp.y - unit.y;
+      const wDist = Math.hypot(wx, wy);
+      const nx = wDist > 0.01 ? wx / wDist : Math.cos(unit.facing);
+      const ny = wDist > 0.01 ? wy / wDist : Math.sin(unit.facing);
+      const amp = isDirect && bestDist > 65 ? (stats.zigzagAmp ?? 0) : 0;
       const wave =
         amp > 0
           ? Math.sin((unit.x + unit.y) * 0.02 + unit.id) * (unit.id % 2 === 0 ? 1 : -1) * amp
@@ -373,23 +444,41 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
     } else if (stats.frontalShieldArcRad) {
       // Riot shield units advance steadily while keeping shield oriented forward.
       if (!bestHasLos || bestDist > stats.preferredRange) {
-        desireX = (bestTarget.x - unit.x) / bestDist;
-        desireY = (bestTarget.y - unit.y) / bestDist;
+        const wp = steerPoint(bestTarget.x, bestTarget.y);
+        const wx = wp.x - unit.x;
+        const wy = wp.y - unit.y;
+        const wDist = Math.hypot(wx, wy);
+        if (wDist > 0.01) {
+          desireX = wx / wDist;
+          desireY = wy / wDist;
+        }
       }
     } else if (stats.holdFortress) {
       const dx = unit.holdX - unit.x;
       const dy = unit.holdY - unit.y;
       const distToHold = Math.hypot(dx, dy);
       if (distToHold > 28) {
-        desireX = dx / distToHold;
-        desireY = dy / distToHold;
+        const wp = steerPoint(unit.holdX, unit.holdY);
+        const wx = wp.x - unit.x;
+        const wy = wp.y - unit.y;
+        const wDist = Math.hypot(wx, wy);
+        if (wDist > 0.01) {
+          desireX = wx / wDist;
+          desireY = wy / wDist;
+        }
       } else {
         desireX = 0;
         desireY = 0;
       }
     } else if (!bestHasLos || bestDist > stats.preferredRange * 1.1) {
-      desireX = (bestTarget.x - unit.x) / bestDist;
-      desireY = (bestTarget.y - unit.y) / bestDist;
+      const wp = steerPoint(bestTarget.x, bestTarget.y);
+      const wx = wp.x - unit.x;
+      const wy = wp.y - unit.y;
+      const wDist = Math.hypot(wx, wy);
+      if (wDist > 0.01) {
+        desireX = wx / wDist;
+        desireY = wy / wDist;
+      }
     } else if (bestDist < stats.preferredRange * 0.55) {
       desireX = -(bestTarget.x - unit.x) / bestDist;
       desireY = -(bestTarget.y - unit.y) / bestDist;
@@ -401,7 +490,7 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
     }
   }
 
-  const combined = normalize(desireX + sepX, desireY + sepY);
+  const combined = clampSteering(desireX + sepX, desireY + sepY);
   return {
     moveX: combined.x,
     moveY: combined.y,

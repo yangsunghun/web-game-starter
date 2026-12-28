@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { LOGICAL_HEIGHT, LOGICAL_WIDTH, resolveRenderScale } from '../../src/core/render-scale';
+import {
+  LOGICAL_HEIGHT,
+  LOGICAL_WIDTH,
+  resolveRenderScale,
+  resolveTacticalZoom,
+} from '../../src/core/render-scale';
 
 describe('resolveRenderScale', () => {
   it('해상도와 DPR에 따라 1.0~2.0 사이의 0.25 단위 배율을 반환한다', () => {
@@ -12,5 +17,12 @@ describe('resolveRenderScale', () => {
     expect(Math.round(LOGICAL_HEIGHT * resolveRenderScale(1280, 1))).toBe(870);
     expect(resolveRenderScale(1440, 1)).toBe(1.5);
     expect(resolveRenderScale(390, 2)).toBe(1);
+  });
+
+  it('고정 카메라 맵은 1.0, 스크롤 맵은 0.76 전술 줌아웃을 반환한다', () => {
+    expect(resolveTacticalZoom(960, 580, true)).toBe(1);
+    expect(resolveTacticalZoom(960, 580, false)).toBe(1);
+    expect(resolveTacticalZoom(1080, 1460, false)).toBe(0.76);
+    expect(resolveTacticalZoom(1800, 1100, false)).toBe(0.76);
   });
 });

@@ -365,4 +365,5 @@ export function removeCoverBody(
 ): void {
   ctx.removeCoverZone(record.zone);
   world.coverDirty = true;
+  world.navGridDirty = true;
 }
