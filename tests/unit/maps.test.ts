@@ -403,15 +403,21 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
     }
   });
 
-  it('노르망디 해변 상륙(ev-beach)은 MG42 토치카 3기와 MG42 기관총수 방어선을 포함한다', () => {
+  it('노르망디 해변 상륙(ev-beach)은 터렛 없이 대규모 아군 상륙 부대와 제자리 고수 MG42 방어선을 포함한다', () => {
     const stage = ALL_STAGES.find((s) => s.id === 'ev-beach')!;
     const map = getMapForStage(stage.id, stage.mode, stage.era);
-    const mgNests = (map.enemyTurrets ?? []).filter((t) => t.kind === 'mg42_nest');
-    expect(mgNests).toHaveLength(3);
+    expect(map.enemyTurrets ?? []).toHaveLength(0);
+    expect(map.allies.length).toBeGreaterThanOrEqual(10);
+    expect(map.allyReinforcePoints?.length).toBeGreaterThanOrEqual(5);
 
     const wave1Gunners = (map.waves[0] ?? []).filter((e) => e.role === 'mg_gunner');
     const wave2Gunners = (map.waves[1] ?? []).filter((e) => e.role === 'mg_gunner');
-    expect(wave1Gunners.length).toBeGreaterThanOrEqual(2);
-    expect(wave2Gunners.length).toBeGreaterThanOrEqual(2);
+    expect(wave1Gunners.length).toBeGreaterThanOrEqual(4);
+    expect(wave2Gunners.length).toBeGreaterThanOrEqual(3);
+    for (const wave of map.waves) {
+      for (const e of wave) {
+        expect(e.holdPosition, `${e.role} (${e.x},${e.y}) holdPosition`).toBe(true);
+      }
+    }
   });
 });

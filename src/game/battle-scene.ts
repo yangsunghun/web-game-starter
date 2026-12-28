@@ -2,7 +2,12 @@ import Phaser from 'phaser';
 import { createCoverEntity, stepCoverRegen } from '../core/cover/cover-system';
 import { DEFAULT_LOADOUT, validateLoadout } from '../core/loadout/loadout';
 import type { UpgradeId } from '../core/modes/defense-economy';
-import { UNIT_SPRITE_URLS, type UnitSpriteKey } from '../domain/art-assets';
+import {
+  PROP_SPRITE_URLS,
+  UNIT_SPRITE_URLS,
+  type PropSpriteKey,
+  type UnitSpriteKey,
+} from '../domain/art-assets';
 import type { SquadOrder } from '../domain/types';
 import { getWeaponById, MELEE_SPEC } from '../domain/weapons';
 import { bindBattleInput } from './battle-input';
@@ -70,6 +75,7 @@ export class BattleScene extends Phaser.Scene {
   private unitsGfx!: Phaser.GameObjects.Graphics;
   private unitOverlayGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
+  private corpseStandSprites = new Map<number, Phaser.GameObjects.Image>();
   private corpseSprites = new Map<number, Phaser.GameObjects.Image>();
   private unitSprites = new Map<number, Phaser.GameObjects.Image>();
   private dropSprites = new Map<number, Phaser.GameObjects.Image>();
@@ -117,6 +123,12 @@ export class BattleScene extends Phaser.Scene {
         this.load.image(texKey, url);
       }
     }
+    for (const [key, url] of Object.entries(PROP_SPRITE_URLS) as [PropSpriteKey, string][]) {
+      const texKey = `prop-${key}`;
+      if (!this.textures.exists(texKey)) {
+        this.load.image(texKey, url);
+      }
+    }
   }
 
   create(): void {
@@ -143,6 +155,7 @@ export class BattleScene extends Phaser.Scene {
     this.unitsGfx = this.add.graphics().setDepth(4.8);
     this.unitOverlayGfx = this.add.graphics().setDepth(5.4);
     this.fxGfx = this.add.graphics().setDepth(7);
+    this.corpseStandSprites.clear();
     this.corpseSprites.clear();
     this.unitSprites.clear();
     this.dropSprites.clear();
@@ -862,6 +875,7 @@ export class BattleScene extends Phaser.Scene {
       corpsesGfx: this.corpsesGfx,
       unitsGfx: this.unitsGfx,
       unitOverlayGfx: this.unitOverlayGfx,
+      corpseStandSprites: this.corpseStandSprites,
       corpseSprites: this.corpseSprites,
       unitSprites: this.unitSprites,
       dropSprites: this.dropSprites,

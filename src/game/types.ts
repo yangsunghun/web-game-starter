@@ -156,6 +156,7 @@ export type UnitActor = {
   navWaypointX: number;
   navWaypointY: number;
   navRefreshMs: number;
+  holdPosition: boolean;
 };
 
 export type CorpseActor = {
@@ -165,9 +166,13 @@ export type CorpseActor = {
   vx: number;
   vy: number;
   angle: number;
+  fallAngle: number;
   spin: number;
   displaySize: number;
   spriteKey: UnitSpriteKey;
+  era: EraId;
+  team: 'ally' | 'enemy';
+  role: UnitRole;
   isRobot: boolean;
   charred: boolean;
   ageMs: number;

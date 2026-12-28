@@ -1,8 +1,6 @@
 import alertUrl from '../assets/audio/alert.wav';
 import bodyFallUrl from '../assets/audio/body_fall.wav';
 import briefingTypeUrl from '../assets/audio/briefing_type.wav';
-import deathMale1Url from '../assets/audio/death_male_1.wav';
-import deathMale2Url from '../assets/audio/death_male_2.wav';
 import dryfireUrl from '../assets/audio/dryfire.wav';
 import empUrl from '../assets/audio/emp.wav';
 import explosionCrunchUrl from '../assets/audio/explosion_crunch.wav';
@@ -13,7 +11,6 @@ import grenadeBounceUrl from '../assets/audio/grenade_bounce.wav';
 import hitAllyUrl from '../assets/audio/hit_ally.wav';
 import hitCoverUrl from '../assets/audio/hit_cover.wav';
 import hitEnemyUrl from '../assets/audio/hit_enemy.wav';
-import hurtMaleUrl from '../assets/audio/hurt_male.wav';
 import launcherUrl from '../assets/audio/launcher.wav';
 import lobbyBgmUrl from '../assets/audio/lobby_bgm.mp3';
 import meleeUrl from '../assets/audio/melee.wav';
@@ -55,9 +52,6 @@ export type SfxKey =
   | 'hit_enemy'
   | 'hit_ally'
   | 'body_fall'
-  | 'hurt_male'
-  | 'death_male_1'
-  | 'death_male_2'
   | 'war_cry'
   | 'melee'
   | 'alert'
@@ -92,9 +86,6 @@ export const SFX_URLS: Record<SfxKey, string> = {
   hit_enemy: hitEnemyUrl,
   hit_ally: hitAllyUrl,
   body_fall: bodyFallUrl,
-  hurt_male: hurtMaleUrl,
-  death_male_1: deathMale1Url,
-  death_male_2: deathMale2Url,
   war_cry: warCryUrl,
   melee: meleeUrl,
   alert: alertUrl,

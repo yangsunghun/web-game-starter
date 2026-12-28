@@ -8,6 +8,7 @@ import {
 } from './soldier-renderer';
 import {
   ensureDroppedWeaponTexture,
+  ensureFallenSoldierTexture,
   getUnitDisplaySize,
   getUnitTextureKey,
   resolveUnitSpriteKey,
@@ -21,6 +22,7 @@ export type SyncBattleUnitSpritesParams = {
   corpsesGfx: Phaser.GameObjects.Graphics;
   unitsGfx: Phaser.GameObjects.Graphics;
   unitOverlayGfx: Phaser.GameObjects.Graphics;
+  corpseStandSprites: Map<number, Phaser.GameObjects.Image>;
   corpseSprites: Map<number, Phaser.GameObjects.Image>;
   unitSprites: Map<number, Phaser.GameObjects.Image>;
   dropSprites: Map<number, Phaser.GameObjects.Image>;
@@ -43,17 +45,18 @@ function lerpColor(from: number, to: number, t: number): number {
 
 export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void {
   const { scene, world: w, era, timeMs, corpsesGfx: cg, unitsGfx: g, unitOverlayGfx: og } = params;
-  const { corpseSprites, unitSprites, dropSprites, uiCamera } = params;
+  const { corpseStandSprites, corpseSprites, unitSprites, dropSprites, uiCamera } = params;
   cg.clear();
   g.clear();
   og.clear();
 
-  // Draw fallen corpses beneath live units with expanding blood/oil pools
+  // Draw fallen corpses beneath live units with 2-stage standing -> sprawled lie-down animation
   const liveCorpseIds = new Set<number>();
+  const liveStandIds = new Set<number>();
   for (const corpse of w.corpses) {
     liveCorpseIds.add(corpse.id);
     const fadeStart = corpse.maxLifeMs - 2500;
-    const alpha =
+    const baseAlpha =
       corpse.ageMs >= fadeStart ? Math.max(0, (corpse.maxLifeMs - corpse.ageMs) / 2500) : 1;
 
     // Expanding irregular blood or oil/soot pool underneath body
@@ -62,7 +65,7 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
       const poolColor = corpse.isRobot ? 0x151412 : 0x5c110e;
       const poolCore = corpse.isRobot ? 0x0b0a09 : 0x3b0907;
       const s = corpse.bloodSeed;
-      cg.fillStyle(poolColor, (corpse.isRobot ? 0.52 : 0.62) * alpha);
+      cg.fillStyle(poolColor, (corpse.isRobot ? 0.52 : 0.62) * baseAlpha);
       cg.fillCircle(corpse.x, corpse.y, poolR);
       cg.fillCircle(
         corpse.x + Math.cos(s) * poolR * 0.42,
@@ -74,42 +77,72 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
         corpse.y + Math.sin(s + 2.3) * poolR * 0.36,
         poolR * 0.48,
       );
-      cg.fillStyle(poolCore, (corpse.isRobot ? 0.55 : 0.5) * alpha);
+      cg.fillStyle(poolCore, (corpse.isRobot ? 0.55 : 0.5) * baseAlpha);
       cg.fillCircle(corpse.x + 1, corpse.y + 1, poolR * 0.55);
     }
 
     // Soft grounded shadow under fallen body
-    cg.fillStyle(0x050705, 0.32 * alpha);
-    cg.fillEllipse(
-      corpse.x + 2,
-      corpse.y + 3,
-      corpse.displaySize * 0.62,
-      corpse.displaySize * 0.44,
-    );
+    cg.fillStyle(0x050705, 0.3 * baseAlpha);
+    cg.fillEllipse(corpse.x + 2, corpse.y + 3, corpse.displaySize * 0.72, corpse.displaySize * 0.4);
 
-    const key = getUnitTextureKey(corpse.spriteKey);
-    if (!scene.textures.exists(key)) continue;
+    // Phase 1 (0..260ms): standing sprite stretches along fallAngle and fades out
+    if (corpse.ageMs < 260) {
+      const standKey = getUnitTextureKey(corpse.spriteKey);
+      if (scene.textures.exists(standKey)) {
+        liveStandIds.add(corpse.id);
+        let ss = corpseStandSprites.get(corpse.id);
+        if (!ss) {
+          ss = scene.add
+            .image(corpse.x, corpse.y, standKey)
+            .setOrigin(0.5, 0.5)
+            .setDepth(2.9)
+            .setDisplaySize(corpse.displaySize, corpse.displaySize);
+          corpseStandSprites.set(corpse.id, ss);
+          uiCamera.ignore(ss);
+        }
+        const t = Math.min(1, corpse.ageMs / 260);
+        const fade = corpse.ageMs < 100 ? 1 : Math.max(0, 1 - (corpse.ageMs - 100) / 160);
+        ss.setPosition(corpse.x, corpse.y)
+          .setRotation(corpse.fallAngle)
+          .setDisplaySize(corpse.displaySize * (1 + t * 0.24), corpse.displaySize * (1 - t * 0.18))
+          .setTint(lerpColor(0xffffff, corpse.charred ? 0x5c5550 : 0x8f857b, t))
+          .setTintMode(Phaser.TintModes.MULTIPLY)
+          .setAlpha(fade * baseAlpha);
+      }
+    }
+
+    // Phase 2 (60..340ms -> rest): sprawled fallen-soldier texture unfolds flat along ground
+    const fallenKey = ensureFallenSoldierTexture(scene, corpse.era, corpse.team, corpse.role);
+    if (!fallenKey || !scene.textures.exists(fallenKey)) continue;
     let cs = corpseSprites.get(corpse.id);
     if (!cs) {
-      cs = scene.add
-        .image(corpse.x, corpse.y, key)
-        .setOrigin(0.5, 0.5)
-        .setDepth(2.8)
-        .setDisplaySize(corpse.displaySize, corpse.displaySize);
+      cs = scene.add.image(corpse.x, corpse.y, fallenKey).setOrigin(0.5, 0.5).setDepth(2.8);
       corpseSprites.set(corpse.id, cs);
       uiCamera.ignore(cs);
     }
-    const collapseT = Math.min(1, corpse.ageMs / Math.max(1, corpse.collapseMs));
-    const scaleFactor = 1 - collapseT * 0.14;
-    const size = corpse.displaySize * scaleFactor;
-    const targetTint = corpse.charred ? 0x524c48 : 0x8c8278;
-    const tint = lerpColor(0xffffff, targetTint, collapseT);
+    const unfoldRaw = Math.max(
+      0,
+      Math.min(1, (corpse.ageMs - 60) / Math.max(1, corpse.collapseMs - 60)),
+    );
+    const easeOutCubic = 1 - Math.pow(1 - unfoldRaw, 3);
+    const fullW = corpse.displaySize * 1.18;
+    const fullH = fullW * (38 / 64);
+    const scaleX = 0.48 + easeOutCubic * 0.52;
+    const scaleY = 0.86 + easeOutCubic * 0.14;
+    const lieAlpha = corpse.ageMs < 60 ? 0 : Math.min(1, (corpse.ageMs - 60) / 160) * baseAlpha;
+    const targetTint = corpse.charred ? 0x5c5550 : 0xa89f96;
     cs.setPosition(corpse.x, corpse.y)
-      .setRotation(corpse.angle)
-      .setDisplaySize(size, size)
-      .setTint(tint)
+      .setRotation(corpse.fallAngle)
+      .setDisplaySize(fullW * scaleX, fullH * scaleY)
+      .setTint(lerpColor(0xd8d0c8, targetTint, easeOutCubic))
       .setTintMode(Phaser.TintModes.MULTIPLY)
-      .setAlpha(alpha);
+      .setAlpha(lieAlpha);
+  }
+  for (const [id, sprite] of corpseStandSprites) {
+    if (!liveStandIds.has(id)) {
+      sprite.destroy();
+      corpseStandSprites.delete(id);
+    }
   }
   for (const [id, sprite] of corpseSprites) {
     if (!liveCorpseIds.has(id)) {

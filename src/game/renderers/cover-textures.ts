@@ -110,6 +110,7 @@ export function drawCoverToContext(
   width: number,
   height: number,
   variant: number,
+  scene?: Phaser.Scene,
 ): void {
   if (kind === 'water_block') return;
   const w = Math.max(8, Math.round(width));
@@ -117,6 +118,99 @@ export function drawCoverToContext(
   const rng = mulberry32(w * 73 + h * 41 + variant * 977 + kind.length * 131);
   const cx = left + w / 2;
   const cy = top + h / 2;
+
+  const drawPropImage = (
+    propKey: string,
+    opts?: {
+      rotateVertical?: boolean;
+      flipByVariant?: boolean;
+      padScale?: number;
+      shadowAlpha?: number;
+      scorch?: boolean;
+      glowColor?: string;
+    },
+  ): boolean => {
+    if (!scene?.textures.exists(propKey)) return false;
+    const img = scene.textures.get(propKey).getSourceImage() as
+      HTMLImageElement | HTMLCanvasElement | null;
+    if (!img) return false;
+    const vertical = Boolean(opts?.rotateVertical && h > w);
+    const lw = (vertical ? h : w) * (opts?.padScale ?? 1.06);
+    const lh = (vertical ? w : h) * (opts?.padScale ?? 1.06);
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (vertical) ctx.rotate(Math.PI / 2);
+    if (opts?.scorch) {
+      const soot = ctx.createRadialGradient(2, 2, lw * 0.08, 0, 0, lw * 0.68);
+      soot.addColorStop(0, 'rgba(8, 6, 4, 0.72)');
+      soot.addColorStop(0.5, 'rgba(18, 13, 9, 0.36)');
+      soot.addColorStop(1, 'rgba(18, 13, 9, 0)');
+      ctx.fillStyle = soot;
+      ctx.beginPath();
+      ctx.ellipse(2, 2, lw * 0.68, lh * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (opts?.glowColor) {
+      const glow = ctx.createRadialGradient(0, 0, lw * 0.25, 0, 0, lw * 0.7);
+      glow.addColorStop(0, opts.glowColor);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, lw * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowColor = `rgba(5, 7, 5, ${opts?.shadowAlpha ?? 0.5})`;
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 4;
+    if (opts?.flipByVariant && variant % 2 === 1) ctx.scale(-1, 1);
+    ctx.drawImage(img, -lw / 2, -lh / 2, lw, lh);
+    ctx.restore();
+    return true;
+  };
+
+  if (kind === 'wreck') {
+    if (
+      drawPropImage('prop-tank_wreck', {
+        rotateVertical: true,
+        flipByVariant: true,
+        padScale: 1.18,
+        shadowAlpha: 0.58,
+        scorch: true,
+      })
+    ) {
+      return;
+    }
+  } else if (kind === 'hedgehog') {
+    if (
+      drawPropImage('prop-hedgehog', {
+        flipByVariant: true,
+        padScale: 1.12,
+        shadowAlpha: 0.48,
+      })
+    ) {
+      return;
+    }
+  } else if (kind === 'reactor') {
+    if (
+      drawPropImage('prop-reactor', {
+        padScale: 1.12,
+        shadowAlpha: 0.56,
+        glowColor: 'rgba(98, 242, 255, 0.36)',
+      })
+    ) {
+      return;
+    }
+  } else if (kind === 'crate' && era === 'ww2') {
+    if (
+      drawPropImage('prop-crate', {
+        padScale: 1.06,
+        shadowAlpha: 0.48,
+      })
+    ) {
+      return;
+    }
+  }
 
   if (kind === 'wall') {
     // 2.5D south extrusion thickness & soft contact shadow
@@ -1260,7 +1354,7 @@ export function ensureCoverTexture(
 
   const ctx = tex.getContext();
   ctx.scale(texScale, texScale);
-  drawCoverToContext(ctx, kind, era, pad, pad, w, h, variant);
+  drawCoverToContext(ctx, kind, era, pad, pad, w, h, variant, scene);
   tex.refresh();
   return { key, pad, texScale };
 }

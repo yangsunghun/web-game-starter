@@ -18,8 +18,11 @@ export function tryThrowGrenade(
   const dy = world.aimWorldY - player.zone.y;
   const dist = Math.hypot(dx, dy);
   const angle = dist > 4 ? Math.atan2(dy, dx) : player.facing;
-  const speedFactor = clamp(dist / 260, 0.45, 1.05);
-  const speed = world.throwableSpec.throwSpeed * speedFactor;
+  const targetDist = clamp(dist, 75, 460);
+  const fuseSec = Math.max(0.25, world.throwableSpec.fuseMs / 1000);
+  const drag = Math.max(0.1, world.throwableSpec.drag);
+  const travelFactor = Math.max(0.25, (1 - Math.exp(-drag * fuseSec)) / drag);
+  const speed = clamp(targetDist / travelFactor, 150, world.throwableSpec.throwSpeed * 1.25);
 
   world.grenades.push({
     x: player.zone.x + Math.cos(angle) * 20,
@@ -75,7 +78,7 @@ export function updateGrenades(
 
     for (const record of world.coverRecords) {
       const c = record.entity;
-      if (c.destroyed) continue;
+      if (c.destroyed || c.kind !== 'wall') continue;
       if (segmentIntersectsRect(prevX, prevY, g.x, g.y, c)) {
         const dx = Math.abs(prevX - c.x) / (c.width / 2);
         const dy = Math.abs(prevY - c.y) / (c.height / 2);

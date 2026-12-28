@@ -993,7 +993,16 @@ export function drawBattlefieldMarkings(
 
   // Baked directional ambient occlusion ground shadows beneath static structures
   for (const c of mapConfig.covers) {
-    if (c.kind === 'water_block' || c.kind === 'energy_barrier' || c.kind === 'wire') continue;
+    if (
+      c.kind === 'water_block' ||
+      c.kind === 'energy_barrier' ||
+      c.kind === 'wire' ||
+      c.kind === 'wreck' ||
+      c.kind === 'hedgehog' ||
+      c.kind === 'reactor'
+    ) {
+      continue;
+    }
     const left = c.x - c.width / 2;
     const top = c.y - c.height / 2;
     ctx.fillStyle = 'rgba(4, 7, 4, 0.24)';
@@ -1020,6 +1029,7 @@ export function drawBattlefieldMarkings(
       c.width,
       c.height,
       i % 3,
+      scene,
     );
   }
 

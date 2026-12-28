@@ -182,8 +182,8 @@ describe('special enemy archetypes', () => {
   });
 
   it('MG42 기관총수는 점사 휴지 스펙과 진지 고수 AI를 가진다', () => {
-    expect(ROLE_STATS.mg_gunner.burstCount).toBe(8);
-    expect(ROLE_STATS.mg_gunner.burstCooldownMs).toBe(1150);
+    expect(ROLE_STATS.mg_gunner.burstCount).toBe(10);
+    expect(ROLE_STATS.mg_gunner.burstCooldownMs).toBe(950);
     expect(ROLE_STATS.mg_gunner.holdFortress).toBe(true);
 
     const holding = computeUnitDecision(

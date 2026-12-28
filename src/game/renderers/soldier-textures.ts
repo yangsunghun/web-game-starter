@@ -273,3 +273,225 @@ export function ensureDroppedWeaponTexture(scene: Phaser.Scene, weaponId: Weapon
   tex.refresh();
   return key;
 }
+
+function getFallenPalette(era: EraId, team: 'ally' | 'enemy', role: UnitRole) {
+  if (role === 'katana_rusher') {
+    return {
+      uniform: '#5a5042',
+      dark: '#362e24',
+      boot: '#231e19',
+      helm: '#695c48',
+      accent: '#c93a2b',
+    };
+  }
+  if (role === 'cyber_blade') {
+    return {
+      uniform: '#23202d',
+      dark: '#14111a',
+      boot: '#0e0c12',
+      helm: '#2b2538',
+      accent: '#c94dff',
+    };
+  }
+  if (role === 'flamer' || (era === 'ww2' && role === 'mg_gunner')) {
+    return {
+      uniform: '#474f45',
+      dark: '#2c322b',
+      boot: '#1f211e',
+      helm: '#3c423c',
+      accent: '#6b5a3c',
+    };
+  }
+  if (team === 'ally') {
+    if (era === 'future') {
+      return {
+        uniform: '#495a66',
+        dark: '#2b3740',
+        boot: '#1c242b',
+        helm: '#3e5260',
+        accent: '#62f2ff',
+      };
+    }
+    if (era === 'modern') {
+      return {
+        uniform: '#6e664b',
+        dark: '#453f2e',
+        boot: '#2b251c',
+        helm: '#5e563e',
+        accent: '#8e8460',
+      };
+    }
+    return {
+      uniform: '#626745',
+      dark: '#3f432b',
+      boot: '#2e2217',
+      helm: '#4c5436',
+      accent: '#8e825a',
+    };
+  }
+  if (era === 'future') {
+    return {
+      uniform: '#3a3442',
+      dark: '#221e28',
+      boot: '#17141b',
+      helm: '#2f2938',
+      accent: '#ff5247',
+    };
+  }
+  if (era === 'modern') {
+    return {
+      uniform: '#35383c',
+      dark: '#202226',
+      boot: '#16181a',
+      helm: '#2a2d32',
+      accent: '#a84438',
+    };
+  }
+  return {
+    uniform: '#4a5248',
+    dark: '#2d332c',
+    boot: '#1e1f1c',
+    helm: '#353c35',
+    accent: '#75684e',
+  };
+}
+
+export function ensureFallenSoldierTexture(
+  scene: Phaser.Scene,
+  era: EraId,
+  team: 'ally' | 'enemy',
+  role: UnitRole,
+): string | null {
+  const isRobot = role === 'drone' || role === 'spider_bot';
+  const key = isRobot ? `fallen-${role}` : `fallen-${era}-${team}-${role}`;
+  if (scene.textures.exists(key)) return key;
+
+  const w = 64;
+  const h = 38;
+  const tex = scene.textures.createCanvas(key, w * 2, h * 2);
+  if (!tex) return null;
+
+  const ctx = tex.getContext();
+  ctx.scale(2, 2);
+  const cx = w / 2;
+  const cy = h / 2;
+
+  if (isRobot) {
+    ctx.fillStyle = 'rgba(8,8,8,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 1, cy + 2, 16, 12, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#383d42';
+    ctx.lineWidth = 2.6;
+    for (let i = 0; i < 4; i += 1) {
+      const a = 0.4 + i * 1.45;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 13);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#25292d';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ff6b4a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(cx - 2, cy - 1, 3.2, 0, Math.PI * 2);
+    ctx.stroke();
+    tex.refresh();
+    return key;
+  }
+
+  const pal = getFallenPalette(era, team, role);
+  const drawCapsule = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    width: number,
+    color: string,
+    outline = 'rgba(12,13,10,0.78)',
+  ) => {
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = width + 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+
+  // Soft ground shadow beneath sprawled body (+X head, -X feet)
+  ctx.fillStyle = 'rgba(6, 8, 5, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(cx - 1, cy + 2, 24, 11, 0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stretched bent legs and splayed combat boots (-X)
+  drawCapsule(cx - 2, cy - 3.6, cx - 18, cy - 5.8, 5.4, pal.dark);
+  drawCapsule(cx - 2, cy + 3.6, cx - 16.5, cy + 6.4, 5.4, pal.dark);
+  drawCapsule(cx - 19, cy - 6.2, cx - 23.5, cy - 8.4, 4.4, pal.boot);
+  drawCapsule(cx - 17.5, cy + 6.8, cx - 21.8, cy + 9.4, 4.4, pal.boot);
+
+  // Sprawl arms splayed asymmetrically from shoulders
+  drawCapsule(cx + 8, cy - 6.2, cx + 1.5, cy - 13.5, 4.4, pal.uniform);
+  drawCapsule(cx + 8, cy + 6.4, cx + 15.5, cy + 12.6, 4.4, pal.uniform);
+  ctx.fillStyle = '#c4a183';
+  ctx.beginPath();
+  ctx.arc(cx + 0.8, cy - 14.3, 2.0, 0, Math.PI * 2);
+  ctx.arc(cx + 16.4, cy + 13.2, 2.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Torso jacket with shoulder armor shading & webbing belt
+  ctx.fillStyle = pal.uniform;
+  ctx.strokeStyle = 'rgba(12,13,10,0.85)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(cx - 4.5, cy - 7.8, 16.5, 15.6, 4.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 250, 232, 0.14)';
+  ctx.fillRect(cx - 2, cy - 6.4, 12, 5.2);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(cx - 1.5, cy - 7.2, 3.2, 14.4);
+  ctx.fillStyle = 'rgba(16, 15, 12, 0.65)';
+  ctx.fillRect(cx + 1.2, cy - 6.5, 2.2, 13);
+
+  // Slightly turned fallen head & helmet (+X)
+  ctx.fillStyle = '#c29c7d';
+  ctx.beginPath();
+  ctx.arc(cx + 15.8, cy - 0.6, 4.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = pal.helm;
+  ctx.strokeStyle = 'rgba(10,12,10,0.9)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(cx + 16.6, cy - 1.2, 5.4, 5.0, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 15.4, cy - 2.8, 2.6, 1.5, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  if (role === 'katana_rusher') {
+    ctx.strokeStyle = '#d43a2e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx + 13.5, cy - 5.2);
+    ctx.lineTo(cx + 19.5, cy + 2.8);
+    ctx.stroke();
+  } else if (era === 'future') {
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(cx + 19.2, cy - 3.2, 1.8, 4.4);
+  }
+
+  tex.refresh();
+  return key;
+}

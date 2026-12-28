@@ -80,14 +80,14 @@ export const ROLE_STATS: Record<UnitRole, RoleStats> = {
   mg_gunner: {
     maxHp: 115,
     speed: 62,
-    preferredRange: 440,
-    fireIntervalMs: 105,
-    burstCount: 8,
-    burstCooldownMs: 1150,
+    preferredRange: 460,
+    fireIntervalMs: 90,
+    burstCount: 10,
+    burstCooldownMs: 950,
     holdFortress: true,
     bulletSpeed: 540,
-    damage: 7,
-    spreadDeg: 6.5,
+    damage: 6,
+    spreadDeg: 7.0,
     color: 0xffc857,
   },
   katana_rusher: {
@@ -222,6 +222,7 @@ export type AIUnitView = {
   facing: number;
   holdX: number;
   holdY: number;
+  holdPosition?: boolean;
 };
 
 export type AITargetView = {
@@ -314,7 +315,8 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
     } else if (stats.projectileKind === 'arc_grenade') {
       shouldFire = bestDist >= 110 && bestDist <= stats.preferredRange + 160;
     } else {
-      const maxFireRange = Math.min(stats.preferredRange + 120, 520);
+      const maxFireRange =
+        unit.role === 'mg_gunner' ? 540 : Math.min(stats.preferredRange + 120, 520);
       shouldFire = bestHasLos && bestDist <= maxFireRange;
     }
   }
@@ -453,7 +455,7 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
           desireY = wy / wDist;
         }
       }
-    } else if (stats.holdFortress) {
+    } else if (stats.holdFortress || unit.holdPosition) {
       const dx = unit.holdX - unit.x;
       const dy = unit.holdY - unit.y;
       const distToHold = Math.hypot(dx, dy);

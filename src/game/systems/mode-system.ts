@@ -50,9 +50,15 @@ function stepAllyReinforcements(
   let intervalMs = 0;
   let spawnMax = 1;
   if (world.startConfig.mode === 'assault') {
-    targetCount = Math.max(4, mapAllies.length);
-    intervalMs = 6000;
-    spawnMax = 2;
+    if (world.mapConfig.theater === 'beach') {
+      targetCount = 12;
+      intervalMs = 3500;
+      spawnMax = 3;
+    } else {
+      targetCount = Math.max(4, mapAllies.length);
+      intervalMs = 6000;
+      spawnMax = 2;
+    }
   } else if (world.startConfig.mode === 'stealth') {
     targetCount = mapAllies.length;
     intervalMs = 10000;

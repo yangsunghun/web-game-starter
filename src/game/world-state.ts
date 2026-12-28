@@ -234,7 +234,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     goBannerTimerMs: 0,
     spawnFocusTimerMs: 1800,
     minimapCorner: 'tr',
-    squadOrder: 'follow',
+    squadOrder: mapConfig.theater === 'beach' ? 'charge' : 'follow',
     grenadesLeft: throwableSpec.startCount,
     grenadeCooldownMs: 0,
     waveIndex: 0,

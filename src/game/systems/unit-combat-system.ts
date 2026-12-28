@@ -315,7 +315,7 @@ export function applyUnitDamage(
       );
     }
 
-    // Push tumbling corpse that slides to rest and fades gradually
+    // Push tumbling corpse that collapses into a sprawled fallen-soldier pose
     if (world.corpses.length >= 28) world.corpses.shift();
     const slideSpeed = isBlastDeath ? 140 + Math.random() * 80 : 75 + Math.random() * 80;
     const isUnarmedPlayer = unit.isPlayer && world.weaponController.isActiveSlotEmpty();
@@ -326,13 +326,17 @@ export function applyUnitDamage(
       vx: Math.cos(impactAngle) * slideSpeed,
       vy: Math.sin(impactAngle) * slideSpeed,
       angle: unit.facing + (Math.random() - 0.5) * 0.4,
-      spin: (Math.random() > 0.5 ? 1 : -1) * (1.4 + Math.random() * 1.8),
+      fallAngle: impactAngle + (Math.random() - 0.5) * 0.35,
+      spin: (Math.random() > 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.4),
       displaySize: getUnitDisplaySize(unit.role, unit.isPlayer),
       spriteKey: resolveUnitSpriteKey(world.startConfig.era, unit.team, unit.role, isUnarmedPlayer),
+      era: world.startConfig.era,
+      team: unit.team,
+      role: unit.role,
       isRobot,
       charred,
       ageMs: 0,
-      collapseMs: 280,
+      collapseMs: 340,
       maxLifeMs: 22000,
       bloodPoolRadius: 0,
       maxBloodPoolRadius: isRobot ? 16 : 19 + Math.random() * 9,

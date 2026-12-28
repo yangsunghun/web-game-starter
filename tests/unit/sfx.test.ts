@@ -34,9 +34,6 @@ describe('SoundEngine and SFX manifest', () => {
     for (const key of [
       'hit_ally',
       'body_fall',
-      'hurt_male',
-      'death_male_1',
-      'death_male_2',
       'war_cry',
       'ui_tick',
       'ui_confirm',

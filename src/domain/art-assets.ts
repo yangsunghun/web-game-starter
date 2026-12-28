@@ -2,6 +2,10 @@ import coverArtUrl from '../assets/cover-art.jpg';
 import eraFutureUrl from '../assets/era-future.jpg';
 import eraModernUrl from '../assets/era-modern.jpg';
 import eraWw2Url from '../assets/era-ww2.jpg';
+import propCrateUrl from '../assets/props/prop_crate.png';
+import propHedgehogUrl from '../assets/props/prop_hedgehog.png';
+import propReactorUrl from '../assets/props/prop_reactor.png';
+import propTankWreckUrl from '../assets/props/prop_tank_wreck.png';
 import portraitAriaUrl from '../assets/portraits/aria.jpg';
 import portraitAriaSmileUrl from '../assets/portraits/aria_smile.jpg';
 import portraitElenaUrl from '../assets/portraits/elena.jpg';
@@ -125,4 +129,13 @@ export const UNIT_SPRITE_URLS: Record<UnitSpriteKey, string> = {
   enemy_cyber: unitEnemyCyberUrl,
   enemy_drone: unitEnemyDroneUrl,
   enemy_spider: unitEnemySpiderUrl,
+};
+
+export type PropSpriteKey = 'tank_wreck' | 'hedgehog' | 'reactor' | 'crate';
+
+export const PROP_SPRITE_URLS: Record<PropSpriteKey, string> = {
+  tank_wreck: propTankWreckUrl,
+  hedgehog: propHedgehogUrl,
+  reactor: propReactorUrl,
+  crate: propCrateUrl,
 };

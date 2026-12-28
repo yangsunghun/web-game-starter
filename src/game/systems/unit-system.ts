@@ -68,7 +68,12 @@ export function spawnUnit(
   x: number,
   y: number,
   isPlayer: boolean,
-  opts?: { hvt?: boolean; facing?: number; patrol?: readonly { x: number; y: number }[] },
+  opts?: {
+    hvt?: boolean;
+    facing?: number;
+    patrol?: readonly { x: number; y: number }[];
+    holdPosition?: boolean;
+  },
 ): UnitActor {
   const stats = ROLE_STATS[role];
   const radius = isPlayer
@@ -140,6 +145,7 @@ export function spawnUnit(
     navWaypointX: x,
     navWaypointY: y,
     navRefreshMs: 0,
+    holdPosition: Boolean(opts?.holdPosition),
   };
   world.units.push(actor);
   return actor;
@@ -154,6 +160,7 @@ export function spawnWave(world: BattleWorldState, ctx: BattleSystemContext, ind
       hvt: spawn.hvt,
       facing: spawn.facing,
       patrol: spawn.patrol,
+      holdPosition: spawn.holdPosition,
     });
   }
 }
@@ -559,6 +566,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         facing: unit.facing,
         holdX: unit.holdX,
         holdY: unit.holdY,
+        holdPosition: unit.holdPosition,
       },
       {
         player: { x: player.zone.x, y: player.zone.y },
@@ -590,6 +598,25 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
           const wd = Math.hypot(wx, wy) || 1;
           decision = { ...decision, moveX: wx / wd, moveY: wy / wd };
         }
+      }
+    }
+
+    // In Assault mode after enemies are cleared, charge allies push toward the capture zone.
+    if (
+      unit.team === 'ally' &&
+      world.captureActive &&
+      world.mapConfig.captureZone &&
+      world.squadOrder === 'charge' &&
+      !decision.shouldFire
+    ) {
+      const cz = world.mapConfig.captureZone;
+      const d = Math.hypot(cz.x - unit.zone.x, cz.y - unit.zone.y);
+      if (d > 48) {
+        const wp = resolveUnitSteerTarget(world, unit, cz.x, cz.y);
+        const wx = wp.x - unit.zone.x;
+        const wy = wp.y - unit.zone.y;
+        const wd = Math.hypot(wx, wy) || 1;
+        decision = { ...decision, moveX: wx / wd, moveY: wy / wd };
       }
     }
 

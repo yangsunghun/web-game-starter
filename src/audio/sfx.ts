@@ -616,21 +616,17 @@ export class SoundEngine {
 
   playAllyHit(isPlayer = false): void {
     if (this.muted) return;
-    const hitPlayed = this.playSample('hit_ally', {
-      volume: isPlayer ? 0.42 : 0.22,
-      rate: isPlayer ? 0.96 : 1.04,
-      rateJitter: 0.08,
-      minIntervalMs: isPlayer ? 90 : 140,
-    });
-    const hurtPlayed = this.playSample('hurt_male', {
-      volume: isPlayer ? 0.34 : 0.16,
-      rate: isPlayer ? 1.0 : 0.94,
-      rateJitter: 0.07,
-      minIntervalMs: 320,
-    });
-    if (!hitPlayed && !hurtPlayed) {
-      this.playNoiseBurst(0.07, isPlayer ? 0.11 : 0.06, 'lowpass', 680, 220);
+    if (
+      this.playSample('hit_ally', {
+        volume: isPlayer ? 0.44 : 0.22,
+        rate: isPlayer ? 0.96 : 1.05,
+        rateJitter: 0.08,
+        minIntervalMs: isPlayer ? 90 : 140,
+      })
+    ) {
+      return;
     }
+    this.playNoiseBurst(0.06, isPlayer ? 0.1 : 0.05, 'lowpass', 620, 200);
   }
 
   playUnitDeath(isRobot = false, isAlly = false): void {
@@ -653,23 +649,20 @@ export class SoundEngine {
       }
       return;
     }
-    const key: SfxKey = Math.random() < 0.5 ? 'death_male_1' : 'death_male_2';
-    const voiced = this.playSample(key, {
-      volume: isAlly ? 0.28 : 0.36,
-      rate: isAlly ? 0.96 : 1.02,
-      rateJitter: 0.08,
+    const thud = this.playSample('body_fall', {
+      volume: isAlly ? 0.24 : 0.34,
+      rate: 0.98,
+      rateJitter: 0.12,
       minIntervalMs: 110,
     });
-    setTimeout(() => {
-      this.playSample('body_fall', {
-        volume: isAlly ? 0.22 : 0.28,
-        rate: 0.98,
-        rateJitter: 0.09,
-        minIntervalMs: 120,
-      });
-    }, 140);
-    if (!voiced) {
-      this.playNoiseBurst(0.16, 0.1, 'lowpass', 540, 140);
+    this.playSample('hit_cover', {
+      volume: 0.14,
+      rate: 0.82,
+      rateJitter: 0.1,
+      minIntervalMs: 110,
+    });
+    if (!thud) {
+      this.playNoiseBurst(0.12, 0.08, 'lowpass', 480, 140);
     }
   }
 

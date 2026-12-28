@@ -360,7 +360,7 @@ export const WW2_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         leftNpc: { id: 'elena', expression: 'neutral' },
         rightNpc: { id: 'marco', expression: 'serious' },
         activeSide: 'right',
-        text: '전면 MG42 토치카와 참호 기관총이 해변을 쓸어버리고 있다. 장애물과 전차 잔해를 따라 점사 휴지 틈에 전진하고, 수류탄이나 측면 우회로 토치카를 날려버려라.',
+        text: '적 수비대가 요새와 참호 제자리에서 MG42 기관총탄을 퍼붓고 있다. 상륙 부대와 함께 엄폐물을 타고 전진해 수류탄으로 기관총 진지를 날려버려라.',
       },
     ],
   },

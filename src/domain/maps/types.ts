@@ -43,6 +43,7 @@ export type UnitSpawn = {
   hvt?: boolean;
   facing?: number;
   patrol?: readonly { x: number; y: number }[];
+  holdPosition?: boolean;
 };
 
 export type CaptureZoneConfig = {

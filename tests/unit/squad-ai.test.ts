@@ -135,4 +135,32 @@ describe('squad-ai', () => {
     );
     expect(decision.moveY).toBeLessThan(-0.3);
   });
+
+  it('holdPosition이 켜진 일반 적군은 플레이어를 쫓아가지 않고 제자리에서 사격한다', () => {
+    for (const role of ['rifleman', 'sniper'] as const) {
+      const decision = computeUnitDecision(
+        {
+          id: 12,
+          team: 'enemy',
+          role,
+          x: 400,
+          y: 300,
+          radius: 14,
+          facing: Math.PI / 2,
+          holdX: 400,
+          holdY: 300,
+          holdPosition: true,
+        },
+        {
+          player: { x: 400, y: 720 },
+          order: 'follow',
+          enemies: [{ id: 1, x: 400, y: 720 }],
+          allies: [],
+          hasLineOfSight: () => true,
+        },
+      );
+      expect(Math.hypot(decision.moveX, decision.moveY), role).toBeCloseTo(0);
+      expect(decision.shouldFire, role).toBe(true);
+    }
+  });
 });
