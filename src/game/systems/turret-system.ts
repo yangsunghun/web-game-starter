@@ -16,6 +16,9 @@ export function updateTurrets(
 ): void {
   for (const turret of world.turrets) {
     if (turret.flashMs > 0) turret.flashMs = Math.max(0, turret.flashMs - dtMs);
+    if (turret.recoilOffset > 0) {
+      turret.recoilOffset = Math.max(0, turret.recoilOffset - dtMs / 110);
+    }
     turret.cooldownMs -= dtMs;
 
     let bestEnemy: UnitActor | null = null;
@@ -35,21 +38,31 @@ export function updateTurrets(
     if (!bestEnemy) continue;
     turret.angle = Math.atan2(bestEnemy.zone.y - turret.y, bestEnemy.zone.x - turret.x);
     if (turret.cooldownMs <= 0) {
-      turret.cooldownMs = 290;
+      const isFuture = world.startConfig.era === 'future';
+      const spreadDeg = 3.2;
+      const jitter = ((Math.random() - 0.5) * spreadDeg * Math.PI) / 180;
+      const shotAngle = turret.angle + jitter;
       turret.flashMs = 55;
-      const mx = turret.x + Math.cos(turret.angle) * 22;
-      const my = turret.y + Math.sin(turret.angle) * 22;
-      ctx.sound.playTurretFire();
+      turret.recoilOffset = 1;
+      const mx = turret.x + Math.cos(shotAngle) * 28;
+      const my = turret.y + Math.sin(shotAngle) * 28;
+      if (isFuture) {
+        ctx.sound.playTurretFire();
+      } else {
+        ctx.sound.playWeaponFire('mg42');
+      }
       world.projectiles.push({
         team: 'ally',
         kind: 'bullet',
         x: mx,
         y: my,
-        vx: Math.cos(turret.angle) * 500,
-        vy: Math.sin(turret.angle) * 500,
+        originX: turret.x,
+        originY: turret.y,
+        vx: Math.cos(shotAngle) * 580,
+        vy: Math.sin(shotAngle) * 580,
         damage: turret.damage,
         radius: 3,
-        color: 0x62f2ff,
+        color: isFuture ? 0x62f2ff : 0xffd470,
         distanceTraveled: 0,
         maxRange: turret.range + 60,
         pierceLeft: 0,
@@ -59,11 +72,41 @@ export function updateTurrets(
         blastRadius: 0,
         burnDps: 0,
         burnDurationMs: 0,
-        knockback: 28,
+        knockback: 26,
         trailTimerMs: 0,
         homingTurnRate: 0,
         overclocked: false,
       });
+      world.muzzleFlashes.push({
+        x: mx,
+        y: my,
+        angle: shotAngle,
+        lifeMs: 52,
+        maxLifeMs: 52,
+        color: isFuture ? 0x9ef7ff : 0xffdc7a,
+        size: 12,
+      });
+      const ejectAngle = turret.angle + Math.PI / 2 + (Math.random() - 0.5) * 0.45;
+      const ejectSpeed = 60 + Math.random() * 50;
+      world.shellCasings.push({
+        x: turret.x + Math.cos(turret.angle) * 4,
+        y: turret.y + Math.sin(turret.angle) * 4,
+        vx: Math.cos(ejectAngle) * ejectSpeed,
+        vy: Math.sin(ejectAngle) * ejectSpeed,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 16,
+        lifeMs: 2600,
+        maxLifeMs: 2600,
+      });
+      if (world.shellCasings.length > 45) world.shellCasings.shift();
+
+      turret.burstShotsLeft -= 1;
+      if (turret.burstShotsLeft > 0) {
+        turret.cooldownMs = 95 * (0.92 + Math.random() * 0.16);
+      } else {
+        turret.burstShotsLeft = 6;
+        turret.cooldownMs = 620;
+      }
     }
   }
 

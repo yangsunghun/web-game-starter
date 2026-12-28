@@ -235,6 +235,8 @@ export type TurretActor = {
   range: number;
   damage: number;
   flashMs: number;
+  burstShotsLeft: number;
+  recoilOffset: number;
 };
 
 export type DroppedWeapon = {

@@ -251,12 +251,21 @@ export function buyUpgrade(
           angle: 0,
           cooldownMs: 220,
           range: 640,
-          damage: 14,
+          damage: 9,
           flashMs: 0,
+          burstShotsLeft: 6,
+          recoilOffset: 0,
         });
-        spawnSparks(world, pad.x, pad.y, 0x62f2ff, 12, 160);
+        spawnSparks(
+          world,
+          pad.x,
+          pad.y,
+          world.startConfig.era === 'future' ? 0x62f2ff : 0xffc86b,
+          12,
+          160,
+        );
       }
-      ctx.onAnnounce(`자동 포탑 ${world.economy.turretsBuilt}호기가 가동되었습니다.`);
+      ctx.onAnnounce(`거치 기관총 ${world.economy.turretsBuilt}호기가 배치되었습니다.`);
       break;
     }
     case 'firepower': {

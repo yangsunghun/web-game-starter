@@ -61,7 +61,7 @@ export function buildUpgradesHud(
     },
     {
       id: 'turret',
-      label: '자동 포탑',
+      label: '거치 기관총',
       cost: getUpgradeCost(economy, 'turret'),
       enabled: canPurchaseUpgrade(economy, 'turret', alliesAlive),
       detail: `${economy.turretsBuilt}/${economy.maxTurrets}`,

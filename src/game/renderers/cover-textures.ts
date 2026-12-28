@@ -1596,3 +1596,171 @@ export function ensureBarricadeTexture(
   tex.refresh();
   return { key, pad, texScale };
 }
+
+export function ensureMgEmplacementTexture(
+  scene: Phaser.Scene,
+  era: EraId,
+): CoverTextureInfo | null {
+  const w = 68;
+  const h = 48;
+  const pad = 0;
+  const texScale = 3;
+  const key = `mg-emplacement-${era}`;
+  if (scene.textures.exists(key)) return { key, pad, texScale };
+
+  const tex = scene.textures.createCanvas(key, w * texScale, h * texScale);
+  if (!tex) return null;
+
+  const ctx = tex.getContext();
+  ctx.scale(texScale, texScale);
+  const isFuture = era === 'future';
+  const px = Math.round(w * 0.42);
+  const py = Math.round(h / 2);
+
+  // Ground contact shadow
+  ctx.fillStyle = 'rgba(6, 8, 5, 0.44)';
+  ctx.beginPath();
+  ctx.ellipse(px + 2, py + 4, 24, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Heavy tripod legs (rear left/right + forward)
+  const legs: readonly [number, number, number, number][] = [
+    [px, py, px - 16, py - 15],
+    [px, py, px - 16, py + 15],
+    [px + 2, py, px + 18, py],
+  ];
+  for (const [x1, y1, x2, y2] of legs) {
+    ctx.strokeStyle = 'rgba(12, 13, 10, 0.9)';
+    ctx.lineWidth = 4.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.strokeStyle = isFuture ? '#334552' : '#4a4f46';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    // Foot spade pad
+    ctx.fillStyle = '#242722';
+    ctx.beginPath();
+    ctx.arc(x2, y2, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Left-side olive ammo box & brass belt feeding into receiver
+  ctx.fillStyle = 'rgba(8, 10, 7, 0.45)';
+  ctx.fillRect(px - 10, py - 17, 13, 9);
+  ctx.fillStyle = isFuture ? '#2e3f4d' : '#4e5938';
+  ctx.strokeStyle = '#141712';
+  ctx.lineWidth = 1;
+  roundRectPath(ctx, px - 11, py - 18, 13, 9, 1.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = isFuture ? '#62f2ff' : '#d9b44f';
+  for (let bx = px - 7; bx <= px - 1; bx += 2.2) {
+    ctx.fillRect(bx, py - 10, 1.5, 6.8);
+  }
+
+  // Central pivot ring & bolt
+  ctx.fillStyle = '#292e2b';
+  ctx.strokeStyle = '#121512';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#757e78';
+  ctx.beginPath();
+  ctx.arc(px - 0.5, py - 0.5, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rear spade grips
+  ctx.strokeStyle = '#151814';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(px - 10, py - 5);
+  ctx.lineTo(px - 16, py - 5);
+  ctx.moveTo(px - 10, py + 5);
+  ctx.lineTo(px - 16, py + 5);
+  ctx.moveTo(px - 16, py - 6.5);
+  ctx.lineTo(px - 16, py + 6.5);
+  ctx.stroke();
+  ctx.strokeStyle = '#5c4128';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(px - 16, py - 6);
+  ctx.lineTo(px - 16, py + 6);
+  ctx.stroke();
+
+  // Heavy MG receiver body with rivets
+  const recGrad = ctx.createLinearGradient(0, py - 4.5, 0, py + 4.5);
+  if (isFuture) {
+    recGrad.addColorStop(0, '#62788a');
+    recGrad.addColorStop(0.5, '#394a57');
+    recGrad.addColorStop(1, '#1f2830');
+  } else {
+    recGrad.addColorStop(0, '#68706e');
+    recGrad.addColorStop(0.45, '#393e3d');
+    recGrad.addColorStop(1, '#1f2322');
+  }
+  ctx.fillStyle = recGrad;
+  ctx.strokeStyle = '#121514';
+  ctx.lineWidth = 1.1;
+  roundRectPath(ctx, px - 10, py - 4.4, 21, 8.8, 1.8);
+  ctx.fill();
+  ctx.stroke();
+  drawRivets(
+    ctx,
+    [
+      [px - 6, py - 2.6],
+      [px - 6, py + 2.6],
+      [px + 6, py - 2.6],
+      [px + 6, py + 2.6],
+    ],
+    0.85,
+  );
+
+  // Small angled frontal gun shield
+  ctx.fillStyle = isFuture ? '#3a4e5e' : '#565d4f';
+  ctx.strokeStyle = '#141712';
+  ctx.lineWidth = 1;
+  roundRectPath(ctx, px + 8, py - 11.5, 4.2, 23, 1.4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(220, 230, 215, 0.28)';
+  ctx.fillRect(px + 9, py - 10.5, 1.2, 21);
+
+  // Perforated heavy barrel shroud + muzzle flash hider
+  const barrelGrad = ctx.createLinearGradient(0, py - 2.6, 0, py + 2.6);
+  barrelGrad.addColorStop(0, '#78828a');
+  barrelGrad.addColorStop(0.5, '#353b40');
+  barrelGrad.addColorStop(1, '#1b1f22');
+  ctx.fillStyle = barrelGrad;
+  ctx.strokeStyle = '#121414';
+  ctx.lineWidth = 0.9;
+  roundRectPath(ctx, px + 11, py - 2.7, 19, 5.4, 1);
+  ctx.fill();
+  ctx.stroke();
+
+  if (isFuture) {
+    ctx.fillStyle = 'rgba(98, 242, 255, 0.78)';
+    ctx.fillRect(px + 13, py - 0.8, 14.5, 1.6);
+  } else {
+    ctx.fillStyle = '#16181a';
+    for (let vx = px + 13.5; vx < px + 27; vx += 3.2) {
+      ctx.fillRect(vx, py - 1.4, 1.6, 2.8);
+    }
+  }
+  ctx.fillStyle = '#24292e';
+  roundRectPath(ctx, px + 29, py - 3.2, 7.2, 6.4, 1.2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(225, 238, 248, 0.45)';
+  ctx.fillRect(px + 12, py - 1.8, 16, 0.8);
+
+  tex.refresh();
+  return { key, pad, texScale };
+}

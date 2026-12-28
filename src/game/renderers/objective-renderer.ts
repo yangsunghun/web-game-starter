@@ -178,39 +178,18 @@ export function renderObjectives(
 
   for (let i = 0; i < (mapConfig.turretPads?.length ?? 0); i += 1) {
     const pad = mapConfig.turretPads![i]!;
-    g.fillStyle(0x0a0d0a, 0.42);
-    g.fillCircle(pad.x + 2, pad.y + 3, 21);
-    g.fillStyle(0x2a332d, 0.9);
+    const isFuture = input.theme.id === 'future';
+    // Military emplacement pit / sandbagged ring (future keeps subtle cyan dock)
+    g.fillStyle(0x0a0d0a, 0.45);
+    g.fillCircle(pad.x + 2, pad.y + 3, 22);
+    g.fillStyle(isFuture ? 0x22303a : 0x2d291f, 0.92);
     g.fillCircle(pad.x, pad.y, 20);
-    g.lineStyle(2, 0x62f2ff, 0.45);
+    g.lineStyle(2.4, isFuture ? 0x4ca6ba : 0x7d6d4b, 0.72);
     g.strokeCircle(pad.x, pad.y, 19);
-    g.lineStyle(1, 0x62f2ff, 0.25);
+    g.lineStyle(1.3, isFuture ? 0x62f2ff : 0xd4b675, 0.42);
     g.strokeCircle(pad.x, pad.y, 11);
-  }
-
-  for (const turret of input.turrets) {
-    g.fillStyle(0x070a08, 0.42);
-    g.fillCircle(turret.x + 3, turret.y + 4, 17);
-    g.fillStyle(0x283840, 1);
-    g.fillCircle(turret.x, turret.y, 16);
-    g.fillStyle(0x465d68, 1);
-    g.fillCircle(turret.x - 1, turret.y - 1, 12.5);
-    g.lineStyle(1.8, 0x62f2ff, 0.85);
-    g.strokeCircle(turret.x, turret.y, 16);
-    const cos = Math.cos(turret.angle);
-    const sin = Math.sin(turret.angle);
-    const px = -sin * 4;
-    const py = cos * 4;
-    g.lineStyle(4.5, 0x1a2429, 0.95);
-    g.lineBetween(turret.x + px, turret.y + py, turret.x + px + cos * 23, turret.y + py + sin * 23);
-    g.lineBetween(turret.x - px, turret.y - py, turret.x - px + cos * 23, turret.y - py + sin * 23);
-    g.lineStyle(2.5, turret.flashMs > 0 ? 0xffffff : 0xc6f0ff, 1);
-    g.lineBetween(turret.x + px, turret.y + py, turret.x + px + cos * 22, turret.y + py + sin * 22);
-    g.lineBetween(turret.x - px, turret.y - py, turret.x - px + cos * 22, turret.y - py + sin * 22);
-    g.fillStyle(0x62f2ff, 0.98);
-    g.fillCircle(turret.x, turret.y, 5.2);
-    g.fillStyle(0xd9ffff, 0.95);
-    g.fillCircle(turret.x - 1, turret.y - 1, 2.2);
+    g.lineBetween(pad.x - 7, pad.y, pad.x + 7, pad.y);
+    g.lineBetween(pad.x, pad.y - 7, pad.x, pad.y + 7);
   }
 
   for (const unit of input.units) {

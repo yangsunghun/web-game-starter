@@ -30,7 +30,7 @@ export function createHudView(
   function initUpgradeButtons() {
     const specs: { id: UpgradeId; label: string }[] = [
       { id: 'reinforce', label: '분대 증원' },
-      { id: 'turret', label: '자동 포탑' },
+      { id: 'turret', label: '거치 기관총' },
       { id: 'firepower', label: '화력 강화' },
       { id: 'supply', label: '응급 보급' },
     ];

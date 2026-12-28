@@ -14,7 +14,11 @@ import { bindBattleInput } from './battle-input';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, resolveTacticalZoom } from '../core/render-scale';
 import { drawTacticalCover } from './renderers/cover-renderer';
-import { ensureBarricadeTexture, ensureCoverTexture } from './renderers/cover-textures';
+import {
+  ensureBarricadeTexture,
+  ensureCoverTexture,
+  ensureMgEmplacementTexture,
+} from './renderers/cover-textures';
 import {
   renderCrosshair as drawCrosshair,
   renderEffects as drawEffects,
@@ -79,6 +83,7 @@ export class BattleScene extends Phaser.Scene {
   private corpseSprites = new Map<number, Phaser.GameObjects.Image>();
   private unitSprites = new Map<number, Phaser.GameObjects.Image>();
   private dropSprites = new Map<number, Phaser.GameObjects.Image>();
+  private turretSprites = new Map<number, Phaser.GameObjects.Image>();
   private barricadeSprite?: Phaser.GameObjects.Image;
   private barricadeDamageStage: 0 | 1 | 2 = 0;
   private floatingTextPool: Phaser.GameObjects.Text[] = [];
@@ -161,6 +166,7 @@ export class BattleScene extends Phaser.Scene {
     this.corpseSprites.clear();
     this.unitSprites.clear();
     this.dropSprites.clear();
+    this.turretSprites.clear();
     this.barricadeSprite = undefined;
     this.barricadeDamageStage = 0;
     this.floatingTextPool = [];
@@ -920,6 +926,38 @@ export class BattleScene extends Phaser.Scene {
       meleeCooldownMs: w.meleeCooldownMs,
       timeNowMs: this.time.now,
     });
+
+    // Sync mounted MG emplacement sprites (pivot-centered rotation + firing recoil)
+    const liveTurretIds = new Set<number>();
+    const mgTex =
+      w.turrets.length > 0 ? ensureMgEmplacementTexture(this, this.startConfig.era) : null;
+    for (const turret of w.turrets) {
+      if (!mgTex) break;
+      liveTurretIds.add(turret.id);
+      let sprite = this.turretSprites.get(turret.id);
+      if (!sprite) {
+        sprite = this.add
+          .image(turret.x, turret.y, mgTex.key)
+          .setOrigin(0.42, 0.5)
+          .setScale(1 / mgTex.texScale)
+          .setDepth(4.5);
+        this.turretSprites.set(turret.id, sprite);
+        this.uiCamera.ignore(sprite);
+      }
+      const recoil = turret.recoilOffset * 3.5;
+      sprite
+        .setPosition(
+          turret.x - Math.cos(turret.angle) * recoil,
+          turret.y - Math.sin(turret.angle) * recoil,
+        )
+        .setRotation(turret.angle);
+    }
+    for (const [id, sprite] of this.turretSprites) {
+      if (!liveTurretIds.has(id)) {
+        sprite.destroy();
+        this.turretSprites.delete(id);
+      }
+    }
   }
 
   private renderUnits(): void {
