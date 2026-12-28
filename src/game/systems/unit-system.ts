@@ -60,6 +60,34 @@ export function resolveUnitWeapon(world: BattleWorldState, role: UnitRole): Weap
       : 'rifle';
 }
 
+export type AllyCombatTuning = {
+  hpMult: number;
+  damageMult: number;
+  fireIntervalMult: number;
+  extraSpreadDeg: number;
+};
+
+export function getAllyCombatTuning(
+  team: 'ally' | 'enemy',
+  isPlayer: boolean,
+  theater: string,
+): AllyCombatTuning {
+  if (team === 'ally' && !isPlayer && theater === 'beach') {
+    return {
+      hpMult: 0.45,
+      damageMult: 0.18,
+      fireIntervalMult: 1.35,
+      extraSpreadDeg: 5,
+    };
+  }
+  return {
+    hpMult: 1,
+    damageMult: 1,
+    fireIntervalMult: 1,
+    extraSpreadDeg: 0,
+  };
+}
+
 export function spawnUnit(
   world: BattleWorldState,
   ctx: BattleSystemContext,
@@ -90,7 +118,11 @@ export function spawnUnit(
     : opts?.hvt
       ? Math.round(stats.maxHp * 0.85)
       : stats.maxHp;
-  const maxHp = team === 'enemy' ? Math.round(baseMaxHp * world.difficulty.enemyHpMult) : baseMaxHp;
+  const tuning = getAllyCombatTuning(team, isPlayer, world.mapConfig.theater);
+  const maxHp =
+    team === 'enemy'
+      ? Math.round(baseMaxHp * world.difficulty.enemyHpMult)
+      : Math.max(15, Math.round(baseMaxHp * tuning.hpMult));
   const maxShieldHp =
     team === 'enemy' && stats.personalShieldMax
       ? Math.round(stats.personalShieldMax * world.difficulty.enemyHpMult)
@@ -796,8 +828,10 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         continue;
       }
       unit.recoilOffset = 0.85;
-      const fireRateMult = unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1;
-      const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : 1;
+      const tuning = getAllyCombatTuning(unit.team, unit.isPlayer, world.mapConfig.theater);
+      const fireRateMult =
+        unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1 / tuning.fireIntervalMult;
+      const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : tuning.damageMult;
       if (stats.burstCount && stats.burstCooldownMs) {
         unit.burstShotsLeft -= 1;
         if (unit.burstShotsLeft > 0) {
@@ -814,7 +848,8 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       if (unit.role === 'mg_gunner') {
         ctx.sound.playWeaponFire('mg42');
       }
-      const jitter = ((Math.random() - 0.5) * stats.spreadDeg * Math.PI) / 180;
+      const jitter =
+        ((Math.random() - 0.5) * (stats.spreadDeg + tuning.extraSpreadDeg) * Math.PI) / 180;
       const angle = unit.facing + jitter;
       const mx = unit.zone.x + Math.cos(angle) * (unit.radius + 14);
       const my = unit.zone.y + Math.sin(angle) * (unit.radius + 14);
@@ -835,7 +870,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         originY: unit.zone.y,
         vx: Math.cos(angle) * stats.bulletSpeed,
         vy: Math.sin(angle) * stats.bulletSpeed,
-        damage: Math.round(stats.damage * dmgMult),
+        damage: Math.max(1, Math.round(stats.damage * dmgMult)),
         radius:
           projKind === 'flame' ? 9 : unit.role === 'heavy' || projKind === 'arc_grenade' ? 6 : 3,
         color:

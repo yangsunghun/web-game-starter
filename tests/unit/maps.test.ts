@@ -419,5 +419,12 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
         expect(e.holdPosition, `${e.role} (${e.x},${e.y}) holdPosition`).toBe(true);
       }
     }
+
+    expect(map.difficulty).toBeDefined();
+    expect(map.difficulty!.enemyHpMult).toBeGreaterThanOrEqual(1.4);
+    expect(map.difficulty!.enemyDamageMult).toBeGreaterThanOrEqual(1.2);
+    expect(map.difficulty!.enemyFireRateMult).toBeGreaterThanOrEqual(1.1);
+    const wave1Grenadiers = (map.waves[0] ?? []).filter((e) => e.role === 'grenadier');
+    expect(wave1Grenadiers.length).toBeGreaterThanOrEqual(2);
   });
 });

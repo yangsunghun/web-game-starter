@@ -51,9 +51,9 @@ function stepAllyReinforcements(
   let spawnMax = 1;
   if (world.startConfig.mode === 'assault') {
     if (world.mapConfig.theater === 'beach') {
-      targetCount = 12;
-      intervalMs = 3500;
-      spawnMax = 3;
+      targetCount = 10;
+      intervalMs = 4500;
+      spawnMax = 2;
     } else {
       targetCount = Math.max(4, mapAllies.length);
       intervalMs = 6000;
@@ -261,7 +261,16 @@ export function updateModeState(
     }
   }
 
-  const res = stepCaptureZone(world.captureProgress, alliesInside, enemiesInside, dtMs);
+  const playerInside = Boolean(
+    world.playerUnit?.alive &&
+    Math.hypot(world.playerUnit.zone.x - cz.x, world.playerUnit.zone.y - cz.y) <= cz.radius,
+  );
+  const res = stepCaptureZone(
+    world.captureProgress,
+    playerInside ? alliesInside : 0,
+    enemiesInside,
+    dtMs,
+  );
   world.captureProgress = res.progress;
   world.captureContested = res.contested;
   if (res.captured) {
