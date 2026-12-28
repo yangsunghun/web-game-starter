@@ -246,9 +246,7 @@ function renderBriefing() {
 function setState(next: PlayState, detail = '') {
   state.playState = next;
   input.setEnabled(next === 'playing');
-  sound.setBgmMode(
-    next === 'briefing' ? 'lobby' : next === 'playing' || next === 'countdown' ? 'battle' : 'none',
-  );
+  sound.setLobbyBgmActive(next === 'briefing');
   hudView.applyPlayState(next, state.pendingNextStageId, detail);
 }
 

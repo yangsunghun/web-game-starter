@@ -18,6 +18,7 @@ const KILL_GOLD: Record<UnitRole, number> = {
   assault: 45,
   sniper: 60,
   heavy: 120,
+  mg_gunner: 95,
   katana_rusher: 50,
   flamer: 85,
   grenadier: 75,

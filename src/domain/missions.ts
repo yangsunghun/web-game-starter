@@ -67,6 +67,7 @@ const ROLE_LABELS: Record<UnitRole, string> = {
   assault: '돌격병',
   sniper: '저격수',
   heavy: '중화기병',
+  mg_gunner: 'MG42 기관총수',
   katana_rusher: '발도 돌격병',
   flamer: '화염방사병',
   grenadier: '유탄수',

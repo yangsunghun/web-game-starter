@@ -454,14 +454,31 @@ export function updateProjectiles(
         if (!et.alive) continue;
         const thit = segmentCircleHit(prevX, prevY, p.x, p.y, et.x, et.y, 18 + p.radius);
         if (!thit.hit) continue;
+        if (p.blastRadius > 0) {
+          triggerExplosion(
+            world,
+            ctx,
+            et.x,
+            et.y,
+            p.blastRadius,
+            p.damage,
+            p.coverDamageMultiplier,
+            p.knockback,
+            true,
+            'explosion',
+          );
+          hitTurret = true;
+          break;
+        }
         et.hp -= p.damage;
         et.flashMs = 80;
-        spawnSparks(world, et.x, et.y, 0x62f2ff, 5, 160);
+        spawnSparks(world, et.x, et.y, et.kind === 'mg42_nest' ? 0xffc86b : 0x62f2ff, 5, 160);
         ctx.sound.playHit(true);
         if (et.hp <= 0) {
           et.alive = false;
           world.kills += 1;
           world.score += 180;
+          world.runStats.kills += 1;
           spawnSparks(world, et.x, et.y, 0xff9a33, 18, 250);
         }
         hitTurret = true;

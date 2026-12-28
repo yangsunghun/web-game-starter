@@ -149,10 +149,12 @@ export type UnitActor = {
   telegraphTargetX: number;
   telegraphTargetY: number;
   cloaked: boolean;
+  burstShotsLeft: number;
 };
 
 export type EnemyTurretActor = {
   id: number;
+  kind: 'security' | 'mg42_nest';
   x: number;
   y: number;
   baseAngle: number;
@@ -162,6 +164,12 @@ export type EnemyTurretActor = {
   range: number;
   hp: number;
   maxHp: number;
+  damage: number;
+  fireIntervalMs: number;
+  burstCount: number;
+  burstShotsLeft: number;
+  burstCooldownMs: number;
+  spreadDeg: number;
   cooldownMs: number;
   flashMs: number;
   locked: boolean;

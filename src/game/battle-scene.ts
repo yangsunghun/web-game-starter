@@ -411,9 +411,18 @@ export class BattleScene extends Phaser.Scene {
     this.world.coverDirty = true;
 
     for (const et of this.world.mapConfig.enemyTurrets ?? []) {
-      const turretHp = this.world.difficulty.turretHp ?? 95;
+      const kind = et.kind ?? (this.startConfig.era === 'ww2' ? 'mg42_nest' : 'security');
+      const isMg42 = kind === 'mg42_nest';
+      const turretHp = et.hp ?? (isMg42 ? 145 : (this.world.difficulty.turretHp ?? 95));
+      const damage = et.damage ?? (isMg42 ? 7 : (this.world.difficulty.turretDamage ?? 11));
+      const fireIntervalMs =
+        et.fireIntervalMs ?? (isMg42 ? 95 : (this.world.difficulty.turretFireIntervalMs ?? 360));
+      const burstCount = et.burstCount ?? (isMg42 ? 9 : 0);
+      const burstCooldownMs = et.burstCooldownMs ?? (isMg42 ? 1150 : 0);
+      const spreadDeg = isMg42 ? 6.5 : 0;
       this.world.enemyTurrets.push({
         id: this.world.nextId++,
+        kind,
         x: et.x,
         y: et.y,
         baseAngle: et.baseAngle,
@@ -423,6 +432,12 @@ export class BattleScene extends Phaser.Scene {
         range: et.range,
         hp: turretHp,
         maxHp: turretHp,
+        damage,
+        fireIntervalMs,
+        burstCount,
+        burstShotsLeft: burstCount,
+        burstCooldownMs,
+        spreadDeg,
         cooldownMs: 300,
         flashMs: 0,
         locked: false,

@@ -69,6 +69,7 @@ export type UnitRole =
   | 'assault'
   | 'sniper'
   | 'heavy'
+  | 'mg_gunner'
   | 'katana_rusher'
   | 'flamer'
   | 'grenadier'

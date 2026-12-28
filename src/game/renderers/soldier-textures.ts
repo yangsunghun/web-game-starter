@@ -21,7 +21,9 @@ export function resolveUnitSpriteKey(
   }
 
   if (era === 'future' || role === 'shield_heavy') return 'enemy_future';
-  if (role === 'flamer' || (era === 'ww2' && role === 'heavy')) return 'enemy_ww2_heavy';
+  if (role === 'flamer' || (era === 'ww2' && (role === 'heavy' || role === 'mg_gunner'))) {
+    return 'enemy_ww2_heavy';
+  }
   if (era === 'modern' || role === 'laser_sniper') return 'enemy_modern';
   return 'enemy_ww2';
 }
@@ -32,6 +34,7 @@ export function getUnitTextureKey(key: UnitSpriteKey): string {
 
 export function getUnitDisplaySize(role: UnitRole, isPlayer: boolean): number {
   if (role === 'heavy' || role === 'shield_heavy' || role === 'flamer') return 62;
+  if (role === 'mg_gunner') return 58;
   if (role === 'riot_shield') return 56;
   if (role === 'katana_rusher' || role === 'cyber_blade') return 58;
   if (role === 'drone' || role === 'spider_bot') return 40;

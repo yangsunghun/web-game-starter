@@ -110,7 +110,8 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
         unit.hp < unit.maxHp ||
         unit.shieldHp > 0 ||
         unit.role === 'heavy' ||
-        unit.role === 'shield_heavy',
+        unit.role === 'shield_heavy' ||
+        unit.role === 'mg_gunner',
       timeMs,
     };
 

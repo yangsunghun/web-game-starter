@@ -76,6 +76,12 @@ export type EnemyTurretConfig = {
   baseAngle: number;
   sweepRad: number;
   range: number;
+  kind?: 'security' | 'mg42_nest';
+  hp?: number;
+  damage?: number;
+  fireIntervalMs?: number;
+  burstCount?: number;
+  burstCooldownMs?: number;
 };
 
 export type DominationPointConfig = {

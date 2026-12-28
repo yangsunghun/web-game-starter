@@ -247,6 +247,70 @@ export function renderObjectives(
 
   for (const et of input.enemyTurrets) {
     if (!et.alive) continue;
+    if (et.kind === 'mg42_nest') {
+      const arcR = Math.min(260, et.range * 0.5);
+      const startA = et.baseAngle - et.sweepRad;
+      const endA = et.baseAngle + et.sweepRad;
+      // Subtle firing arc guide so players can read blind spots and flank routes
+      g.fillStyle(0xffb84d, et.locked ? 0.14 : 0.08);
+      g.beginPath();
+      g.moveTo(et.x, et.y);
+      g.arc(et.x, et.y, arcR, startA, endA);
+      g.closePath();
+      g.fillPath();
+      g.lineStyle(1.4, 0xffc864, et.locked ? 0.34 : 0.18);
+      g.lineBetween(et.x, et.y, et.x + Math.cos(startA) * arcR, et.y + Math.sin(startA) * arcR);
+      g.lineBetween(et.x, et.y, et.x + Math.cos(endA) * arcR, et.y + Math.sin(endA) * arcR);
+
+      // Ground contact shadow
+      g.fillStyle(0x070a08, 0.48);
+      g.fillEllipse(et.x + 4, et.y + 6, 48, 42);
+      // Outer sandbag collar
+      g.fillStyle(0x8c7b5b, 1);
+      g.fillRoundedRect(et.x - 24, et.y - 22, 48, 44, 10);
+      g.lineStyle(2, 0x4f4432, 0.9);
+      g.strokeRoundedRect(et.x - 24, et.y - 22, 48, 44, 10);
+      // Concrete pillbox roof
+      g.fillStyle(et.flashMs > 0 ? 0xf5ebd0 : 0x585750, 1);
+      g.fillRoundedRect(et.x - 19, et.y - 17, 38, 34, 7);
+      g.fillStyle(et.flashMs > 0 ? 0xffffff : 0x75736a, 1);
+      g.fillRoundedRect(et.x - 15, et.y - 13, 30, 26, 5);
+      g.lineStyle(1.6, 0x35342e, 0.95);
+      g.strokeRoundedRect(et.x - 19, et.y - 17, 38, 34, 7);
+      // Dark steel gun slit facing active barrel
+      const slitX = et.x + Math.cos(et.angle) * 12;
+      const slitY = et.y + Math.sin(et.angle) * 12;
+      const perpX = -Math.sin(et.angle);
+      const perpY = Math.cos(et.angle);
+      g.lineStyle(7, 0x161714, 0.98);
+      g.lineBetween(slitX - perpX * 8, slitY - perpY * 8, slitX + perpX * 8, slitY + perpY * 8);
+      // Perforated MG42 barrel
+      const bx = et.x + Math.cos(et.angle) * 26;
+      const by = et.y + Math.sin(et.angle) * 26;
+      g.lineStyle(5.5, 0x1f2224, 1);
+      g.lineBetween(et.x + Math.cos(et.angle) * 6, et.y + Math.sin(et.angle) * 6, bx, by);
+      g.lineStyle(2.6, et.flashMs > 0 ? 0xffe48c : 0x626a70, 1);
+      g.lineBetween(et.x + Math.cos(et.angle) * 8, et.y + Math.sin(et.angle) * 8, bx, by);
+      if (et.flashMs > 0) {
+        g.fillStyle(0xffdc7a, 0.92);
+        g.fillCircle(bx, by, 5.5);
+      }
+      // Compact destructible HP bar
+      if (et.hp < et.maxHp || et.locked) {
+        const bw = 42;
+        const bh = 5;
+        const hx = et.x - bw / 2;
+        const hy = et.y - 31;
+        g.fillStyle(0x0c100c, 0.88);
+        g.fillRect(hx - 1, hy - 1, bw + 2, bh + 2);
+        g.fillStyle(0xff8a3d, 1);
+        g.fillRect(hx, hy, bw * Math.max(0, Math.min(1, et.hp / Math.max(1, et.maxHp))), bh);
+        g.lineStyle(1, 0x3b4538, 0.85);
+        g.strokeRect(hx - 1, hy - 1, bw + 2, bh + 2);
+      }
+      continue;
+    }
+
     if (et.locked && input.playerUnit?.alive) {
       g.lineStyle(1.4, 0xff4a3a, 0.55);
       g.lineBetween(et.x, et.y, input.playerUnit.zone.x, input.playerUnit.zone.y);

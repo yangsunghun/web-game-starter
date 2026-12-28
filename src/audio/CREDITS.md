@@ -53,13 +53,6 @@ All bundled audio files in `src/assets/audio/` were converted to mono 16-bit PCM
 - License: CC0 1.0 Universal (Public Domain)
 - Files used: `lobby_bgm.mp3`
 
-### Tactical Pursuit (Battle BGM)
-
-- Author: Matthew Pablo
-- Source: https://opengameart.org/content/tactical-pursuit
-- License: CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/)
-- Files used: `battle_bgm.mp3`
-
 ### 100 CC0 SFX #2
 
 - Author: rubberduck

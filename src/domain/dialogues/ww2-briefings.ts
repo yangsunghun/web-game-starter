@@ -360,7 +360,7 @@ export const WW2_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         leftNpc: { id: 'elena', expression: 'neutral' },
         rightNpc: { id: 'marco', expression: 'serious' },
         activeSide: 'right',
-        text: '개활지에서 멈추면 능선 저격수와 중기관총에 갈린다. 철제 장애물과 엄폐선을 따라 전진하며 최상단 본진을 점령하라.',
+        text: '전면 MG42 토치카와 참호 기관총이 해변을 쓸어버리고 있다. 장애물과 전차 잔해를 따라 점사 휴지 틈에 전진하고, 수류탄이나 측면 우회로 토치카를 날려버려라.',
       },
     ],
   },

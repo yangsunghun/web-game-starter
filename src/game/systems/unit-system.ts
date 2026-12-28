@@ -31,6 +31,7 @@ import { applyUnitDamage } from './unit-combat-system';
 
 export function resolveUnitWeapon(world: BattleWorldState, role: UnitRole): WeaponId {
   if (role === 'heavy') return 'bazooka';
+  if (role === 'mg_gunner') return 'mg42';
   if (role === 'flamer') return 'flamethrower';
   if (role === 'grenadier') return 'grenade_launcher';
   if (role === 'laser_sniper') return 'dmr';
@@ -68,7 +69,7 @@ export function spawnUnit(
       ? 19
       : role === 'spider_bot' || role === 'drone'
         ? 12
-        : role === 'riot_shield'
+        : role === 'riot_shield' || role === 'mg_gunner'
           ? 16
           : 14;
   const baseMaxHp = isPlayer
@@ -125,6 +126,7 @@ export function spawnUnit(
     telegraphTargetX: x,
     telegraphTargetY: y,
     cloaked: Boolean(stats.cloaked),
+    burstShotsLeft: stats.burstCount ?? 0,
   };
   world.units.push(actor);
   return actor;
@@ -638,7 +640,22 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       unit.recoilOffset = 0.85;
       const fireRateMult = unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1;
       const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : 1;
-      unit.fireCooldownMs = (stats.fireIntervalMs / fireRateMult) * (0.88 + Math.random() * 0.24);
+      if (stats.burstCount && stats.burstCooldownMs) {
+        unit.burstShotsLeft -= 1;
+        if (unit.burstShotsLeft > 0) {
+          unit.fireCooldownMs =
+            (stats.fireIntervalMs / fireRateMult) * (0.92 + Math.random() * 0.16);
+        } else {
+          unit.burstShotsLeft = stats.burstCount;
+          unit.fireCooldownMs =
+            (stats.burstCooldownMs / fireRateMult) * (0.9 + Math.random() * 0.2);
+        }
+      } else {
+        unit.fireCooldownMs = (stats.fireIntervalMs / fireRateMult) * (0.88 + Math.random() * 0.24);
+      }
+      if (unit.role === 'mg_gunner') {
+        ctx.sound.playWeaponFire('mg42');
+      }
       const jitter = ((Math.random() - 0.5) * stats.spreadDeg * Math.PI) / 180;
       const angle = unit.facing + jitter;
       const mx = unit.zone.x + Math.cos(angle) * (unit.radius + 14);
@@ -674,12 +691,19 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
                   ? 0xff5a45
                   : unit.role === 'shield_heavy'
                     ? 0x62f2ff
-                    : 0xff9a8a,
+                    : unit.role === 'mg_gunner'
+                      ? 0xffcf6b
+                      : 0xff9a8a,
         distanceTraveled: 0,
         maxRange,
         pierceLeft: 0,
         hitIds: new Set<number>(),
-        coverDamageMultiplier: unit.role === 'heavy' || projKind === 'arc_grenade' ? 2.0 : 0.75,
+        coverDamageMultiplier:
+          unit.role === 'heavy' || projKind === 'arc_grenade'
+            ? 2.0
+            : unit.role === 'mg_gunner'
+              ? 1.1
+              : 0.75,
         ignoresCover: projKind === 'flame',
         blastRadius: stats.blastRadius ?? 0,
         burnDps: stats.burnDps ?? 0,
@@ -697,8 +721,15 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
         angle,
         lifeMs: 48,
         maxLifeMs: 48,
-        color: unit.team === 'ally' ? 0xffdf91 : projKind === 'flame' ? 0xff9a33 : 0xff9e7d,
-        size: unit.role === 'heavy' ? 13 : 8,
+        color:
+          unit.team === 'ally'
+            ? 0xffdf91
+            : projKind === 'flame'
+              ? 0xff9a33
+              : unit.role === 'mg_gunner'
+                ? 0xffd978
+                : 0xff9e7d,
+        size: unit.role === 'heavy' ? 13 : unit.role === 'mg_gunner' ? 11 : 8,
       });
     }
   }

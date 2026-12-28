@@ -11,6 +11,9 @@ export type RoleStats = {
   damage: number;
   spreadDeg: number;
   color: number;
+  burstCount?: number;
+  burstCooldownMs?: number;
+  holdFortress?: boolean;
   blastRadius?: number;
   melee?: boolean;
   meleeRange?: number;
@@ -73,6 +76,19 @@ export const ROLE_STATS: Record<UnitRole, RoleStats> = {
     spreadDeg: 4,
     color: 0xd95f43,
     blastRadius: 88,
+  },
+  mg_gunner: {
+    maxHp: 115,
+    speed: 62,
+    preferredRange: 440,
+    fireIntervalMs: 105,
+    burstCount: 8,
+    burstCooldownMs: 1150,
+    holdFortress: true,
+    bulletSpeed: 540,
+    damage: 7,
+    spreadDeg: 6.5,
+    color: 0xffc857,
   },
   katana_rusher: {
     maxHp: 66,
@@ -359,6 +375,17 @@ export function computeUnitDecision(unit: AIUnitView, ctx: AIContext): AIDecisio
       if (!bestHasLos || bestDist > stats.preferredRange) {
         desireX = (bestTarget.x - unit.x) / bestDist;
         desireY = (bestTarget.y - unit.y) / bestDist;
+      }
+    } else if (stats.holdFortress) {
+      const dx = unit.holdX - unit.x;
+      const dy = unit.holdY - unit.y;
+      const distToHold = Math.hypot(dx, dy);
+      if (distToHold > 28) {
+        desireX = dx / distToHold;
+        desireY = dy / distToHold;
+      } else {
+        desireX = 0;
+        desireY = 0;
       }
     } else if (!bestHasLos || bestDist > stats.preferredRange * 1.1) {
       desireX = (bestTarget.x - unit.x) / bestDist;

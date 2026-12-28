@@ -1,5 +1,4 @@
 import alertUrl from '../assets/audio/alert.wav';
-import battleBgmUrl from '../assets/audio/battle_bgm.mp3';
 import briefingTypeUrl from '../assets/audio/briefing_type.wav';
 import dryfireUrl from '../assets/audio/dryfire.wav';
 import empUrl from '../assets/audio/emp.wav';
@@ -50,7 +49,6 @@ export type SfxKey =
   | 'dryfire';
 
 export const LOBBY_BGM_URL = lobbyBgmUrl;
-export const BATTLE_BGM_URL = battleBgmUrl;
 
 export const SFX_URLS: Record<SfxKey, string> = {
   rifle: rifleUrl,

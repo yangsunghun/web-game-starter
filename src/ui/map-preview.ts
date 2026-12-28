@@ -43,6 +43,7 @@ const PALETTES: Record<EraId, MapPalette> = {
 };
 
 const SPECIAL_ROLE_LABELS: Partial<Record<UnitRole, string>> = {
+  mg_gunner: 'MG42 기관총수',
   katana_rusher: '발도 돌격병',
   flamer: '화염방사병',
   grenadier: '유탄수',
@@ -355,8 +356,11 @@ export function renderMapPreviewSvg(map: BattlefieldConfig, era: EraId): string 
 
   // Enemy turret sweep arcs (under actors)
   for (const t of map.enemyTurrets ?? []) {
+    const isMg42 = t.kind === 'mg42_nest';
+    const arcColor = isMg42 ? '#ffb84d' : '#ff4d3d';
+    const strokeColor = isMg42 ? '#ffc864' : '#ff5c4d';
     parts.push(
-      `<path d="${sectorConePath(t.x, t.y, t.baseAngle, t.sweepRad * 2, Math.min(220, t.range * 0.72))}" fill="#ff4d3d" fill-opacity="0.14" stroke="#ff5c4d" stroke-width="1.8" stroke-dasharray="6 6" stroke-opacity="0.6" />`,
+      `<path d="${sectorConePath(t.x, t.y, t.baseAngle, t.sweepRad * 2, Math.min(isMg42 ? 260 : 220, t.range * 0.72))}" fill="${arcColor}" fill-opacity="${isMg42 ? '0.16' : '0.14'}" stroke="${strokeColor}" stroke-width="1.8" stroke-dasharray="6 6" stroke-opacity="0.65" />`,
     );
   }
 
@@ -407,6 +411,16 @@ export function renderMapPreviewSvg(map: BattlefieldConfig, era: EraId): string 
 
   // Enemy turrets hubs
   for (const t of map.enemyTurrets ?? []) {
+    if (t.kind === 'mg42_nest') {
+      const bx = Math.round(t.x + Math.cos(t.baseAngle) * 22);
+      const by = Math.round(t.y + Math.sin(t.baseAngle) * 22);
+      parts.push(
+        `<rect x="${t.x - 18}" y="${t.y - 16}" width="36" height="32" rx="6" fill="#585750" stroke="#ffb84d" stroke-width="2.6" />`,
+        `<line x1="${t.x}" y1="${t.y}" x2="${bx}" y2="${by}" stroke="#1f2224" stroke-width="5" />`,
+        `<circle cx="${t.x}" cy="${t.y}" r="5.5" fill="#ffd27a" />`,
+      );
+      continue;
+    }
     parts.push(
       `<rect x="${t.x - 14}" y="${t.y - 14}" width="28" height="28" rx="4" fill="#2b0f0c" stroke="#ff5c4d" stroke-width="3" />`,
       `<circle cx="${t.x}" cy="${t.y}" r="6" fill="#ff968a" />`,

@@ -1,7 +1,5 @@
 import type { WeaponId } from '../domain/types';
-import { BATTLE_BGM_URL, LOBBY_BGM_URL, SFX_URLS, type SfxKey } from './sfx-manifest';
-
-export type BgmMode = 'none' | 'lobby' | 'battle';
+import { LOBBY_BGM_URL, SFX_URLS, type SfxKey } from './sfx-manifest';
 
 type SampleOptions = {
   volume?: number;
@@ -14,7 +12,6 @@ type SampleOptions = {
 
 const MAX_ACTIVE_VOICES = 20;
 const LOBBY_BGM_TARGET_VOLUME = 0.24;
-const BATTLE_BGM_TARGET_VOLUME = 0.16;
 const AUDIO_STORAGE_KEY = 'web-game:endless-war:audio:v1';
 
 export class SoundEngine {
@@ -30,10 +27,9 @@ export class SoundEngine {
   private activeVoices = 0;
 
   private lobbyBgm: HTMLAudioElement | null = null;
-  private battleBgm: HTMLAudioElement | null = null;
-  private bgmMode: BgmMode = 'none';
+  private lobbyBgmActive = false;
   private pageHidden = false;
-  private readonly bgmFadeTimers = new Map<'lobby' | 'battle', number>();
+  private lobbyBgmFadeTimer: number | null = null;
 
   constructor() {
     this.loadPreferences();
@@ -104,13 +100,9 @@ export class SoundEngine {
     this.syncBgm();
   }
 
-  setBgmMode(mode: BgmMode): void {
-    this.bgmMode = mode;
-    this.syncBgm();
-  }
-
   setLobbyBgmActive(active: boolean): void {
-    this.setBgmMode(active ? 'lobby' : 'none');
+    this.lobbyBgmActive = active;
+    this.syncBgm();
   }
 
   setPageHidden(hidden: boolean): void {
@@ -119,19 +111,15 @@ export class SoundEngine {
   }
 
   destroy(): void {
-    for (const track of ['lobby', 'battle'] as const) {
-      this.clearBgmFade(track);
-      const audio = track === 'lobby' ? this.lobbyBgm : this.battleBgm;
-      if (audio) {
-        try {
-          audio.pause();
-        } catch {
-          // Ignore teardown errors.
-        }
+    this.clearLobbyBgmFade();
+    if (this.lobbyBgm) {
+      try {
+        this.lobbyBgm.pause();
+      } catch {
+        // Ignore teardown errors.
       }
     }
     this.lobbyBgm = null;
-    this.battleBgm = null;
   }
 
   unlock(): void {
@@ -149,40 +137,36 @@ export class SoundEngine {
     this.syncBgm();
   }
 
-  private clearBgmFade(track: 'lobby' | 'battle'): void {
-    const timer = this.bgmFadeTimers.get(track);
-    if (timer !== undefined) {
-      window.clearInterval(timer);
-      this.bgmFadeTimers.delete(track);
+  private clearLobbyBgmFade(): void {
+    if (this.lobbyBgmFadeTimer !== null) {
+      window.clearInterval(this.lobbyBgmFadeTimer);
+      this.lobbyBgmFadeTimer = null;
     }
   }
 
-  private ensureBgmTrack(track: 'lobby' | 'battle'): HTMLAudioElement | null {
+  private ensureLobbyBgm(): HTMLAudioElement | null {
     if (typeof Audio === 'undefined') return null;
-    const existing = track === 'lobby' ? this.lobbyBgm : this.battleBgm;
-    if (existing) return existing;
+    if (this.lobbyBgm) return this.lobbyBgm;
     try {
-      const audio = new Audio(track === 'lobby' ? LOBBY_BGM_URL : BATTLE_BGM_URL);
+      const audio = new Audio(LOBBY_BGM_URL);
       audio.loop = true;
       audio.preload = 'auto';
       audio.volume = 0;
-      if (track === 'lobby') this.lobbyBgm = audio;
-      else this.battleBgm = audio;
+      this.lobbyBgm = audio;
       return audio;
     } catch {
       return null;
     }
   }
 
-  private fadeBgmTrack(
-    track: 'lobby' | 'battle',
+  private fadeLobbyBgm(
     audio: HTMLAudioElement,
     target: number,
     durationMs: number,
     pauseAtZero: boolean,
   ): void {
     if (typeof window === 'undefined') return;
-    this.clearBgmFade(track);
+    this.clearLobbyBgmFade();
     const startVol = audio.volume;
     const delta = target - startVol;
     if (Math.abs(delta) < 0.005) {
@@ -193,54 +177,49 @@ export class SoundEngine {
     const stepMs = 30;
     const steps = Math.max(1, Math.round(durationMs / stepMs));
     let current = 0;
-    const timer = window.setInterval(() => {
+    this.lobbyBgmFadeTimer = window.setInterval(() => {
       current += 1;
       const ratio = Math.min(1, current / steps);
       audio.volume = Math.max(0, Math.min(1, startVol + delta * ratio));
       if (ratio >= 1) {
-        this.clearBgmFade(track);
+        this.clearLobbyBgmFade();
         if (pauseAtZero && target === 0) {
           audio.pause();
         }
       }
     }, stepMs);
-    this.bgmFadeTimers.set(track, timer);
   }
 
   private syncBgm(): void {
-    const canPlay = !this.bgmMuted && !this.pageHidden;
-    for (const track of ['lobby', 'battle'] as const) {
-      const shouldPlay = canPlay && this.bgmMode === track;
-      const targetVol = track === 'lobby' ? LOBBY_BGM_TARGET_VOLUME : BATTLE_BGM_TARGET_VOLUME;
-      if (shouldPlay) {
-        const audio = this.ensureBgmTrack(track);
-        if (!audio) continue;
-        if (audio.paused) {
-          const playResult = audio.play();
-          if (playResult && typeof playResult.catch === 'function') {
-            void playResult
-              .then(() => {
-                if (!this.bgmMuted && !this.pageHidden && this.bgmMode === track) {
-                  this.fadeBgmTrack(track, audio, targetVol, 380, false);
-                }
-              })
-              .catch(() => {
-                // Autoplay blocked until the next user interaction.
-              });
-            continue;
-          }
+    const shouldPlay = this.lobbyBgmActive && !this.bgmMuted && !this.pageHidden;
+    if (shouldPlay) {
+      const audio = this.ensureLobbyBgm();
+      if (!audio) return;
+      if (audio.paused) {
+        const playResult = audio.play();
+        if (playResult && typeof playResult.catch === 'function') {
+          void playResult
+            .then(() => {
+              if (this.lobbyBgmActive && !this.bgmMuted && !this.pageHidden) {
+                this.fadeLobbyBgm(audio, LOBBY_BGM_TARGET_VOLUME, 380, false);
+              }
+            })
+            .catch(() => {
+              // Autoplay blocked until the next user interaction.
+            });
+          return;
         }
-        this.fadeBgmTrack(track, audio, targetVol, 380, false);
+      }
+      this.fadeLobbyBgm(audio, LOBBY_BGM_TARGET_VOLUME, 380, false);
+    } else {
+      const audio = this.lobbyBgm;
+      if (!audio) return;
+      if (this.bgmMuted || this.pageHidden) {
+        this.clearLobbyBgmFade();
+        audio.volume = 0;
+        audio.pause();
       } else {
-        const audio = track === 'lobby' ? this.lobbyBgm : this.battleBgm;
-        if (!audio) continue;
-        if (this.bgmMuted || this.pageHidden) {
-          this.clearBgmFade(track);
-          audio.volume = 0;
-          audio.pause();
-        } else {
-          this.fadeBgmTrack(track, audio, 0, 280, true);
-        }
+        this.fadeLobbyBgm(audio, 0, 280, true);
       }
     }
   }

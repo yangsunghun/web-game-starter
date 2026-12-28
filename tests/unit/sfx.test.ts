@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SoundEngine } from '../../src/audio/sfx';
-import { BATTLE_BGM_URL, LOBBY_BGM_URL, SFX_URLS } from '../../src/audio/sfx-manifest';
+import { LOBBY_BGM_URL, SFX_URLS } from '../../src/audio/sfx-manifest';
 
 const originalAudioContext = (globalThis as { AudioContext?: unknown }).AudioContext;
 const originalAudio = (globalThis as { Audio?: unknown }).Audio;
@@ -27,8 +27,6 @@ describe('SoundEngine and SFX manifest', () => {
     expect(entries.length).toBeGreaterThanOrEqual(20);
     expect(typeof LOBBY_BGM_URL).toBe('string');
     expect(LOBBY_BGM_URL.length).toBeGreaterThan(0);
-    expect(typeof BATTLE_BGM_URL).toBe('string');
-    expect(BATTLE_BGM_URL.length).toBeGreaterThan(0);
     expect(typeof SFX_URLS.briefing_type).toBe('string');
     expect(SFX_URLS.briefing_type.length).toBeGreaterThan(0);
     expect(typeof SFX_URLS.dryfire).toBe('string');
@@ -78,7 +76,6 @@ describe('SoundEngine and SFX manifest', () => {
       engine.playBriefingType('marco');
       engine.playBriefingType('narrator');
       engine.playDryFire();
-      engine.setBgmMode('battle');
       engine.setLobbyBgmActive(true);
       engine.setLobbyBgmActive(false);
       engine.setPageHidden(true);
@@ -132,7 +129,7 @@ describe('SoundEngine and SFX manifest', () => {
     expect(pause).toHaveBeenCalledTimes(3);
   });
 
-  it('SFX와 BGM 음소거가 독립적으로 동작하고 전투 BGM 전환 및 localStorage 저장을 지원한다', () => {
+  it('SFX와 BGM 음소거가 독립적으로 동작하고 로비 BGM 전용 재생 및 localStorage 저장을 지원한다', () => {
     window.localStorage.removeItem('web-game:endless-war:audio:v1');
     const play = vi.fn().mockResolvedValue(undefined);
     const pause = vi.fn();
@@ -158,10 +155,12 @@ describe('SoundEngine and SFX manifest', () => {
 
     (globalThis as { Audio?: unknown }).Audio = MockAudio;
     const engine = new SoundEngine();
-    engine.setBgmMode('lobby');
-    engine.setBgmMode('battle');
-    expect(createdUrls).toContain(LOBBY_BGM_URL);
-    expect(createdUrls).toContain(BATTLE_BGM_URL);
+    engine.setLobbyBgmActive(false);
+    expect(createdUrls).toHaveLength(0);
+
+    engine.setLobbyBgmActive(true);
+    engine.setLobbyBgmActive(false);
+    expect(createdUrls).toEqual([LOBBY_BGM_URL]);
 
     engine.setSfxMuted(true);
     expect(engine.isSfxMuted()).toBe(true);

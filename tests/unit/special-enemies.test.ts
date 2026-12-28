@@ -13,6 +13,7 @@ const ALL_ROLES: readonly UnitRole[] = [
   'assault',
   'sniper',
   'heavy',
+  'mg_gunner',
   'katana_rusher',
   'flamer',
   'grenadier',
@@ -180,7 +181,60 @@ describe('special enemy archetypes', () => {
     }
   });
 
-  it('모든 13종 병과는 유효한 처치 골드를 가진다', () => {
+  it('MG42 기관총수는 점사 휴지 스펙과 진지 고수 AI를 가진다', () => {
+    expect(ROLE_STATS.mg_gunner.burstCount).toBe(8);
+    expect(ROLE_STATS.mg_gunner.burstCooldownMs).toBe(1150);
+    expect(ROLE_STATS.mg_gunner.holdFortress).toBe(true);
+
+    const holding = computeUnitDecision(
+      {
+        id: 10,
+        team: 'enemy',
+        role: 'mg_gunner',
+        x: 445,
+        y: 535,
+        radius: 16,
+        facing: Math.PI / 2,
+        holdX: 445,
+        holdY: 535,
+      },
+      {
+        player: { x: 445, y: 800 },
+        order: 'follow',
+        enemies: [{ id: 99, x: 445, y: 800 }],
+        allies: [],
+        hasLineOfSight: () => true,
+      },
+    );
+    expect(holding.moveX).toBeCloseTo(0);
+    expect(holding.moveY).toBeCloseTo(0);
+    expect(holding.shouldFire).toBe(true);
+
+    const returning = computeUnitDecision(
+      {
+        id: 10,
+        team: 'enemy',
+        role: 'mg_gunner',
+        x: 520,
+        y: 535,
+        radius: 16,
+        facing: Math.PI / 2,
+        holdX: 445,
+        holdY: 535,
+      },
+      {
+        player: { x: 520, y: 800 },
+        order: 'follow',
+        enemies: [{ id: 99, x: 520, y: 800 }],
+        allies: [],
+        hasLineOfSight: () => true,
+      },
+    );
+    expect(returning.moveX).toBeLessThan(-0.9);
+    expect(returning.shouldFire).toBe(true);
+  });
+
+  it('모든 14종 병과는 유효한 처치 골드를 가진다', () => {
     for (const role of ALL_ROLES) {
       expect(getKillGold(role), role).toBeGreaterThan(0);
     }

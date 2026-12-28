@@ -255,6 +255,25 @@ export function triggerExplosion(
     }
   }
 
+  for (const et of world.enemyTurrets) {
+    if (!et.alive) continue;
+    const dist = Math.hypot(et.x - x, et.y - y);
+    if (dist > radius + 20) continue;
+    const dmg = Math.round(computeExplosionFalloff(dist, radius + 20, maxDamage) * 1.35);
+    if (dmg <= 0) continue;
+    et.hp -= dmg;
+    et.flashMs = 110;
+    if (et.hp <= 0) {
+      et.alive = false;
+      et.hp = 0;
+      world.kills += 1;
+      world.score += 220;
+      world.runStats.kills += 1;
+      world.runStats.explosionKills += 1;
+      spawnSparks(world, et.x, et.y, 0xff9a33, 24, 280);
+    }
+  }
+
   const pendingBarrels: CoverEntity[] = [];
   for (const record of world.coverRecords) {
     if (record.entity.destroyed) continue;
