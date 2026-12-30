@@ -6,6 +6,12 @@ import {
   type AlertState,
 } from '../../core/ai/awareness';
 import {
+  ENEMY_FIRE_FACING_TOLERANCE_RAD,
+  isFacingToward,
+  rotateToward,
+  turnRateForRole,
+} from '../../core/ai/facing';
+import {
   buildNavGrid,
   findNextWaypoint,
   hasWalkableLine,
@@ -46,6 +52,23 @@ export function getBarricadeBreachSpec(role: UnitRole): { damage: number; interv
   if (role === 'sniper' || role === 'laser_sniper') return { damage: 10, intervalMs: 1100 };
   if (role === 'drone' || role === 'spider_bot') return { damage: 45, intervalMs: 600 };
   return { damage: 13, intervalMs: 960 };
+}
+
+function turnEnemyFacing(unit: UnitActor, targetAngle: number, dtMs: number): void {
+  unit.facing = rotateToward(
+    unit.facing,
+    targetAngle,
+    turnRateForRole(ROLE_STATS[unit.role].flying) * (Math.max(0, dtMs) / 1000),
+  );
+}
+
+function enemyCanAttackTarget(unit: UnitActor, target: { x: number; y: number } | null): boolean {
+  if (unit.team !== 'enemy' || !target) return true;
+  return isFacingToward(
+    unit.facing,
+    Math.atan2(target.y - unit.zone.y, target.x - unit.zone.x),
+    ENEMY_FIRE_FACING_TOLERANCE_RAD,
+  );
 }
 
 export function resolveUnitWeapon(
@@ -590,9 +613,6 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       if (prevState !== 'alert' && nextAwareness.state === 'alert') {
         world.alertCount += 1;
         ctx.sound.playAlert();
-        if (visibleTarget) {
-          unit.facing = Math.atan2(visibleTarget.y - unit.zone.y, visibleTarget.x - unit.zone.x);
-        }
         const reactionMs = Math.max(120, Math.round(250 / world.difficulty.enemyFireRateMult));
         unit.fireCooldownMs = Math.max(unit.fireCooldownMs, reactionMs);
       }
@@ -611,7 +631,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
           const wx = wp.x - unit.zone.x;
           const wy = wp.y - unit.zone.y;
           const wDist = Math.hypot(wx, wy) || 1;
-          unit.facing = Math.atan2(wy, wx);
+          turnEnemyFacing(unit, Math.atan2(wy, wx), dtMs);
           unit.body.setVelocity(
             (wx / wDist) * stats.speed * speedMult * 0.6 * wireSlow,
             (wy / wDist) * stats.speed * speedMult * 0.6 * wireSlow,
@@ -638,7 +658,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
               unit.awareness.patrolIndex = (unit.awareness.patrolIndex + 1) % pts.length;
             }
           } else {
-            unit.facing = Math.atan2(dy, dx);
+            turnEnemyFacing(unit, Math.atan2(dy, dx), dtMs);
             unit.body.setVelocity(
               (dx / dist) * stats.speed * speedMult * 0.45 * wireSlow,
               (dy / dist) * stats.speed * speedMult * 0.45 * wireSlow,
@@ -665,7 +685,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
           const wx = wp.x - unit.zone.x;
           const wy = wp.y - unit.zone.y;
           const wDist = Math.hypot(wx, wy) || 1;
-          unit.facing = Math.atan2(wy, wx);
+          turnEnemyFacing(unit, Math.atan2(wy, wx), dtMs);
           unit.body.setVelocity(
             (wx / wDist) * stats.speed * speedMult * 0.85 * wireSlow,
             (wy / wDist) * stats.speed * speedMult * 0.85 * wireSlow,
@@ -737,7 +757,7 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
           unit.zone.y >= hq.y - hq.height / 2 - 8 &&
           unit.zone.y <= hq.y + hq.height / 2 + 8;
         if (inBreachRange) {
-          unit.facing = Math.PI;
+          turnEnemyFacing(unit, Math.PI, dtMs);
           unit.telegraphMs = 0;
           unit.body.setVelocity(0, 0);
           const breach = getBarricadeBreachSpec(unit.role);
@@ -846,7 +866,8 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       }
     }
 
-    unit.facing = decision.aimAngle;
+    if (unit.team === 'enemy') turnEnemyFacing(unit, decision.aimAngle, dtMs);
+    else unit.facing = decision.aimAngle;
     const targetList = unit.team === 'ally' ? aliveEnemies : enemyTargets;
     let closestTarget: AITargetView | null = null;
     let closestTargetDist = Number.POSITIVE_INFINITY;
@@ -871,11 +892,19 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       unit.telegraphMs = Math.max(0, unit.telegraphMs - dtMs);
       unit.body.setVelocity(0, 0);
       if (closestTarget) {
-        unit.facing = Math.atan2(closestTarget.y - unit.zone.y, closestTarget.x - unit.zone.x);
+        const telegraphAim = Math.atan2(
+          closestTarget.y - unit.zone.y,
+          closestTarget.x - unit.zone.x,
+        );
+        if (unit.team === 'enemy') turnEnemyFacing(unit, telegraphAim, dtMs);
+        else unit.facing = telegraphAim;
         unit.telegraphTargetX = closestTarget.x;
         unit.telegraphTargetY = closestTarget.y;
       }
-      if (unit.telegraphMs <= 0) {
+      if (unit.telegraphMs <= 0 && !enemyCanAttackTarget(unit, closestTarget)) {
+        unit.telegraphMs = 1;
+      }
+      if (unit.telegraphMs <= 0 && enemyCanAttackTarget(unit, closestTarget)) {
         const fireRateMult = unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1;
         const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : 1;
         unit.fireCooldownMs = (stats.fireIntervalMs / fireRateMult) * (0.9 + Math.random() * 0.2);
@@ -975,7 +1004,10 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
             ? undefined
             : world.units.find((u) => u.id === closestTarget.id && u.alive);
         const targetRadius = targetUnit?.radius ?? 24;
-        if (closestTargetDist <= (stats.meleeRange ?? 34) + targetRadius) {
+        if (
+          closestTargetDist <= (stats.meleeRange ?? 34) + targetRadius &&
+          enemyCanAttackTarget(unit, closestTarget)
+        ) {
           const fireRateMult = unit.team === 'enemy' ? world.difficulty.enemyFireRateMult : 1;
           const dmgMult = unit.team === 'enemy' ? world.difficulty.enemyDamageMult : 1;
           unit.fireCooldownMs = stats.fireIntervalMs / fireRateMult;
@@ -1014,7 +1046,11 @@ export function updateUnits(world: BattleWorldState, ctx: BattleSystemContext, d
       continue;
     }
 
-    if (decision.shouldFire && unit.fireCooldownMs <= 0) {
+    if (
+      decision.shouldFire &&
+      unit.fireCooldownMs <= 0 &&
+      enemyCanAttackTarget(unit, closestTarget)
+    ) {
       if (stats.telegraphMs) {
         unit.telegraphMs = stats.telegraphMs;
         unit.telegraphTargetX = closestTarget?.x ?? unit.zone.x + Math.cos(unit.facing) * 260;

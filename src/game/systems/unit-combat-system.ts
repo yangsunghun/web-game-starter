@@ -39,7 +39,6 @@ export function emitNoise(
     if (prev !== 'alert' && unit.awareness.state === 'alert') {
       world.alertCount += 1;
       ctx.sound.playAlert();
-      unit.facing = Math.atan2(y - unit.zone.y, x - unit.zone.x);
       const reactionMs = Math.max(120, Math.round(250 / world.difficulty.enemyFireRateMult));
       unit.fireCooldownMs = Math.max(unit.fireCooldownMs, reactionMs);
     }
