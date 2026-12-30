@@ -74,17 +74,8 @@ function drawInsetShadow(
   ctx.fillRect(left + w - s * 0.7, top, s * 0.7, h);
 }
 
-export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | null {
-  const key = `ground-${era}-v2`;
-  if (scene.textures.exists(key)) return key;
-
+export function paintGroundTexture(ctx: CanvasRenderingContext2D, era: EraId): void {
   const size = 256;
-  const texScale = 2;
-  const tex = scene.textures.createCanvas(key, size * texScale, size * texScale);
-  if (!tex) return null;
-
-  const ctx = tex.getContext();
-  ctx.scale(texScale, texScale);
   const rng = mulberry32(era === 'ww2' ? 194402 : era === 'modern' ? 202402 : 208802);
 
   if (era === 'ww2') {
@@ -278,7 +269,40 @@ export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | n
       ctx.fillRect(vx, 86, 3, 16);
     }
   }
+}
 
+const groundCanvasCache = new Map<EraId, HTMLCanvasElement>();
+
+export function createGroundCanvas(era: EraId): HTMLCanvasElement {
+  const cached = groundCanvasCache.get(era);
+  if (cached) return cached;
+
+  const size = 256;
+  const texScale = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size * texScale;
+  canvas.height = size * texScale;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.scale(texScale, texScale);
+    paintGroundTexture(ctx, era);
+  }
+  groundCanvasCache.set(era, canvas);
+  return canvas;
+}
+
+export function ensureGroundTexture(scene: Phaser.Scene, era: EraId): string | null {
+  const key = `ground-${era}-v2`;
+  if (scene.textures.exists(key)) return key;
+
+  const size = 256;
+  const texScale = 2;
+  const tex = scene.textures.createCanvas(key, size * texScale, size * texScale);
+  if (!tex) return null;
+
+  const ctx = tex.getContext();
+  ctx.scale(texScale, texScale);
+  paintGroundTexture(ctx, era);
   tex.refresh();
   return key;
 }
@@ -303,48 +327,22 @@ function buildMapSignature(mapConfig: BattlefieldConfig, era: EraId, scale: numb
   ].join('|');
 }
 
-export function drawBattlefieldMarkings(
-  scene: Phaser.Scene,
+export function paintBattlefieldMarkings(
+  ctx: CanvasRenderingContext2D,
   mapConfig: BattlefieldConfig,
   era: EraId,
-  renderScale = 1.5,
+  groundCanvas: HTMLCanvasElement | undefined,
+  canvasScale = 1,
+  scene?: Phaser.Scene,
+  propImages?: ReadonlyMap<string, CanvasImageSource>,
 ): void {
   const { width, height } = mapConfig;
   const theme = ERA_THEMES[era];
-
-  const baseKey = ensureGroundTexture(scene, era);
-  const maxDim = Math.max(width, height);
-  const canvasScale = Math.max(1, Math.min(renderScale, 1536 / maxDim));
-  const sig = buildMapSignature(mapConfig, era, canvasScale);
-
-  // Reuse single opaque baked battlefield texture on instant restarts of the same stage
-  if (cachedMapSignature === sig && scene.textures.exists(MAP_LAYER_KEY)) {
-    scene.add.image(0, 0, MAP_LAYER_KEY).setOrigin(0, 0).setDisplaySize(width, height).setDepth(0);
-    return;
-  }
-
-  // Safely recreate baked battlefield map layer when entering a new stage
-  if (scene.textures.exists(MAP_LAYER_KEY)) {
-    scene.textures.remove(MAP_LAYER_KEY);
-  }
-
-  const tex = scene.textures.createCanvas(
-    MAP_LAYER_KEY,
-    Math.round(width * canvasScale),
-    Math.round(height * canvasScale),
-  );
-  if (!tex) return;
-  cachedMapSignature = sig;
-
-  const ctx = tex.getContext();
   ctx.save();
   ctx.scale(canvasScale, canvasScale);
 
   // Bake tiled ground texture directly into MAP_LAYER_KEY (single opaque WebGL quad!)
-  const baseCanvas = baseKey
-    ? (scene.textures.get(baseKey).getSourceImage() as HTMLCanvasElement | undefined)
-    : undefined;
-  const pattern = baseCanvas ? ctx.createPattern(baseCanvas, 'repeat') : null;
+  const pattern = groundCanvas ? ctx.createPattern(groundCanvas, 'repeat') : null;
   if (pattern) {
     ctx.save();
     ctx.scale(0.5, 0.5);
@@ -1030,6 +1028,7 @@ export function drawBattlefieldMarkings(
       c.height,
       i % 3,
       scene,
+      propImages,
     );
   }
 
@@ -1080,6 +1079,45 @@ export function drawBattlefieldMarkings(
   ctx.strokeRect(11, 11, width - 22, height - 22);
 
   ctx.restore();
+}
+
+export function drawBattlefieldMarkings(
+  scene: Phaser.Scene,
+  mapConfig: BattlefieldConfig,
+  era: EraId,
+  renderScale = 1.5,
+): void {
+  const { width, height } = mapConfig;
+
+  const baseKey = ensureGroundTexture(scene, era);
+  const maxDim = Math.max(width, height);
+  const canvasScale = Math.max(1, Math.min(renderScale, 1536 / maxDim));
+  const sig = buildMapSignature(mapConfig, era, canvasScale);
+
+  // Reuse single opaque baked battlefield texture on instant restarts of the same stage
+  if (cachedMapSignature === sig && scene.textures.exists(MAP_LAYER_KEY)) {
+    scene.add.image(0, 0, MAP_LAYER_KEY).setOrigin(0, 0).setDisplaySize(width, height).setDepth(0);
+    return;
+  }
+
+  // Safely recreate baked battlefield map layer when entering a new stage
+  if (scene.textures.exists(MAP_LAYER_KEY)) {
+    scene.textures.remove(MAP_LAYER_KEY);
+  }
+
+  const tex = scene.textures.createCanvas(
+    MAP_LAYER_KEY,
+    Math.round(width * canvasScale),
+    Math.round(height * canvasScale),
+  );
+  if (!tex) return;
+  cachedMapSignature = sig;
+
+  const ctx = tex.getContext();
+  const baseCanvas = baseKey
+    ? (scene.textures.get(baseKey).getSourceImage() as HTMLCanvasElement | undefined)
+    : undefined;
+  paintBattlefieldMarkings(ctx, mapConfig, era, baseCanvas, canvasScale, scene);
   tex.refresh();
 
   scene.add.image(0, 0, MAP_LAYER_KEY).setOrigin(0, 0).setDisplaySize(width, height).setDepth(0);

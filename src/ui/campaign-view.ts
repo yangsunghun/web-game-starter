@@ -15,7 +15,7 @@ import { getStageMissions } from '../domain/missions';
 import type { CampaignTabId, StageId } from '../domain/types';
 import type { UiElements } from './dom';
 import { getHudIconSvg, getModeIconSvg } from './icons';
-import { buildStageTacticalSummary, renderMapPreviewSvg } from './map-preview';
+import { buildStageTacticalSummary, renderMapPreview } from './map-preview';
 import { renderRewardChips } from './reward-chips';
 
 const formatScore = new Intl.NumberFormat('ko-KR');
@@ -160,7 +160,7 @@ export function renderCampaignView(
   ui.previewDiff.textContent = DIFFICULTY_TEXT[activeDiff.tier] ?? `LV.${activeDiff.tier}`;
   ui.previewBest.innerHTML = `BEST <strong>${formatScore.format(activeBest)}</strong>`;
   ui.previewTitle.textContent = activeStage.title;
-  ui.previewMapBox.innerHTML = renderMapPreviewSvg(activeMap, activeStage.era);
+  renderMapPreview(ui.previewMapBox, activeMap, activeStage.era);
   ui.previewDesc.textContent = buildStageTacticalSummary(activeStage, activeMap);
 
   const stageMissions = getStageMissions(activeStage.id);

@@ -120,7 +120,7 @@
     overflow: visible;
   }
   .preview-map-box {
-    max-height: 210px;
+    max-height: none;
   }
   .preview-actions {
     justify-content: stretch;

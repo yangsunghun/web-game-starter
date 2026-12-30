@@ -138,7 +138,7 @@ test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 
   await page.locator('[data-stage="ww2-1"]').click();
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'campaign');
   await expect(page.locator('#stage-detail-panel')).toHaveAttribute('data-stage-preview', 'ww2-1');
-  await expect(page.locator('#preview-map-box .map-preview-svg')).toBeVisible();
+  await expect(page.locator('#preview-map-box .map-preview-canvas')).toBeVisible();
   await expect(page.locator('#preview-desc')).not.toBeEmpty();
   await expect(page.locator('#campaign-start-btn')).toBeVisible();
   await page.locator('#campaign-loadout-btn').click();
@@ -214,7 +214,7 @@ test('신규 저장 상태에서도 EVENT OPS 6종이 상시 개방되고 정상
     'data-stage-preview',
     'ev-defense',
   );
-  await expect(page.locator('#preview-map-box .map-preview-svg')).toBeVisible();
+  await expect(page.locator('#preview-map-box .map-preview-canvas')).toBeVisible();
   await page.locator('#campaign-start-btn').click();
   await expect(page.locator('#dialogue-overlay')).toBeVisible();
   await expect(page.locator('#dialogue-skip-btn')).toHaveText('즉시 출격');

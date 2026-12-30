@@ -111,6 +111,7 @@ export function drawCoverToContext(
   height: number,
   variant: number,
   scene?: Phaser.Scene,
+  propImages?: ReadonlyMap<string, CanvasImageSource>,
 ): void {
   if (kind === 'water_block') return;
   const w = Math.max(8, Math.round(width));
@@ -130,9 +131,13 @@ export function drawCoverToContext(
       glowColor?: string;
     },
   ): boolean => {
-    if (!scene?.textures.exists(propKey)) return false;
-    const img = scene.textures.get(propKey).getSourceImage() as
-      HTMLImageElement | HTMLCanvasElement | null;
+    const cached = propImages?.get(propKey) ?? null;
+    const img =
+      cached ??
+      (scene?.textures?.exists(propKey)
+        ? (scene.textures.get(propKey).getSourceImage() as
+            HTMLImageElement | HTMLCanvasElement | null)
+        : null);
     if (!img) return false;
     const vertical = Boolean(opts?.rotateVertical && h > w);
     const lw = (vertical ? h : w) * (opts?.padScale ?? 1.06);
