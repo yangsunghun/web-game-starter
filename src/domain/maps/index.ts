@@ -4,6 +4,10 @@ import {
   MAP_EV_4_METRO_DEFENSE,
   MAP_EV_4_OMEGA_BREACH,
   MAP_EV_5_PORT_ASSAULT,
+  MAP_EV_7_RHINE_CROSSING,
+  MAP_EV_8_AIRFIELD_DOM,
+  MAP_EV_9_COOLANT_CANYON,
+  MAP_EV_10_OUTBREAK,
   MAP_WW2_1_BEACH,
   MAP_WW2_3_SIEGE_DEFENSE,
 } from './events';
@@ -57,6 +61,10 @@ export {
   MAP_EV_4_METRO_DEFENSE,
   MAP_EV_4_OMEGA_BREACH,
   MAP_EV_5_PORT_ASSAULT,
+  MAP_EV_7_RHINE_CROSSING,
+  MAP_EV_8_AIRFIELD_DOM,
+  MAP_EV_9_COOLANT_CANYON,
+  MAP_EV_10_OUTBREAK,
   MAP_FUT_1_LAB_STEALTH,
   MAP_FUT_2_REACTOR_PUSH,
   MAP_FUT_3_OMEGA_ARENA,
@@ -128,6 +136,10 @@ export const STAGE_MAPS: Record<StageId, BattlefieldConfig> = {
   'ev-metro': MAP_EV_4_METRO_DEFENSE,
   'ev-convoy': MAP_EV_5_PORT_ASSAULT,
   'ev-omega': MAP_EV_4_OMEGA_BREACH,
+  'ev-rhine': MAP_EV_7_RHINE_CROSSING,
+  'ev-airfield': MAP_EV_8_AIRFIELD_DOM,
+  'ev-canyon': MAP_EV_9_COOLANT_CANYON,
+  'ev-outbreak': MAP_EV_10_OUTBREAK,
 };
 
 export function getMapForMode(mode: GameModeId, era: EraId = 'ww2'): BattlefieldConfig {
@@ -142,6 +154,7 @@ export function getMapForMode(mode: GameModeId, era: EraId = 'ww2'): Battlefield
     return MAP_WW2_1_BEACH;
   }
   if (mode === 'defense') return MAP_WW2_3_SIEGE_DEFENSE;
+  if (mode === 'survival') return MAP_EV_10_OUTBREAK;
   if (era === 'modern') return MAP_MOD_3_CROSSROAD_DOM;
   return MAP_FUT_3_OMEGA_ARENA;
 }

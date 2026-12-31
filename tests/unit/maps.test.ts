@@ -76,8 +76,8 @@ const STEALTH_IDS = [
   'fut-9',
 ] as const;
 
-describe('36 unique stage maps (30 campaign + 6 event)', () => {
-  it('모든 36개 스테이지는 고유한 전용 맵과 TerrainZone을 가지며 19종 theater를 모두 사용한다', () => {
+describe('40 unique stage maps (30 campaign + 10 event)', () => {
+  it('모든 40개 스테이지는 고유한 전용 맵과 TerrainZone을 가지며 19종 theater를 모두 사용한다', () => {
     const instances = new Set<BattlefieldConfig>();
     const theaters = new Set<string>();
     for (const stage of ALL_STAGES) {
@@ -87,7 +87,7 @@ describe('36 unique stage maps (30 campaign + 6 event)', () => {
       theaters.add(map.theater);
       expect(map.zones?.length ?? 0, `${stage.id} zones`).toBeGreaterThan(0);
     }
-    expect(instances.size).toBe(36);
+    expect(instances.size).toBe(40);
     expect(theaters.size).toBe(19);
   });
 

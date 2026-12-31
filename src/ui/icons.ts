@@ -17,6 +17,8 @@ const MODE_PATHS: Record<GameModeId, string> = {
     '<path d="M12 2.5L4 6v6.2c0 5 3.4 8.7 8 10.3 4.6-1.6 8-5.3 8-10.3V6l-8-3.5z" fill="currentColor" opacity=".22"/><path d="M12 2.5L4 6v6.2c0 5 3.4 8.7 8 10.3 4.6-1.6 8-5.3 8-10.3V6l-8-3.5z" stroke="currentColor" stroke-width="1.9" fill="none"/><path d="M9 11h6v5H9zM11 8h2v3h-2z" fill="currentColor"/>',
   domination:
     '<polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="8" r="2.2" fill="currentColor"/><circle cx="8" cy="15" r="2.2" fill="currentColor"/><circle cx="16" cy="15" r="2.2" fill="currentColor"/>',
+  survival:
+    '<circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 7.2v5.2l3.2 2" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
 };
 
 const ORDER_PATHS: Record<SquadOrder, string> = {

@@ -28,6 +28,7 @@ const KILL_GOLD: Record<UnitRole, number> = {
   cyber_blade: 95,
   shield_heavy: 130,
   spider_bot: 35,
+  infected: 28,
 };
 
 export function createDefenseEconomy(startGold = 120): DefenseEconomyState {

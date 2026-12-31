@@ -111,7 +111,7 @@ export const NPC_PROFILES: Record<NpcId, NpcProfile> = {
 
 export const DIALOGUE_SCENES: readonly DialogueSceneSpec[] = [
   // ========================
-  // 36 UNIQUE STAGE BRIEFINGS (ZERO CHOICES, ERA-MATCHED)
+  // 40 UNIQUE STAGE BRIEFINGS (ZERO CHOICES, ERA-MATCHED)
   // ========================
   ...WW2_BRIEFING_SCENES,
   ...MODERN_BRIEFING_SCENES,
@@ -797,13 +797,23 @@ export function getBriefingForStage(stageId: StageId): DialogueSceneSpec | undef
 }
 
 export function getDebriefForStage(stageId: StageId): DialogueSceneSpec | undefined {
-  if (stageId === 'ev-beach' || stageId === 'ev-defense' || stageId === 'ev-shrine') {
+  if (
+    stageId === 'ev-beach' ||
+    stageId === 'ev-defense' ||
+    stageId === 'ev-shrine' ||
+    stageId === 'ev-rhine'
+  ) {
     return getDialogueById('debrief-event-ww2');
   }
-  if (stageId === 'ev-metro' || stageId === 'ev-convoy') {
+  if (
+    stageId === 'ev-metro' ||
+    stageId === 'ev-convoy' ||
+    stageId === 'ev-airfield' ||
+    stageId === 'ev-outbreak'
+  ) {
     return getDialogueById('debrief-event-modern');
   }
-  if (stageId === 'ev-omega') {
+  if (stageId === 'ev-omega' || stageId === 'ev-canyon') {
     return getDialogueById('debrief-event-future');
   }
   if (stageId.startsWith('ww2-')) return getDialogueById('debrief-ww2');

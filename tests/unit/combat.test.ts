@@ -126,4 +126,10 @@ describe('melee rebalance and unarmed sprites', () => {
     expect(resolveUnitSpriteKey('modern', 'ally', 'rifleman', false)).toBe('ally_modern');
     expect(resolveUnitSpriteKey('future', 'ally', 'rifleman', false)).toBe('ally_future');
   });
+
+  it('감염체는 총을 든 병사 대신 좀비 스프라이트를 사용한다', () => {
+    expect(resolveUnitSpriteKey('modern', 'enemy', 'infected', true, 0)).toBe('enemy_infected');
+    expect(resolveUnitSpriteKey('modern', 'enemy', 'infected', true, 1)).toBe('enemy_infected_runner');
+    expect(resolveUnitSpriteKey('modern', 'enemy', 'infected', true, 2)).toBe('enemy_infected_bloater');
+  });
 });

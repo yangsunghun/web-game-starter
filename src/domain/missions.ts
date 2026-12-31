@@ -77,6 +77,7 @@ const ROLE_LABELS: Record<UnitRole, string> = {
   cyber_blade: '사이버 블레이드',
   shield_heavy: '중장갑 방패병',
   spider_bot: '스파이더 봇',
+  infected: '감염체',
 };
 
 function m(id: string, label: string, rule: MissionRule): StageMissionSpec {
@@ -251,7 +252,7 @@ const STAGE_MISSIONS: Record<
     m('m3', '체력 55% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.55 }),
   ),
 
-  // EVENT OPS (EV-1..EV-6)
+  // EVENT OPS (EV-1..EV-9)
   'ev-beach': clearTriplet(
     m('m2', '120초 이내 상륙 완료', { kind: 'max_time_sec', sec: 120 }),
     m('m3', '체력 60% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.6 }),
@@ -278,6 +279,22 @@ const STAGE_MISSIONS: Record<
   'ev-omega': clearTriplet(
     m('m2', '130초 이내 돌파', { kind: 'max_time_sec', sec: 130 }),
     m('m3', '체력 60% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.6 }),
+  ),
+  'ev-rhine': clearTriplet(
+    m('m2', '140초 이내 기관차 점령', { kind: 'max_time_sec', sec: 140 }),
+    m('m3', '체력 55% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.55 }),
+  ),
+  'ev-airfield': clearTriplet(
+    m('m2', '150초 이내 거점 장악', { kind: 'max_time_sec', sec: 150 }),
+    m('m3', '적 16명 이상 제압', { kind: 'min_kills', count: 16 }),
+  ),
+  'ev-canyon': clearTriplet(
+    m('m2', '140초 이내 코어 탈취', { kind: 'max_time_sec', sec: 140 }),
+    m('m3', '체력 55% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.55 }),
+  ),
+  'ev-outbreak': clearTriplet(
+    m('m2', '감염체 40명 이상 제압', { kind: 'min_kills', count: 40 }),
+    m('m3', '체력 40% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.4 }),
   ),
 };
 

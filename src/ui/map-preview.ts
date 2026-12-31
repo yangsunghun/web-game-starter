@@ -23,6 +23,7 @@ const SPECIAL_ROLE_LABELS: Partial<Record<UnitRole, string>> = {
   cyber_blade: '사이버 블레이드',
   shield_heavy: '중장갑 방패병',
   spider_bot: '스파이더 봇',
+  infected: '감염체',
 };
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -259,6 +260,8 @@ export function buildStageTacticalSummary(stage: StageSpec, map: BattlefieldConf
     );
   } else if (stage.mode === 'defense') {
     sentences.push('서쪽 HQ 방어선을 사수하며 동쪽에서 밀려오는 5웨이브 공세를 저지하십시오.');
+  } else if (stage.mode === 'survival') {
+    sentences.push('사방에서 몰려오는 감염 무리를 막으며 마지막 웨이브까지 살아남으십시오.');
   } else if (stage.mode === 'domination') {
     sentences.push('A, B, C 3개 거점을 장악해 300점을 먼저 확보하십시오.');
   } else {

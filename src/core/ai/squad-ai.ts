@@ -210,6 +210,19 @@ export const ROLE_STATS: Record<UnitRole, RoleStats> = {
     zigzagAmp: 0.25,
     explodesOnDeath: { radius: 68, damage: 34 },
   },
+  infected: {
+    maxHp: 46,
+    speed: 138,
+    preferredRange: 28,
+    fireIntervalMs: 740,
+    bulletSpeed: 0,
+    damage: 18,
+    spreadDeg: 0,
+    color: 0x7dba4a,
+    melee: true,
+    meleeRange: 30,
+    zigzagAmp: 0.55,
+  },
 };
 
 export type AIUnitView = {

@@ -189,6 +189,22 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
       ds.setPosition(drop.x, drop.y).setRotation(drop.angle);
     }
   }
+  for (const drop of w.ammoDrops) {
+    const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.009 + drop.id);
+    g.fillStyle(0x060805, 0.4);
+    g.fillEllipse(drop.x + 2, drop.y + 4, 22, 10);
+    g.fillStyle(0x3f4d2c, 1);
+    g.fillRoundedRect(drop.x - 9, drop.y - 7, 18, 13, 2);
+    g.lineStyle(1.2, 0xd7c27a, 0.9);
+    g.strokeRoundedRect(drop.x - 9, drop.y - 7, 18, 13, 2);
+    g.fillStyle(0xc9a24a, 1);
+    g.fillRect(drop.x - 6, drop.y - 3, 3, 6);
+    g.fillRect(drop.x - 1.5, drop.y - 3, 3, 6);
+    g.fillRect(drop.x + 3, drop.y - 3, 3, 6);
+    g.lineStyle(1.4, 0xf0c96e, 0.28 + pulse * 0.4);
+    g.strokeCircle(drop.x, drop.y, 13 + pulse * 2);
+  }
+
   for (const [id, sprite] of dropSprites) {
     if (!liveDropIds.has(id)) {
       sprite.destroy();
@@ -202,7 +218,8 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
     if (!unit.alive) continue;
     liveUnitIds.add(unit.id);
 
-    const weaponId = unit.isPlayer ? (activeWeapon?.id ?? null) : unit.weaponId;
+    const weaponId =
+      unit.role === 'infected' ? null : unit.isPlayer ? (activeWeapon?.id ?? null) : unit.weaponId;
     const hover = unit.role === 'drone' ? Math.sin(timeMs * 0.012 + unit.zone.x * 0.1) * 2.5 : 0;
     const kick = unit.recoilOffset * 4.0;
     const sway = Math.cos(unit.walkPhase) * 0.85 * unit.walkIntensity;
@@ -244,7 +261,7 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
     drawSoldierUnderlay(g, renderInput);
 
     const paintedKey = getUnitTextureKey(
-      resolveUnitSpriteKey(era, unit.team, unit.role, weaponId === null),
+      resolveUnitSpriteKey(era, unit.team, unit.role, weaponId === null, unit.id),
     );
     const hasPainted = scene.textures.exists(paintedKey);
     const displaySize = getUnitDisplaySize(unit.role, unit.isPlayer);

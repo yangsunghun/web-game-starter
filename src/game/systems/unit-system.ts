@@ -46,7 +46,9 @@ import { applyUnitDamage } from './unit-combat-system';
 
 export function getBarricadeBreachSpec(role: UnitRole): { damage: number; intervalMs: number } {
   if (role === 'heavy' || role === 'shield_heavy') return { damage: 30, intervalMs: 1250 };
-  if (role === 'katana_rusher' || role === 'cyber_blade') return { damage: 20, intervalMs: 680 };
+  if (role === 'katana_rusher' || role === 'cyber_blade' || role === 'infected') {
+    return { damage: 16, intervalMs: 740 };
+  }
   if (role === 'riot_shield') return { damage: 18, intervalMs: 1050 };
   if (role === 'assault') return { damage: 14, intervalMs: 880 };
   if (role === 'sniper' || role === 'laser_sniper') return { damage: 10, intervalMs: 1100 };

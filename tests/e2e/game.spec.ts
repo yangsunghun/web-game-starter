@@ -224,12 +224,23 @@ test('신규 플레이어는 1-1에서 WWII 무기만 표시되고 스테이지 
   await expect(page.locator('#grenade-count')).toHaveText('3');
 });
 
-test('신규 저장 상태에서도 EVENT OPS 6종이 상시 개방되고 정상 동작한다', async ({
+test('신규 저장 상태에서도 EVENT OPS 10종이 상시 개방되고 정상 동작한다', async ({
   page,
   isMobile,
 }) => {
   await openTheater(page, 'event');
-  for (const id of ['ev-beach', 'ev-defense', 'ev-shrine', 'ev-metro', 'ev-convoy', 'ev-omega']) {
+  for (const id of [
+    'ev-beach',
+    'ev-defense',
+    'ev-shrine',
+    'ev-metro',
+    'ev-convoy',
+    'ev-omega',
+    'ev-rhine',
+    'ev-airfield',
+    'ev-canyon',
+    'ev-outbreak',
+  ]) {
     await expect(page.locator(`[data-stage="${id}"]`)).toBeEnabled();
   }
 

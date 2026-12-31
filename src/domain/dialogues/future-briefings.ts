@@ -348,4 +348,33 @@ export const FUTURE_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
       },
     ],
   },
+  {
+    id: 'brief-ev-canyon',
+    title: '특수 작전: EV-9 냉각 링 코어 탈취',
+    subtitle: '아리아 9 전술AI',
+    category: 'briefing',
+    era: 'future',
+    backdrop: 'future',
+    npcId: 'aria',
+    stageId: 'ev-canyon',
+    nodes: [
+      {
+        id: 'n1',
+        speaker: 'aria',
+        expression: 'alert',
+        leftNpc: { id: 'aria', expression: 'alert' },
+        activeSide: 'left',
+        text: '코어는 냉각 해자 한가운데 섬에 있습니다. 바깥 링을 돌거나, 남북 연결교로 바로 섬에 올라탈 수 있습니다.',
+        nextNodeId: 'n2',
+      },
+      {
+        id: 'n2',
+        speaker: 'aria',
+        expression: 'serious',
+        leftNpc: { id: 'aria', expression: 'serious' },
+        activeSide: 'left',
+        text: '링 위의 포탑은 다리를 내려다봅니다. 한쪽 다리만 밀지 말고, 반대편으로 돌아 코어를 양쪽에서 압박하십시오.',
+      },
+    ],
+  },
 ];

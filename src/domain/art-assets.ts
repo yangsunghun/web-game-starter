@@ -30,6 +30,9 @@ import unitEnemyRiotUrl from '../assets/units/enemy_riot.png';
 import unitEnemySpiderUrl from '../assets/units/enemy_spider.png';
 import unitEnemyWw2HeavyUrl from '../assets/units/enemy_ww2_heavy.png';
 import unitEnemyWw2Url from '../assets/units/enemy_ww2.png';
+import unitEnemyInfectedUrl from '../assets/units/enemy_infected.png';
+import unitEnemyInfectedRunnerUrl from '../assets/units/enemy_infected_runner.png';
+import unitEnemyInfectedBloaterUrl from '../assets/units/enemy_infected_bloater.png';
 import arcCannonUrl from '../assets/weapons/arc_cannon.jpg';
 import assaultRifleUrl from '../assets/weapons/assault_rifle.jpg';
 import bazookaUrl from '../assets/weapons/bazooka.jpg';
@@ -118,7 +121,10 @@ export type UnitSpriteKey =
   | 'enemy_future'
   | 'enemy_cyber'
   | 'enemy_drone'
-  | 'enemy_spider';
+  | 'enemy_spider'
+  | 'enemy_infected'
+  | 'enemy_infected_runner'
+  | 'enemy_infected_bloater';
 
 export const UNIT_SPRITE_URLS: Record<UnitSpriteKey, string> = {
   ally_ww2: unitAllyWw2Url,
@@ -136,6 +142,9 @@ export const UNIT_SPRITE_URLS: Record<UnitSpriteKey, string> = {
   enemy_cyber: unitEnemyCyberUrl,
   enemy_drone: unitEnemyDroneUrl,
   enemy_spider: unitEnemySpiderUrl,
+  enemy_infected: unitEnemyInfectedUrl,
+  enemy_infected_runner: unitEnemyInfectedRunnerUrl,
+  enemy_infected_bloater: unitEnemyInfectedBloaterUrl,
 };
 
 export type PropSpriteKey = 'tank_wreck' | 'hedgehog' | 'reactor' | 'crate';

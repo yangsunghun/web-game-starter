@@ -54,8 +54,8 @@ describe('visual novel dialogue system', () => {
     }
   });
 
-  it('36개 전 스테이지가 고유한 무선택지 브리핑과 시대별 작전 보고를 가진다', () => {
-    expect(ALL_STAGES.length).toBe(36);
+  it('40개 전 스테이지가 고유한 무선택지 브리핑과 시대별 작전 보고를 가진다', () => {
+    expect(ALL_STAGES.length).toBe(40);
     const seenBriefingIds = new Set<string>();
 
     for (const stage of ALL_STAGES) {
@@ -81,6 +81,10 @@ describe('visual novel dialogue system', () => {
     expect(getDebriefForStage('fut-4')?.id).toBe('debrief-future');
     expect(getDebriefForStage('ev-metro')?.id).toBe('debrief-event-modern');
     expect(getDebriefForStage('ev-omega')?.id).toBe('debrief-event-future');
+    expect(getDebriefForStage('ev-rhine')?.id).toBe('debrief-event-ww2');
+    expect(getDebriefForStage('ev-airfield')?.id).toBe('debrief-event-modern');
+    expect(getDebriefForStage('ev-canyon')?.id).toBe('debrief-event-future');
+    expect(getDebriefForStage('ev-outbreak')?.id).toBe('debrief-event-modern');
   });
 
   it('모든 대화 장면과 등장인물이 시대에 엄격히 일치한다', () => {

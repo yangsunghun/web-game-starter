@@ -157,10 +157,10 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = [
   {
     id: 'event_all_clear',
     title: '특수 작전 정복',
-    description: '이벤트 작전 6종을 모두 완수하십시오.',
+    description: '이벤트 작전 10종을 모두 완수하십시오.',
     category: 'event',
     icon: 'crown',
-    target: 6,
+    target: 10,
   },
   {
     id: 'command_briefing',

@@ -252,6 +252,13 @@ export type DroppedWeapon = {
   pickupLockMs: number;
 };
 
+export type AmmoDrop = {
+  id: number;
+  x: number;
+  y: number;
+  pickupLockMs: number;
+};
+
 export type CoverRecord = {
   entity: CoverEntity;
   zone: Phaser.GameObjects.Zone;

@@ -128,6 +128,8 @@ export function createHudView(
         ui.objectiveStatus.textContent = hud.captureContested
           ? `CONTESTED ${pct}%`
           : `CAPTURE ${pct}%`;
+      } else if (hud.mode === 'survival') {
+        ui.objectiveStatus.textContent = `SURVIVE ${hud.wave}/${hud.totalWaves}`;
       } else {
         ui.objectiveStatus.textContent = `WAVE ${hud.wave}/${hud.totalWaves} CAPTURE`;
       }

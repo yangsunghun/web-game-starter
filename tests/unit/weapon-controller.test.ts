@@ -180,4 +180,20 @@ describe('WeaponController', () => {
     expect(ctrl.getActiveState().ammo).toBe(20);
     expect(ctrl.getActiveState().reserveAmmo).toBe(40);
   });
+
+  it('탄약 상자를 주우면 남은 예비 탄약이 보충된다', () => {
+    const rifle = getWeaponById('rifle');
+    const ctrl = new WeaponController([rifle], () => 0.5);
+    for (let i = 0; i < 8; i += 1) {
+      ctrl.step(16, 0, press);
+      ctrl.step(400, 0, idle);
+    }
+    ctrl.step(3000, 0, idle);
+    const beforeReserve = ctrl.getActiveState().reserveAmmo;
+    const beforeAmmo = ctrl.getActiveState().ammo;
+    expect(ctrl.addAmmoPack(0.25)).toBe(true);
+    expect(
+      ctrl.getActiveState().reserveAmmo > beforeReserve || ctrl.getActiveState().ammo > beforeAmmo,
+    ).toBe(true);
+  });
 });

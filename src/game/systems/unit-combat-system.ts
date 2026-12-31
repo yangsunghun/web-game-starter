@@ -2,6 +2,10 @@ import { applySoundStimulus, computeStealthDamage } from '../../core/ai/awarenes
 import { ROLE_STATS, type SquadOrder, type UnitRole } from '../../core/ai/squad-ai';
 import { applyPersonalShieldDamage, isBlockedByFrontalShield } from '../../core/combat/damage';
 import { getKillGold } from '../../core/modes/defense-economy';
+import {
+  MAX_AMMO_DROPS,
+  shouldDropSurvivalAmmo,
+} from '../../core/modes/survival-ammo';
 import { getWeaponById, MELEE_SPEC } from '../../domain/weapons';
 import { getUnitDisplaySize, resolveUnitSpriteKey } from '../renderers/soldier-textures';
 import type { UnitActor } from '../types';
@@ -328,7 +332,13 @@ export function applyUnitDamage(
       fallAngle: impactAngle + (Math.random() - 0.5) * 0.35,
       spin: (Math.random() > 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.4),
       displaySize: getUnitDisplaySize(unit.role, unit.isPlayer),
-      spriteKey: resolveUnitSpriteKey(world.startConfig.era, unit.team, unit.role, isUnarmedPlayer),
+      spriteKey: resolveUnitSpriteKey(
+        world.startConfig.era,
+        unit.team,
+        unit.role,
+        isUnarmedPlayer,
+        unit.id,
+      ),
       era: world.startConfig.era,
       team: unit.team,
       role: unit.role,
@@ -366,7 +376,8 @@ export function applyUnitDamage(
         unit.role !== 'drone' &&
         unit.role !== 'spider_bot' &&
         unit.role !== 'katana_rusher' &&
-        unit.role !== 'cyber_blade';
+        unit.role !== 'cyber_blade' &&
+        unit.role !== 'infected';
       if (canDropWeapon) {
         const spec = getWeaponById(unit.weaponId);
         if (world.droppedWeapons.length >= 36) world.droppedWeapons.shift();
@@ -385,6 +396,14 @@ export function applyUnitDamage(
           ammo: dropAmmo,
           reserveAmmo: dropReserve,
           pickupLockMs: 0,
+        });
+      } else if (unit.role === 'infected' && shouldDropSurvivalAmmo()) {
+        if (world.ammoDrops.length >= MAX_AMMO_DROPS) world.ammoDrops.shift();
+        world.ammoDrops.push({
+          id: world.nextId++,
+          x: unit.zone.x,
+          y: unit.zone.y,
+          pickupLockMs: 420,
         });
       }
       world.runStats.killsByRole[unit.role] = (world.runStats.killsByRole[unit.role] ?? 0) + 1;

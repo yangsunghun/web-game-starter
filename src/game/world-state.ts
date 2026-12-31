@@ -28,6 +28,7 @@ import type {
   BeamEffect,
   CorpseActor,
   CoverRecord,
+  AmmoDrop,
   DroppedWeapon,
   EnemyTurretActor,
   ExplosionEffect,
@@ -59,6 +60,7 @@ export type BattleWorldState = {
   units: UnitActor[];
   corpses: CorpseActor[];
   droppedWeapons: DroppedWeapon[];
+  ammoDrops: AmmoDrop[];
   turrets: TurretActor[];
   enemyTurrets: EnemyTurretActor[];
   playerUnit?: UnitActor;
@@ -183,7 +185,9 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
         ? `WAVE 1 / ${mapConfig.waves.length}: 본부 방어 시작`
         : config.mode === 'domination'
           ? 'A, B, C 거점을 점령해 300점을 선취하세요'
-          : 'WAVE 1: 동쪽 방어선 돌파');
+          : config.mode === 'survival'
+            ? `WAVE 1 / ${mapConfig.waves.length}: 감염 무리에서 살아남으세요`
+            : 'WAVE 1: 동쪽 방어선 돌파');
 
   const { width, height, playerSpawn } = mapConfig;
   const camTargetX = mapConfig.fixedCamera ? width / 2 : playerSpawn.x;
@@ -204,6 +208,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     units: [],
     corpses: [],
     droppedWeapons: [],
+    ammoDrops: [],
     turrets: [],
     enemyTurrets: [],
     playerUnit: undefined,

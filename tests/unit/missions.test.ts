@@ -7,8 +7,8 @@ import {
 import { createEmptyRunStats, getStageMissions } from '../../src/domain/missions';
 
 describe('stage missions', () => {
-  it('모든 36개 스테이지가 중복 없는 3개의 전술 임무를 보유한다', () => {
-    expect(ALL_STAGES.length).toBe(36);
+  it('모든 40개 스테이지가 중복 없는 3개의 전술 임무를 보유한다', () => {
+    expect(ALL_STAGES.length).toBe(40);
     for (const stage of ALL_STAGES) {
       const missions = getStageMissions(stage.id);
       expect(missions.length, stage.id).toBe(3);

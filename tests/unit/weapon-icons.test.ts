@@ -57,7 +57,7 @@ describe('icons and weapon art metadata', () => {
   });
 
   it('모드, 분대 명령, HUD 아이콘이 모두 유효한 SVG를 반환한다', () => {
-    for (const mode of ['stealth', 'assault', 'defense', 'domination'] as const) {
+    for (const mode of ['stealth', 'assault', 'defense', 'domination', 'survival'] as const) {
       expect(getModeIconSvg(mode)).toContain('<svg');
     }
     for (const order of ['follow', 'charge', 'hold'] as const) {

@@ -2,16 +2,28 @@ import type Phaser from 'phaser';
 import type { UnitSpriteKey } from '../../domain/art-assets';
 import type { EraId, UnitRole, WeaponId } from '../../domain/types';
 
+const INFECTED_SPRITE_KEYS = [
+  'enemy_infected',
+  'enemy_infected_runner',
+  'enemy_infected_bloater',
+] as const;
+
+export function resolveInfectedSpriteKey(unitId = 0): UnitSpriteKey {
+  return INFECTED_SPRITE_KEYS[Math.abs(unitId) % INFECTED_SPRITE_KEYS.length]!;
+}
+
 export function resolveUnitSpriteKey(
   era: EraId,
   team: 'ally' | 'enemy',
   role: UnitRole,
   unarmed = false,
+  unitId = 0,
 ): UnitSpriteKey {
   if (role === 'drone') return 'enemy_drone';
   if (role === 'spider_bot') return 'enemy_spider';
   if (role === 'katana_rusher') return 'enemy_katana';
   if (role === 'cyber_blade') return 'enemy_cyber';
+  if (role === 'infected') return resolveInfectedSpriteKey(unitId);
   if (role === 'riot_shield') return 'enemy_riot';
 
   if (team === 'ally') {
@@ -37,6 +49,7 @@ export function getUnitDisplaySize(role: UnitRole, isPlayer: boolean): number {
   if (role === 'mg_gunner') return 58;
   if (role === 'riot_shield') return 56;
   if (role === 'katana_rusher' || role === 'cyber_blade') return 58;
+  if (role === 'infected') return 56;
   if (role === 'drone' || role === 'spider_bot') return 40;
   if (isPlayer) return 54;
   return 50;
@@ -348,6 +361,15 @@ function getFallenPalette(era: EraId, team: 'ally' | 'enemy', role: UnitRole) {
       accent: '#c94dff',
     };
   }
+  if (role === 'infected') {
+    return {
+      uniform: '#4d5a38',
+      dark: '#2a3320',
+      boot: '#1c2116',
+      helm: '#5c6844',
+      accent: '#8fbf62',
+    };
+  }
   if (role === 'flamer' || (era === 'ww2' && role === 'mg_gunner')) {
     return {
       uniform: '#474f45',
@@ -500,7 +522,9 @@ export function ensureFallenSoldierTexture(
   }
 
   const pal = getFallenPalette(era, team, role);
-  const isUnarmedSource = srcKey ? srcKey.endsWith('_unarmed') : false;
+  const isUnarmedSource = srcKey
+    ? srcKey.endsWith('_unarmed') || spriteKey.startsWith('enemy_infected')
+    : false;
 
   // 1) Prepare upper body from the real painted top-down PNG, softly fading out protruding weapon barrels/blades
   const bodyCanvas = document.createElement('canvas');

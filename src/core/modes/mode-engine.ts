@@ -39,6 +39,13 @@ export const GAME_MODES: readonly ModeMeta[] = [
     summary: 'A, B, C 3개 거점을 확보해 300점을 먼저 달성하세요. 양측 병력이 계속 증원됩니다.',
     objectiveHint: 'A, B, C 거점 점령 및 300점 선취',
   },
+  {
+    id: 'survival',
+    name: '감염 생존',
+    subtitle: 'SURVIVAL',
+    summary: '사방에서 몰려오는 감염체를 막으며 구조가 올 때까지 살아남으세요.',
+    objectiveHint: '감염 웨이브 생존',
+  },
 ];
 
 export type CaptureStepResult = {

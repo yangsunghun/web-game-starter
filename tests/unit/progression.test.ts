@@ -79,7 +79,7 @@ describe('campaign progression', () => {
     }
   });
 
-  it('메인 스테이지 대부분(28/30)은 단독 암살(stealth)이며 이벤트 스테이지 6종은 항상 개방된다', () => {
+  it('메인 스테이지 대부분(28/30)은 단독 암살(stealth)이며 이벤트 스테이지 10종은 항상 개방된다', () => {
     const stealthCount = STAGES.filter((s) => s.mode === 'stealth').length;
     expect(stealthCount).toBe(28);
     expect(STAGES.length).toBe(30);
@@ -92,6 +92,10 @@ describe('campaign progression', () => {
       'ev-metro',
       'ev-convoy',
       'ev-omega',
+      'ev-rhine',
+      'ev-airfield',
+      'ev-canyon',
+      'ev-outbreak',
     ]);
     for (const ev of EVENT_STAGES) {
       expect(isStageUnlocked(ev.id, progress)).toBe(true);
@@ -225,7 +229,7 @@ describe('campaign progression', () => {
     });
     expect(countStageMissionStars(battle.nextProgress, 'ww2-1')).toBe(3);
     expect(countTotalMissionStars(battle.nextProgress)).toBe(3);
-    expect(getMaxMissionStars()).toBe(108);
+    expect(getMaxMissionStars()).toBe(120);
     expect(battle.newlyUnlockedAchievements).toContain('first_clear');
     expect(battle.newlyUnlockedAchievements).toContain('ghost_agent');
 

@@ -9,6 +9,7 @@ import {
   type UnitSpriteKey,
 } from '../domain/art-assets';
 import type { SquadOrder } from '../domain/types';
+import { AMMO_PICKUP_RADIUS, SURVIVAL_AMMO_PACK_RATIO } from '../core/modes/survival-ammo';
 import { getWeaponById, MELEE_SPEC } from '../domain/weapons';
 import { bindBattleInput } from './battle-input';
 import { buildHudState as buildHudSnapshot } from './hud-builder';
@@ -792,6 +793,20 @@ export class BattleScene extends Phaser.Scene {
     for (const drop of w.droppedWeapons) {
       if (drop.pickupLockMs > 0) drop.pickupLockMs = Math.max(0, drop.pickupLockMs - dtMs);
     }
+    for (const drop of w.ammoDrops) {
+      if (drop.pickupLockMs > 0) drop.pickupLockMs = Math.max(0, drop.pickupLockMs - dtMs);
+    }
+    for (let i = w.ammoDrops.length - 1; i >= 0; i -= 1) {
+      const drop = w.ammoDrops[i]!;
+      if (drop.pickupLockMs > 0) continue;
+      if (Math.hypot(drop.x - player.zone.x, drop.y - player.zone.y) > AMMO_PICKUP_RADIUS) continue;
+      if (!w.weaponController.addAmmoPack(SURVIVAL_AMMO_PACK_RATIO)) continue;
+      w.ammoDrops.splice(i, 1);
+      this.options.sound.playPurchase();
+      this.options.onAnnounce('탄약 보급');
+      this.emitHud();
+    }
+
     if (w.weaponController.isActiveSlotEmpty()) {
       let bestIdx = -1;
       let bestDist = 30;
@@ -1114,6 +1129,13 @@ export class BattleScene extends Phaser.Scene {
         if (d <= bestDist) {
           bestDist = d;
           nearbyDropName = getWeaponById(drop.weaponId).name;
+        }
+      }
+      for (const drop of w.ammoDrops) {
+        const d = Math.hypot(drop.x - w.playerUnit.zone.x, drop.y - w.playerUnit.zone.y);
+        if (d <= bestDist) {
+          bestDist = d;
+          nearbyDropName = '탄약 상자';
         }
       }
     }

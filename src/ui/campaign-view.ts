@@ -72,7 +72,7 @@ export function renderCampaignView(
     ui.campaignBannerYear.textContent = 'SPECIAL EVENT';
     ui.campaignClearLabel.textContent = `${tabCleared} / ${EVENT_STAGES.length} CLEARED`;
     ui.campaignBannerTitle.textContent = 'EVENT OPS';
-    ui.campaignBannerSub.textContent = '시대별 상시 개방 이벤트 전장 (6)';
+    ui.campaignBannerSub.textContent = `시대별 상시 개방 이벤트 전장 (${EVENT_STAGES.length})`;
     ui.campaignClearFill.style.width = `${Math.round((tabCleared / EVENT_STAGES.length) * 100)}%`;
   } else {
     const activeCamp = CAMPAIGNS.find((c) => c.id === state.selectedTab) ?? CAMPAIGNS[0]!;

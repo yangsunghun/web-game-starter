@@ -69,7 +69,11 @@ export type StageId =
   | 'ev-shrine'
   | 'ev-metro'
   | 'ev-convoy'
-  | 'ev-omega';
+  | 'ev-omega'
+  | 'ev-rhine'
+  | 'ev-airfield'
+  | 'ev-canyon'
+  | 'ev-outbreak';
 
 export type UnitRole =
   | 'rifleman'
@@ -85,7 +89,8 @@ export type UnitRole =
   | 'drone'
   | 'cyber_blade'
   | 'shield_heavy'
-  | 'spider_bot';
+  | 'spider_bot'
+  | 'infected';
 export type SquadOrder = 'follow' | 'charge' | 'hold';
 
 export type CoverKind =
@@ -101,7 +106,7 @@ export type CoverKind =
   | 'wreck'
   | 'reactor';
 
-export type GameModeId = 'stealth' | 'assault' | 'defense' | 'domination';
+export type GameModeId = 'stealth' | 'assault' | 'defense' | 'domination' | 'survival';
 export type PointOwner = 'neutral' | 'ally' | 'enemy';
 
 export type BattleTheater =

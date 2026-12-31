@@ -158,6 +158,32 @@ export class WeaponController {
     return true;
   }
 
+  addAmmoPack(ratio = 0.26): boolean {
+    const r = Math.max(0, Math.min(1, ratio));
+    let added = false;
+    for (const slot of this.slots) {
+      if (!slot.weapon) continue;
+      if (slot.weapon.useHeat) {
+        const add = Math.max(1, Math.ceil(slot.weapon.magSize * r));
+        const next = Math.min(slot.weapon.magSize, slot.ammo + add);
+        if (next > slot.ammo) added = true;
+        slot.ammo = next;
+        continue;
+      }
+      const addReserve = Math.max(slot.weapon.magSize, Math.ceil(slot.maxReserveAmmo * r));
+      const nextReserve = Math.min(slot.maxReserveAmmo, slot.reserveAmmo + addReserve);
+      if (nextReserve > slot.reserveAmmo) added = true;
+      slot.reserveAmmo = nextReserve;
+      if (slot.ammo < slot.weapon.magSize) {
+        const addMag = Math.max(1, Math.ceil(slot.weapon.magSize * 0.4));
+        const nextAmmo = Math.min(slot.weapon.magSize, slot.ammo + addMag);
+        if (nextAmmo > slot.ammo) added = true;
+        slot.ammo = nextAmmo;
+      }
+    }
+    return added;
+  }
+
   resupplyAll(ratio = 0.6): void {
     const r = Math.max(0, Math.min(1, ratio));
     for (const slot of this.slots) {
