@@ -15,6 +15,11 @@ import { getAchievementById } from './domain/achievements';
 import { getBriefingForStage, getDebriefForStage, NPC_PROFILES } from './domain/dialogue';
 import { getWeaponById } from './domain/weapons';
 import { DirectionInput } from './core/direction-input';
+import {
+  loadGameSettings,
+  saveGameSettings,
+  type GameSettings,
+} from './core/settings/game-settings';
 import { MAX_LOADOUT_SLOTS, validateLoadout } from './core/loadout/loadout';
 import { COVER_ART_URL } from './domain/art-assets';
 import type { EraId, SquadOrder } from './domain/types';
@@ -28,6 +33,7 @@ import { getHudIconSvg, getOrderIconSvg, type HudIconKind } from './ui/icons';
 import { renderLoadoutView } from './ui/loadout-view';
 import { renderLoungeView } from './ui/lounge-view';
 import { renderRecordsView } from './ui/records-view';
+import { readSettingsForm, renderSettingsView } from './ui/settings-view';
 import { renderTheaterView } from './ui/theater-view';
 import { renderTitleView } from './ui/title-view';
 import { showToast } from './ui/toast';
@@ -38,6 +44,8 @@ const { state, storage, syncSelectionToUnlocks } = store;
 
 const input = new DirectionInput([]);
 const sound = new SoundEngine();
+let settings = loadGameSettings();
+let settingsPausedBattle = false;
 const formatScore = new Intl.NumberFormat('ko-KR');
 const listeners = new AbortController();
 const listenerOptions = { signal: listeners.signal };
@@ -88,6 +96,7 @@ const dialogueController = createDialogueController(
     sound.unlock();
     sound.playBriefingType(speaker);
   },
+  () => settings,
 );
 
 function getStorageText(): string {
@@ -100,6 +109,34 @@ function updateStorageMessage() {
   const text = getStorageText();
   ui.storageStatus.textContent = text;
   ui.briefingStorageStatus.textContent = text;
+}
+
+function persistSettings(next: GameSettings) {
+  settings = saveGameSettings(next);
+  sound.applySettings(settings);
+  syncAudioButtons();
+  if (!ui.settingsOverlay.hidden) renderSettingsView(ui, settings);
+}
+
+function openSettings() {
+  renderSettingsView(ui, settings);
+  ui.settingsOverlay.hidden = false;
+  if (state.playState === 'playing' && host) {
+    host.pause();
+    settingsPausedBattle = true;
+    setState('paused');
+  }
+}
+
+function closeSettings() {
+  if (ui.settingsOverlay.hidden) return;
+  ui.settingsOverlay.hidden = true;
+  if (settingsPausedBattle && state.playState === 'paused' && host) {
+    settingsPausedBattle = false;
+    host.resume();
+    setState('playing');
+  }
+  settingsPausedBattle = false;
 }
 
 function syncAudioButtons() {
@@ -286,6 +323,7 @@ async function ensureGameAndStart(): Promise<void> {
         isHidden: () => ui.workspace.hidden,
         input,
         sound,
+        getSettings: () => settings,
         initialConfig: config,
         onCountdown: (hud) => {
           if (state.playState === 'briefing') {
@@ -415,6 +453,38 @@ ui.theaterLoungeBtn.addEventListener('click', () => setBriefingView('lounge'), l
 ui.menuArmory.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
 ui.menuRecords.addEventListener('click', () => setBriefingView('records'), listenerOptions);
 ui.menuLounge.addEventListener('click', () => setBriefingView('lounge'), listenerOptions);
+ui.menuSettings.addEventListener('click', openSettings, listenerOptions);
+ui.openSettings.addEventListener('click', openSettings, listenerOptions);
+ui.settingsClose.addEventListener('click', closeSettings, listenerOptions);
+ui.settingsOverlay.addEventListener(
+  'click',
+  (event) => {
+    if (event.target === ui.settingsOverlay) closeSettings();
+  },
+  listenerOptions,
+);
+
+const settingsInputs = [
+  ui.settingsMasterVolume,
+  ui.settingsSfxVolume,
+  ui.settingsBgmVolume,
+  ui.settingsSfxMuted,
+  ui.settingsBgmMuted,
+  ui.settingsScreenShake,
+  ui.settingsShowMinimap,
+  ui.settingsDialogueAuto,
+  ...ui.settingsDialogueSpeed,
+];
+for (const inputEl of settingsInputs) {
+  inputEl.addEventListener(
+    'input',
+    () => {
+      persistSettings(readSettingsForm(ui, settings));
+      if (!sound.isSfxMuted()) sound.unlock();
+    },
+    listenerOptions,
+  );
+}
 ui.campaignBack.addEventListener('click', () => setBriefingView('theater'), listenerOptions);
 ui.campaignArmoryBtn.addEventListener('click', () => setBriefingView('armory'), listenerOptions);
 ui.campaignRecordsBtn.addEventListener('click', () => setBriefingView('records'), listenerOptions);
@@ -550,8 +620,7 @@ ui.messageAction.addEventListener(
 ui.bgmToggle.addEventListener(
   'click',
   () => {
-    sound.setBgmMuted(!sound.isBgmMuted());
-    syncAudioButtons();
+    persistSettings({ ...settings, bgmMuted: !sound.isBgmMuted() });
   },
   listenerOptions,
 );
@@ -559,8 +628,7 @@ ui.bgmToggle.addEventListener(
 ui.mute.addEventListener(
   'click',
   () => {
-    sound.setSfxMuted(!sound.isSfxMuted());
-    syncAudioButtons();
+    persistSettings({ ...settings, sfxMuted: !sound.isSfxMuted() });
   },
   listenerOptions,
 );
@@ -615,6 +683,13 @@ window.addEventListener(
   'keydown',
   (event) => {
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!ui.settingsOverlay.hidden) {
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        closeSettings();
+      }
+      return;
+    }
     const target = event.target;
     if (
       target instanceof HTMLElement &&

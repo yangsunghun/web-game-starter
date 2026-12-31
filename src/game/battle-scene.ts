@@ -277,7 +277,10 @@ export class BattleScene extends Phaser.Scene {
           fromPlayerOrAlly,
           damageSource,
         ),
-      shakeCamera: (durationMs, intensity) => this.cameras.main.shake(durationMs, intensity),
+      shakeCamera: (durationMs, intensity) => {
+        if (this.options.getSettings?.().screenShake === false) return;
+        this.cameras.main.shake(durationMs, intensity);
+      },
       addScorchDecal: (x, y, radius) => {
         this.decalGfx.fillStyle(0x1e1812, 0.28);
         this.decalGfx.fillCircle(x, y, radius * 0.78);
@@ -1069,6 +1072,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private renderMinimap(): void {
+    if (this.options.getSettings?.().showMinimap === false) {
+      this.minimapGfx.clear();
+      return;
+    }
     const w = this.world;
     const view = this.getCameraWorldView();
     w.minimapCorner = drawMinimap(this.minimapGfx, {

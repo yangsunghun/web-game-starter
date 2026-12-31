@@ -56,6 +56,29 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#briefing')).toHaveAttribute('data-briefing-view', 'title');
 });
 
+test('설정 메뉴에서 사운드와 게임 옵션을 바꾸고 새로고침 후에도 유지한다', async ({ page }) => {
+  await page.locator('#menu-settings').click();
+  await expect(page.locator('#settings-overlay')).toBeVisible();
+  await expect(page.locator('#settings-title')).toHaveText('SETTINGS 설정');
+
+  await page.locator('#settings-master-volume').fill('40');
+  await page.locator('#settings-sfx-muted').check();
+  await page.locator('#settings-screen-shake').uncheck();
+  await page.locator('input[name="dialogue-speed"][value="fast"]').check();
+  await page.locator('#settings-close').click();
+  await expect(page.locator('#settings-overlay')).toBeHidden();
+  await expect(page.locator('#mute')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.reload();
+  await page.locator('#open-settings').click();
+  await expect(page.locator('#settings-master-volume')).toHaveValue('40');
+  await expect(page.locator('#settings-sfx-muted')).toBeChecked();
+  await expect(page.locator('#settings-screen-shake')).not.toBeChecked();
+  await expect(page.locator('input[name="dialogue-speed"][value="fast"]')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#settings-overlay')).toBeHidden();
+});
+
 test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스탬프 및 EVENT OPS 메뉴가 표시된다', async ({
   page,
 }) => {
@@ -78,6 +101,7 @@ test('초기 렌더링 FOUC 방지, 타이틀 화면 컨셉 아트, 진행 스�
   await expect(page.locator('#menu-armory')).toBeVisible();
   await expect(page.locator('#menu-lounge')).toBeVisible();
   await expect(page.locator('#menu-records')).toBeVisible();
+  await expect(page.locator('#menu-settings')).toBeVisible();
   await expect(page.locator('.title-camp-card')).toHaveCount(0);
 
   await expect

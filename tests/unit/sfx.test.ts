@@ -148,6 +148,7 @@ describe('SoundEngine and SFX manifest', () => {
 
   it('SFX와 BGM 음소거가 독립적으로 동작하고 로비 BGM 전용 재생 및 localStorage 저장을 지원한다', () => {
     window.localStorage.removeItem('web-game:endless-war:audio:v1');
+    window.localStorage.removeItem('web-game:endless-war:settings:v1');
     const play = vi.fn().mockResolvedValue(undefined);
     const pause = vi.fn();
     const createdUrls: string[] = [];
@@ -194,6 +195,7 @@ describe('SoundEngine and SFX manifest', () => {
     engine.destroy();
     restored.destroy();
     window.localStorage.removeItem('web-game:endless-war:audio:v1');
+    window.localStorage.removeItem('web-game:endless-war:settings:v1');
   });
 
   it('디코딩된 샘플이 준비되면 버퍼 소스를 재생하고 음소거 및 쓰로틀을 준수한다', async () => {

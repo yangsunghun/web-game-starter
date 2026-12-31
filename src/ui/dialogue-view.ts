@@ -1,5 +1,10 @@
 import type { CampaignProgress } from '../core/campaign/progression';
 import {
+  dialogueAutoDelayMs,
+  dialogueTypeIntervalMs,
+  type GameSettings,
+} from '../core/settings/game-settings';
+import {
   advanceDialogue,
   chooseDialogueOption,
   createDialogueRunner,
@@ -27,6 +32,7 @@ export function createDialogueController(
   listenerOptions: AddEventListenerOptions,
   onComplete: (payload: DialogueCompletionPayload) => void,
   onTypeChar?: (speaker: DialogueNode['speaker']) => void,
+  getSettings?: () => GameSettings,
 ) {
   let runner: DialogueRunnerState | null = null;
   let currentProgress: CampaignProgress | null = null;
@@ -78,10 +84,13 @@ export function createDialogueController(
     if (!autoEnabled || !runner || logOpen) return;
     const node = getCurrentDialogueNode(runner);
     if (!node || (node.choices && node.choices.length > 0)) return;
-    autoTimer = window.setTimeout(() => {
-      if (!runner || !autoEnabled || logOpen) return;
-      handleAdvance();
-    }, 1800);
+    autoTimer = window.setTimeout(
+      () => {
+        if (!runner || !autoEnabled || logOpen) return;
+        handleAdvance();
+      },
+      dialogueAutoDelayMs(getSettings?.().dialogueSpeed ?? 'normal'),
+    );
   }
 
   function finishTypingImmediately() {
@@ -205,24 +214,27 @@ export function createDialogueController(
     ui.dialogueText.textContent = '';
     ui.dialogueNextIndicator.hidden = true;
 
-    typeTimer = window.setInterval(() => {
-      if (!runner) {
-        clearTimers();
-        return;
-      }
-      charIndex += 1;
-      const ch = fullText[charIndex - 1] ?? '';
-      ui.dialogueText.textContent = fullText.slice(0, charIndex);
-      if (ch && !/[\s.,!?()[\]"'-]/.test(ch)) {
-        visibleCount += 1;
-        if (visibleCount % 2 === 1) {
-          onTypeChar?.(node.speaker);
+    typeTimer = window.setInterval(
+      () => {
+        if (!runner) {
+          clearTimers();
+          return;
         }
-      }
-      if (charIndex >= fullText.length) {
-        finishTypingImmediately();
-      }
-    }, 22);
+        charIndex += 1;
+        const ch = fullText[charIndex - 1] ?? '';
+        ui.dialogueText.textContent = fullText.slice(0, charIndex);
+        if (ch && !/[\s.,!?()[\]"'-]/.test(ch)) {
+          visibleCount += 1;
+          if (visibleCount % 2 === 1) {
+            onTypeChar?.(node.speaker);
+          }
+        }
+        if (charIndex >= fullText.length) {
+          finishTypingImmediately();
+        }
+      },
+      dialogueTypeIntervalMs(getSettings?.().dialogueSpeed ?? 'normal'),
+    );
   }
 
   function handleAdvance() {
@@ -332,9 +344,9 @@ export function createDialogueController(
     currentProgress = progress;
     runner = createDialogueRunner(scene);
     logOpen = false;
-    autoEnabled = false;
-    ui.dialogueAutoBtn.classList.remove('active');
-    ui.dialogueAutoBtn.setAttribute('aria-pressed', 'false');
+    autoEnabled = getSettings?.().dialogueAuto ?? false;
+    ui.dialogueAutoBtn.classList.toggle('active', autoEnabled);
+    ui.dialogueAutoBtn.setAttribute('aria-pressed', String(autoEnabled));
     ui.dialogueSkipBtn.textContent = opts?.skipLabel ?? 'SKIP';
     ui.dialogueLogModal.hidden = true;
     ui.dialogueOverlay.hidden = false;

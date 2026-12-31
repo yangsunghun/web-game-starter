@@ -26,6 +26,17 @@
         <button type="button" id="open-briefing" class="sys-btn" hidden>스테이지</button>
         <button
           type="button"
+          id="open-settings"
+          class="sys-btn icon-toggle"
+          aria-haspopup="dialog"
+          aria-controls="settings-overlay"
+          aria-label="설정"
+        >
+          <span id="settings-icon" class="btn-icon" data-hud-icon="settings"></span>
+          <span>설정</span>
+        </button>
+        <button
+          type="button"
           id="bgm-toggle"
           class="sys-btn icon-toggle"
           aria-pressed="false"
@@ -104,6 +115,13 @@
                   <span class="facility-text">
                     <strong>훈장</strong>
                     <small id="menu-records-sub">0 / 20</small>
+                  </span>
+                </button>
+                <button type="button" id="menu-settings" class="facility-btn">
+                  <span class="facility-icon" data-hud-icon="settings"></span>
+                  <span class="facility-text">
+                    <strong>설정</strong>
+                    <small>사운드 및 게임</small>
                   </span>
                 </button>
               </nav>
@@ -624,6 +642,74 @@
             </div>
             <div id="dialogue-log-list" class="dialogue-log-list"></div>
           </div>
+        </div>
+      </div>
+
+      <div
+        id="settings-overlay"
+        class="settings-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        hidden
+      >
+        <div class="settings-panel">
+          <div class="settings-head">
+            <div>
+              <strong id="settings-title">SETTINGS 설정</strong>
+              <span>사운드와 게임 표시 옵션</span>
+            </div>
+            <button type="button" id="settings-close" class="btn secondary">닫기</button>
+          </div>
+
+          <section class="settings-section" aria-labelledby="settings-audio-title">
+            <h2 id="settings-audio-title">사운드</h2>
+            <label class="settings-row">
+              <span>전체 음량</span>
+              <input id="settings-master-volume" type="range" min="0" max="100" step="1" />
+              <strong id="settings-master-volume-value">100</strong>
+            </label>
+            <label class="settings-row">
+              <span>효과음</span>
+              <input id="settings-sfx-volume" type="range" min="0" max="100" step="1" />
+              <strong id="settings-sfx-volume-value">100</strong>
+            </label>
+            <label class="settings-row">
+              <span>배경음악</span>
+              <input id="settings-bgm-volume" type="range" min="0" max="100" step="1" />
+              <strong id="settings-bgm-volume-value">100</strong>
+            </label>
+            <label class="settings-toggle">
+              <input id="settings-sfx-muted" type="checkbox" />
+              <span>효과음 끄기</span>
+            </label>
+            <label class="settings-toggle">
+              <input id="settings-bgm-muted" type="checkbox" />
+              <span>배경음악 끄기</span>
+            </label>
+          </section>
+
+          <section class="settings-section" aria-labelledby="settings-game-title">
+            <h2 id="settings-game-title">게임</h2>
+            <label class="settings-toggle">
+              <input id="settings-screen-shake" type="checkbox" />
+              <span>화면 흔들림</span>
+            </label>
+            <label class="settings-toggle">
+              <input id="settings-show-minimap" type="checkbox" />
+              <span>미니맵 표시</span>
+            </label>
+            <label class="settings-toggle">
+              <input id="settings-dialogue-auto" type="checkbox" />
+              <span>대화 자동 진행</span>
+            </label>
+            <fieldset class="settings-speed">
+              <legend>대화 속도</legend>
+              <label><input type="radio" name="dialogue-speed" value="slow" /> 느리게</label>
+              <label><input type="radio" name="dialogue-speed" value="normal" /> 보통</label>
+              <label><input type="radio" name="dialogue-speed" value="fast" /> 빠르게</label>
+            </fieldset>
+          </section>
         </div>
       </div>
 

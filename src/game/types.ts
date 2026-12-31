@@ -4,6 +4,7 @@ import type { AlertState, AwarenessState } from '../core/ai/awareness';
 import type { CoverEntity } from '../core/cover/cover-system';
 import type { DirectionInput } from '../core/direction-input';
 import type { UpgradeId } from '../core/modes/defense-economy';
+import type { GameSettings } from '../core/settings/game-settings';
 import type { BattleRunStats } from '../domain/missions';
 import type { UnitSpriteKey } from '../domain/art-assets';
 import type {
@@ -106,6 +107,7 @@ export type BattleHudState = {
 export type BattleSceneOptions = {
   input: DirectionInput;
   sound: SoundEngine;
+  getSettings?: () => GameSettings;
   initialConfig?: BattleStartConfig;
   onCountdown?: (hud: BattleHudState) => void;
   onReady: (hud: BattleHudState) => void;

@@ -1,3 +1,8 @@
+import {
+  loadGameSettings,
+  saveGameSettings,
+  type GameSettings,
+} from '../core/settings/game-settings';
 import type { WeaponId } from '../domain/types';
 import { LOBBY_BGM_URL, SFX_URLS, type SfxKey } from './sfx-manifest';
 
@@ -12,7 +17,7 @@ type SampleOptions = {
 
 const MAX_ACTIVE_VOICES = 20;
 const LOBBY_BGM_TARGET_VOLUME = 0.24;
-const AUDIO_STORAGE_KEY = 'web-game:endless-war:audio:v1';
+const SFX_MASTER_GAIN = 0.85;
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -20,6 +25,9 @@ export class SoundEngine {
   private compressor: DynamicsCompressorNode | null = null;
   private sfxMuted = false;
   private bgmMuted = false;
+  private masterVolume = 1;
+  private sfxVolume = 1;
+  private bgmVolume = 1;
   private noiseBuffer: AudioBuffer | null = null;
   private readonly buffers = new Map<SfxKey, AudioBuffer>();
   private readonly lastPlayedMs = new Map<SfxKey, number>();
@@ -41,26 +49,41 @@ export class SoundEngine {
 
   private loadPreferences(): void {
     if (typeof window === 'undefined') return;
-    try {
-      const raw = window.localStorage.getItem(AUDIO_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as { sfxMuted?: unknown; bgmMuted?: unknown };
-      this.sfxMuted = parsed.sfxMuted === true;
-      this.bgmMuted = parsed.bgmMuted === true;
-    } catch {
-      // Ignore storage access or parse errors gracefully.
-    }
+    this.applyAudioSettings(loadGameSettings());
   }
 
   private savePreferences(): void {
     if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(
-        AUDIO_STORAGE_KEY,
-        JSON.stringify({ sfxMuted: this.sfxMuted, bgmMuted: this.bgmMuted }),
-      );
-    } catch {
-      // Ignore storage quota or sandbox restrictions.
+    const current = loadGameSettings();
+    saveGameSettings({
+      ...current,
+      masterVolume: this.masterVolume,
+      sfxVolume: this.sfxVolume,
+      bgmVolume: this.bgmVolume,
+      sfxMuted: this.sfxMuted,
+      bgmMuted: this.bgmMuted,
+    });
+  }
+
+  private applyAudioSettings(settings: GameSettings): void {
+    this.masterVolume = settings.masterVolume;
+    this.sfxVolume = settings.sfxVolume;
+    this.bgmVolume = settings.bgmVolume;
+    this.sfxMuted = settings.sfxMuted;
+    this.bgmMuted = settings.bgmMuted;
+  }
+
+  private sfxGainValue(): number {
+    return this.sfxMuted ? 0 : SFX_MASTER_GAIN * this.masterVolume * this.sfxVolume;
+  }
+
+  private bgmGainValue(): number {
+    return this.bgmMuted ? 0 : LOBBY_BGM_TARGET_VOLUME * this.masterVolume * this.bgmVolume;
+  }
+
+  private syncSfxGain(): void {
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.sfxGainValue(), this.ctx.currentTime);
     }
   }
 
@@ -80,23 +103,57 @@ export class SoundEngine {
     this.sfxMuted = muted;
     this.bgmMuted = muted;
     this.savePreferences();
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.sfxMuted ? 0 : 0.85, this.ctx.currentTime);
-    }
+    this.syncSfxGain();
     this.syncBgm();
   }
 
   setSfxMuted(muted: boolean): void {
     this.sfxMuted = muted;
     this.savePreferences();
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.sfxMuted ? 0 : 0.85, this.ctx.currentTime);
-    }
+    this.syncSfxGain();
   }
 
   setBgmMuted(muted: boolean): void {
     this.bgmMuted = muted;
     this.savePreferences();
+    this.syncBgm();
+  }
+
+  getMasterVolume(): number {
+    return this.masterVolume;
+  }
+
+  getSfxVolume(): number {
+    return this.sfxVolume;
+  }
+
+  getBgmVolume(): number {
+    return this.bgmVolume;
+  }
+
+  setMasterVolume(volume: number): void {
+    this.masterVolume = Math.min(1, Math.max(0, volume));
+    this.savePreferences();
+    this.syncSfxGain();
+    this.syncBgm();
+  }
+
+  setSfxVolume(volume: number): void {
+    this.sfxVolume = Math.min(1, Math.max(0, volume));
+    this.savePreferences();
+    this.syncSfxGain();
+  }
+
+  setBgmVolume(volume: number): void {
+    this.bgmVolume = Math.min(1, Math.max(0, volume));
+    this.savePreferences();
+    this.syncBgm();
+  }
+
+  applySettings(settings: GameSettings): void {
+    this.applyAudioSettings(settings);
+    this.savePreferences();
+    this.syncSfxGain();
     this.syncBgm();
   }
 
@@ -201,7 +258,7 @@ export class SoundEngine {
           void playResult
             .then(() => {
               if (this.lobbyBgmActive && !this.bgmMuted && !this.pageHidden) {
-                this.fadeLobbyBgm(audio, LOBBY_BGM_TARGET_VOLUME, 380, false);
+                this.fadeLobbyBgm(audio, this.bgmGainValue(), 380, false);
               }
             })
             .catch(() => {
@@ -210,7 +267,7 @@ export class SoundEngine {
           return;
         }
       }
-      this.fadeLobbyBgm(audio, LOBBY_BGM_TARGET_VOLUME, 380, false);
+      this.fadeLobbyBgm(audio, this.bgmGainValue(), 380, false);
     } else {
       const audio = this.lobbyBgm;
       if (!audio) return;
@@ -240,7 +297,7 @@ export class SoundEngine {
         compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
         compressor.release.setValueAtTime(0.14, this.ctx.currentTime);
         const master = this.ctx.createGain();
-        master.gain.setValueAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime);
+        master.gain.setValueAtTime(this.sfxGainValue(), this.ctx.currentTime);
         compressor.connect(master).connect(this.ctx.destination);
         this.compressor = compressor;
         this.masterGain = master;

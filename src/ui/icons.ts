@@ -44,7 +44,8 @@ export type HudIconKind =
   | 'check'
   | 'armory'
   | 'comms'
-  | 'medal';
+  | 'medal'
+  | 'settings';
 
 const HUD_PATHS: Record<HudIconKind, string> = {
   hp: '<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z" fill="currentColor"/>',
@@ -73,6 +74,8 @@ const HUD_PATHS: Record<HudIconKind, string> = {
     '<path d="M6 10h12v10H6z" fill="currentColor" opacity=".25"/><rect x="6" y="10" width="12" height="10" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M9 10V4M15 10l3-5M9 14h6M9 17h4" stroke="currentColor" stroke-width="1.8" fill="none"/>',
   medal:
     '<path d="M7 3h4l1 5h-4zM17 3h-4l-1 5h4z" fill="currentColor" opacity=".75"/><circle cx="12" cy="14.5" r="6" stroke="currentColor" stroke-width="1.9" fill="none"/><polygon points="12,10.5 13.3,13.2 16.2,13.5 14,15.4 14.7,18.2 12,16.7 9.3,18.2 10,15.4 7.8,13.5 10.7,13.2" fill="currentColor"/>',
+  settings:
+    '<circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>',
 };
 
 export function getThrowableIconSvg(id: ThrowableId): string {
