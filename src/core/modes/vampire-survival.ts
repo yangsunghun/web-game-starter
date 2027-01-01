@@ -61,7 +61,7 @@ export type SurvivalUpgradeSpec = {
 };
 
 export const SURVIVAL_UPGRADES: readonly SurvivalUpgradeSpec[] = [
-  { id: 'damage', name: '화력 강화', detail: '자동 사격 피해 +18%', maxStacks: 5 },
+  { id: 'damage', name: '화력 강화', detail: '사격 피해 +18%', maxStacks: 5 },
   { id: 'firerate', name: '속사', detail: '발사 간격 12% 감소', maxStacks: 5 },
   { id: 'speed', name: '질주', detail: '이동 속도 +10%', maxStacks: 4 },
   { id: 'magnet', name: '인력', detail: '경험치 흡수 범위 증가', maxStacks: 4 },

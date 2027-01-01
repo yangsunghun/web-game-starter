@@ -414,7 +414,7 @@ export const MODERN_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'alert',
         leftNpc: { id: 'vera', expression: 'alert' },
         activeSide: 'left',
-        text: '격리 병동이 뚫렸다. 무기는 알아서 가까운 감염체를 쏜다. 너는 움직이면서 5분을 버텨라.',
+        text: '격리 병동이 뚫렸다. 감염체가 사방에서 몰려온다. 직접 조준해서 쏘고, 5분을 버텨라.',
         nextNodeId: 'n2',
       },
       {

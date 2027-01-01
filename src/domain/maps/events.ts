@@ -1182,7 +1182,7 @@ export const MAP_EV_10_OUTBREAK: BattlefieldConfig = {
     enemySpeedMult: 1.0,
     enemyDetectMult: 1.2,
   },
-  objectiveHint: '넓은 격리 구역에서 5분을 버티세요. 시간이 지날수록 질주 감염체, 거구 감염체, 감염 폭군이 나타납니다',
+  objectiveHint: '넓은 격리 구역에서 5분을 버티세요. 직접 사격하고, 시간이 지날수록 질주 감염체, 거구 감염체, 감염 폭군이 나타납니다',
   playerSpawn: { x: 1200, y: 900, hp: 150, speed: 152 },
   allies: [],
   zones: [

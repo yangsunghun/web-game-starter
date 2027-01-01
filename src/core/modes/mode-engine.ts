@@ -43,7 +43,7 @@ export const GAME_MODES: readonly ModeMeta[] = [
     id: 'survival',
     name: '감염 서바이벌',
     subtitle: 'SURVIVAL',
-    summary: '이동만으로 자동 사격하며 몰려오는 감염체를 막고, 경험치로 강화해 5분을 버티세요.',
+    summary: '몰려오는 감염체를 직접 사격하며 막고, 경험치로 강화해 5분을 버티세요.',
     objectiveHint: '5분 생존 및 레벨업',
   },
 ];

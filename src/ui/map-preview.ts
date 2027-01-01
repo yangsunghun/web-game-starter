@@ -264,7 +264,7 @@ export function buildStageTacticalSummary(stage: StageSpec, map: BattlefieldConf
   } else if (stage.mode === 'defense') {
     sentences.push('서쪽 HQ 방어선을 사수하며 동쪽에서 밀려오는 5웨이브 공세를 저지하십시오.');
   } else if (stage.mode === 'survival') {
-    sentences.push('자동 사격으로 몰려오는 감염 무리를 막고, 경험치로 강화하며 5분을 버티십시오.');
+    sentences.push('몰려오는 감염 무리를 막고, 경험치로 강화하며 5분을 버티십시오.');
   } else if (stage.mode === 'domination') {
     sentences.push('A, B, C 3개 거점을 장악해 300점을 먼저 확보하십시오.');
   } else {

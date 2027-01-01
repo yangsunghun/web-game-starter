@@ -209,7 +209,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
         : config.mode === 'domination'
           ? 'A, B, C 거점을 점령해 300점을 선취하세요'
           : config.mode === 'survival'
-            ? '5분 동안 자동 사격으로 감염 무리를 막고 살아남으세요'
+            ? '5분 동안 감염 무리를 막고 살아남으세요'
             : 'WAVE 1: 동쪽 방어선 돌파');
 
   const { width, height, playerSpawn } = mapConfig;

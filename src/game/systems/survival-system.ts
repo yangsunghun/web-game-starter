@@ -147,20 +147,3 @@ export function updateVampireSurvival(
   }
 }
 
-export function findNearestEnemy(
-  world: BattleWorldState,
-  x: number,
-  y: number,
-): { x: number; y: number } | null {
-  let best: { x: number; y: number } | null = null;
-  let bestDist = Number.POSITIVE_INFINITY;
-  for (const unit of world.units) {
-    if (!unit.alive || unit.team !== 'enemy') continue;
-    const dist = Math.hypot(unit.zone.x - x, unit.zone.y - y);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = { x: unit.zone.x, y: unit.zone.y };
-    }
-  }
-  return best;
-}

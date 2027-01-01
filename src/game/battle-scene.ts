@@ -36,7 +36,6 @@ import { updateVisualEffects } from './systems/fx-system';
 import { finishBattle, updateModeState } from './systems/mode-system';
 import {
   chooseSurvivalUpgrade as chooseSurvivalUpgradeAction,
-  findNearestEnemy,
   updateVampireSurvival,
 } from './systems/survival-system';
 import type { SurvivalUpgradeId } from '../core/modes/vampire-survival';
@@ -751,6 +750,9 @@ export class BattleScene extends Phaser.Scene {
     if (!player || !player.alive) return;
 
     if (w.survival?.pendingChoices) {
+      for (const unit of w.units) {
+        if (unit.alive) unit.body.setVelocity(0, 0);
+      }
       this.renderObjectives();
       this.renderUnits();
       this.renderEffects();
@@ -806,14 +808,9 @@ export class BattleScene extends Phaser.Scene {
       player.body.setVelocity(0, 0);
     }
 
+    player.facing = Math.atan2(w.aimWorldY - player.zone.y, w.aimWorldX - player.zone.x);
     if (w.survival) {
-      const target = findNearestEnemy(w, player.zone.x, player.zone.y);
-      if (target) {
-        player.facing = Math.atan2(target.y - player.zone.y, target.x - player.zone.x);
-      }
       w.weaponController.refillInfiniteAmmo();
-    } else {
-      player.facing = Math.atan2(w.aimWorldY - player.zone.y, w.aimWorldX - player.zone.x);
     }
 
     // Tick ground weapon lock timers & bare-handed automatic pickup
@@ -860,11 +857,10 @@ export class BattleScene extends Phaser.Scene {
 
     const wasEmptyHanded = w.weaponController.isActiveSlotEmpty();
     const clickPressed = w.fireJustPressed;
-    const autoFire = Boolean(w.survival);
     const shot = w.weaponController.step(dtMs, player.facing, {
-      held: autoFire || w.fireHeld,
-      justPressed: autoFire || w.fireJustPressed,
-      justReleased: autoFire ? false : w.fireJustReleased,
+      held: w.fireHeld,
+      justPressed: w.fireJustPressed,
+      justReleased: w.fireJustReleased,
     });
     w.fireJustPressed = false;
     w.fireJustReleased = false;
