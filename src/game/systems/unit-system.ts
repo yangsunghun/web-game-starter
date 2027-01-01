@@ -46,7 +46,14 @@ import { applyUnitDamage } from './unit-combat-system';
 
 export function getBarricadeBreachSpec(role: UnitRole): { damage: number; intervalMs: number } {
   if (role === 'heavy' || role === 'shield_heavy') return { damage: 30, intervalMs: 1250 };
-  if (role === 'katana_rusher' || role === 'cyber_blade' || role === 'infected') {
+  if (role === 'infected_boss') return { damage: 28, intervalMs: 820 };
+  if (role === 'infected_bloater') return { damage: 20, intervalMs: 900 };
+  if (
+    role === 'katana_rusher' ||
+    role === 'cyber_blade' ||
+    role === 'infected' ||
+    role === 'infected_runner'
+  ) {
     return { damage: 16, intervalMs: 740 };
   }
   if (role === 'riot_shield') return { damage: 18, intervalMs: 1050 };
@@ -162,13 +169,15 @@ export function spawnUnit(
   const stats = ROLE_STATS[role];
   const radius = isPlayer
     ? 15
-    : role === 'heavy' || role === 'shield_heavy'
-      ? 19
-      : role === 'spider_bot' || role === 'drone'
-        ? 12
-        : role === 'riot_shield' || role === 'mg_gunner'
-          ? 16
-          : 14;
+    : role === 'infected_boss'
+      ? 24
+      : role === 'heavy' || role === 'shield_heavy' || role === 'infected_bloater'
+        ? 19
+        : role === 'spider_bot' || role === 'drone'
+          ? 12
+          : role === 'riot_shield' || role === 'mg_gunner'
+            ? 16
+            : 14;
   const baseMaxHp = isPlayer
     ? world.mapConfig.playerSpawn.hp
     : opts?.hvt

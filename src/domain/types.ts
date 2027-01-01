@@ -90,7 +90,10 @@ export type UnitRole =
   | 'cyber_blade'
   | 'shield_heavy'
   | 'spider_bot'
-  | 'infected';
+  | 'infected'
+  | 'infected_runner'
+  | 'infected_bloater'
+  | 'infected_boss';
 export type SquadOrder = 'follow' | 'charge' | 'hold';
 
 export type CoverKind =

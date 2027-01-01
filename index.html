@@ -417,6 +417,12 @@
               <strong id="hp" class="hp-num">140 / 140</strong>
             </div>
             <span id="objective-status" class="objective-line"></span>
+            <div id="survival-xp" class="survival-xp" hidden>
+              <span id="survival-level">LV 1</span>
+              <div class="survival-xp-track" aria-hidden="true">
+                <div id="survival-xp-bar" class="survival-xp-fill" style="width: 0%"></div>
+              </div>
+            </div>
           </div>
 
           <!-- Top-Center: Telemetry Pills & Domination Bar -->
@@ -509,6 +515,14 @@
                 <span class="slot-name">M1897</span>
                 <span class="slot-meter"><span class="slot-meter-fill"></span></span>
               </button>
+            </div>
+          </div>
+
+          <div id="survival-levelup" class="survival-levelup" hidden>
+            <div class="survival-levelup-card">
+              <p class="survival-levelup-kicker">LEVEL UP</p>
+              <h2>강화 선택</h2>
+              <div id="survival-levelup-choices" class="survival-levelup-choices"></div>
             </div>
           </div>
 

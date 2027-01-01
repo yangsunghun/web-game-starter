@@ -2,6 +2,7 @@ import type { AppState, PlayState } from '../app/store';
 import { getStageById } from '../core/campaign/progression';
 import type { MissionEvaluationResult } from '../core/missions/mission-evaluator';
 import type { UpgradeId } from '../core/modes/defense-economy';
+import { formatSurvivalClock, type SurvivalUpgradeId } from '../core/modes/vampire-survival';
 import { GAME_MODES } from '../core/modes/mode-engine';
 import { ERA_THEMES } from '../domain/eras';
 import type { SquadOrder, ThrowableId, WeaponId } from '../domain/types';
@@ -23,6 +24,7 @@ export function createHudView(
   ui: UiElements,
   listenerOptions: AddEventListenerOptions,
   onBuyUpgrade: (id: UpgradeId) => void,
+  onChooseSurvivalUpgrade: (id: SurvivalUpgradeId) => void,
 ) {
   const upgradeButtonMap = new Map<UpgradeId, HTMLButtonElement>();
   let lastDomPointsKey = '';
@@ -45,6 +47,17 @@ export function createHudView(
       ui.upgradeGrid.appendChild(btn);
       upgradeButtonMap.set(spec.id, btn);
     }
+    ui.survivalLevelupChoices.addEventListener(
+      'click',
+      (event) => {
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+          '[data-survival-upgrade]',
+        );
+        if (!button?.dataset.survivalUpgrade) return;
+        onChooseSurvivalUpgrade(button.dataset.survivalUpgrade as SurvivalUpgradeId);
+      },
+      listenerOptions,
+    );
   }
 
   function renderUpgradeButtons(playState: PlayState, hud: BattleHudState) {
@@ -71,7 +84,8 @@ export function createHudView(
     ui.eraBadge.classList.toggle('future', hud.era === 'future');
     ui.modeLabel.textContent = modeMeta.name;
 
-    ui.orderGroup.hidden = hud.mode === 'stealth' && !hud.hasSquadAllies;
+    ui.orderGroup.hidden =
+      hud.mode === 'survival' || (hud.mode === 'stealth' && !hud.hasSquadAllies);
     if (hud.mode === 'stealth') {
       ui.defenseShop.hidden = true;
       ui.dominationBar.hidden = true;
@@ -128,8 +142,8 @@ export function createHudView(
         ui.objectiveStatus.textContent = hud.captureContested
           ? `CONTESTED ${pct}%`
           : `CAPTURE ${pct}%`;
-      } else if (hud.mode === 'survival') {
-        ui.objectiveStatus.textContent = `SURVIVE ${hud.wave}/${hud.totalWaves}`;
+      } else if (hud.mode === 'survival' && hud.survival) {
+        ui.objectiveStatus.textContent = `SURVIVE ${formatSurvivalClock(hud.survival.remainingMs)}`;
       } else {
         ui.objectiveStatus.textContent = `WAVE ${hud.wave}/${hud.totalWaves} CAPTURE`;
       }
@@ -245,7 +259,34 @@ export function createHudView(
         ? 'LIVE'
         : hud.mode === 'stealth'
           ? `HVT ${hud.hvtRemaining}`
-          : `${hud.wave}/${hud.totalWaves}`;
+          : hud.mode === 'survival' && hud.survival
+            ? formatSurvivalClock(hud.survival.remainingMs)
+            : `${hud.wave}/${hud.totalWaves}`;
+
+    if (hud.mode === 'survival' && hud.survival) {
+      ui.survivalXp.hidden = false;
+      ui.survivalLevel.textContent = `LV ${hud.survival.level}`;
+      const xpRatio =
+        hud.survival.xpToNext > 0 ? Math.max(0, Math.min(1, hud.survival.xp / hud.survival.xpToNext)) : 0;
+      ui.survivalXpBar.style.width = `${Math.round(xpRatio * 100)}%`;
+      const choices = hud.survival.choices;
+      ui.survivalLevelup.hidden = !choices;
+      if (choices) {
+        const key = choices.map((choice) => `${choice.id}:${choice.nextStacks}`).join('|');
+        if (ui.survivalLevelupChoices.dataset.key !== key) {
+          ui.survivalLevelupChoices.dataset.key = key;
+          ui.survivalLevelupChoices.innerHTML = choices
+            .map(
+              (choice) =>
+                `<button type="button" class="survival-choice" data-survival-upgrade="${choice.id}"><strong>${choice.name} ${choice.nextStacks}</strong><span>${choice.detail}</span></button>`,
+            )
+            .join('');
+        }
+      }
+    } else {
+      ui.survivalXp.hidden = true;
+      ui.survivalLevelup.hidden = true;
+    }
     ui.enemiesLeft.textContent = String(hud.enemiesRemaining);
     ui.alliesAlive.textContent = String(hud.alliesAlive);
     ui.kills.textContent = String(hud.kills);

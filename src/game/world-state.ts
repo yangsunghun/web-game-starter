@@ -6,6 +6,12 @@ import { hasLineOfSight as checkLineOfSight } from '../core/combat/los';
 import { validateLoadout } from '../core/loadout/loadout';
 import { createDefenseEconomy, type DefenseEconomyState } from '../core/modes/defense-economy';
 import { createDominationState, type DominationState } from '../core/modes/mode-engine';
+import {
+  createEmptyUpgradeStacks,
+  SURVIVAL_BASE_MAGNET,
+  SURVIVAL_DURATION_MS,
+  xpToNextLevel,
+} from '../core/modes/vampire-survival';
 import { WeaponController } from '../core/weapons/weapon-controller';
 import { ERA_THEMES, type EraTheme } from '../domain/eras';
 import {
@@ -30,6 +36,7 @@ import type {
   CoverRecord,
   AmmoDrop,
   DroppedWeapon,
+  XpGem,
   EnemyTurretActor,
   ExplosionEffect,
   FloatingText,
@@ -61,6 +68,22 @@ export type BattleWorldState = {
   corpses: CorpseActor[];
   droppedWeapons: DroppedWeapon[];
   ammoDrops: AmmoDrop[];
+  xpGems: XpGem[];
+  survival: {
+    elapsedMs: number;
+    durationMs: number;
+    level: number;
+    xp: number;
+    xpToNext: number;
+    spawnTimerMs: number;
+    magnetRadius: number;
+    regenPerSec: number;
+    extraShots: number;
+    moveSpeedMult: number;
+    stacks: import('../core/modes/vampire-survival').SurvivalUpgradeStacks;
+    pendingChoices: import('../core/modes/vampire-survival').SurvivalChoice[] | null;
+    nextBossIndex: number;
+  } | null;
   turrets: TurretActor[];
   enemyTurrets: EnemyTurretActor[];
   playerUnit?: UnitActor;
@@ -186,7 +209,7 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
         : config.mode === 'domination'
           ? 'A, B, C 거점을 점령해 300점을 선취하세요'
           : config.mode === 'survival'
-            ? `WAVE 1 / ${mapConfig.waves.length}: 감염 무리에서 살아남으세요`
+            ? '5분 동안 자동 사격으로 감염 무리를 막고 살아남으세요'
             : 'WAVE 1: 동쪽 방어선 돌파');
 
   const { width, height, playerSpawn } = mapConfig;
@@ -209,6 +232,25 @@ export function createWorldState(config: BattleStartConfig): BattleWorldState {
     corpses: [],
     droppedWeapons: [],
     ammoDrops: [],
+    xpGems: [],
+    survival:
+      config.mode === 'survival'
+        ? {
+            elapsedMs: 0,
+            durationMs: SURVIVAL_DURATION_MS,
+            level: 1,
+            xp: 0,
+            xpToNext: xpToNextLevel(1),
+            spawnTimerMs: 900,
+            magnetRadius: SURVIVAL_BASE_MAGNET,
+            regenPerSec: 0,
+            extraShots: 0,
+            moveSpeedMult: 1,
+            stacks: createEmptyUpgradeStacks(),
+            pendingChoices: null,
+            nextBossIndex: 0,
+          }
+        : null,
     turrets: [],
     enemyTurrets: [],
     playerUnit: undefined,

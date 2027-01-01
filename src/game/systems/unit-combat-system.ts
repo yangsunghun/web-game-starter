@@ -2,10 +2,7 @@ import { applySoundStimulus, computeStealthDamage } from '../../core/ai/awarenes
 import { ROLE_STATS, type SquadOrder, type UnitRole } from '../../core/ai/squad-ai';
 import { applyPersonalShieldDamage, isBlockedByFrontalShield } from '../../core/combat/damage';
 import { getKillGold } from '../../core/modes/defense-economy';
-import {
-  MAX_AMMO_DROPS,
-  shouldDropSurvivalAmmo,
-} from '../../core/modes/survival-ammo';
+import { getSurvivalXp, isInfectedRole } from '../../core/modes/vampire-survival';
 import { getWeaponById, MELEE_SPEC } from '../../domain/weapons';
 import { getUnitDisplaySize, resolveUnitSpriteKey } from '../renderers/soldier-textures';
 import type { UnitActor } from '../types';
@@ -377,7 +374,7 @@ export function applyUnitDamage(
         unit.role !== 'spider_bot' &&
         unit.role !== 'katana_rusher' &&
         unit.role !== 'cyber_blade' &&
-        unit.role !== 'infected';
+        !isInfectedRole(unit.role);
       if (canDropWeapon) {
         const spec = getWeaponById(unit.weaponId);
         if (world.droppedWeapons.length >= 36) world.droppedWeapons.shift();
@@ -397,13 +394,13 @@ export function applyUnitDamage(
           reserveAmmo: dropReserve,
           pickupLockMs: 0,
         });
-      } else if (unit.role === 'infected' && shouldDropSurvivalAmmo()) {
-        if (world.ammoDrops.length >= MAX_AMMO_DROPS) world.ammoDrops.shift();
-        world.ammoDrops.push({
+      } else if (isInfectedRole(unit.role)) {
+        if (world.xpGems.length >= 80) world.xpGems.shift();
+        world.xpGems.push({
           id: world.nextId++,
           x: unit.zone.x,
           y: unit.zone.y,
-          pickupLockMs: 420,
+          value: getSurvivalXp(unit.role),
         });
       }
       world.runStats.killsByRole[unit.role] = (world.runStats.killsByRole[unit.role] ?? 0) + 1;

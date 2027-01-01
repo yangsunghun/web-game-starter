@@ -95,6 +95,10 @@ export function updateModeState(
   ctx: BattleSystemContext,
   dtMs: number,
 ): void {
+  if (world.startConfig.mode === 'survival') {
+    return;
+  }
+
   if (world.startConfig.mode === 'stealth') {
     stepAllyReinforcements(world, ctx, dtMs);
     const hvtLeft = countAliveHvts(world);
@@ -210,11 +214,6 @@ export function updateModeState(
         const secs = Math.ceil(world.waveTransitionTimerMs / 1000);
         world.waveBanner = `WAVE ${world.waveIndex + 1} 방어 성공! +${WAVE_CLEAR_BONUS_GOLD}G | 정비 시간 ${secs}초 (총기 줍기 / 보급)`;
         world.waveBannerTimerMs = 1200;
-      } else if (world.startConfig.mode === 'survival') {
-        world.waveTransitionTimerMs = 4500;
-        const secs = Math.ceil(world.waveTransitionTimerMs / 1000);
-        world.waveBanner = `WAVE ${world.waveIndex + 1} 생존! 다음 감염 무리까지 ${secs}초`;
-        world.waveBannerTimerMs = 1200;
       } else {
         world.waveTransitionTimerMs = 1600;
         world.waveBanner = `WAVE ${world.waveIndex + 1} 클리어, 적 증원 접근 중!`;
@@ -252,7 +251,7 @@ export function updateModeState(
     return;
   }
 
-  if (world.startConfig.mode === 'defense' || world.startConfig.mode === 'survival') {
+  if (world.startConfig.mode === 'defense') {
     finishBattle(world, ctx, true);
     return;
   }

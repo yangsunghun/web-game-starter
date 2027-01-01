@@ -102,6 +102,14 @@ export type BattleHudState = {
   grenadeCooldownRatio: number;
   nearbyDropName: string | null;
   hasSquadAllies: boolean;
+  survival: {
+    remainingMs: number;
+    durationMs: number;
+    level: number;
+    xp: number;
+    xpToNext: number;
+    choices: { id: string; name: string; detail: string; nextStacks: number }[] | null;
+  } | null;
 };
 
 export type BattleSceneOptions = {
@@ -257,6 +265,13 @@ export type AmmoDrop = {
   x: number;
   y: number;
   pickupLockMs: number;
+};
+
+export type XpGem = {
+  id: number;
+  x: number;
+  y: number;
+  value: number;
 };
 
 export type CoverRecord = {

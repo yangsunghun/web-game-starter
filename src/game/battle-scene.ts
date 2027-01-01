@@ -34,6 +34,12 @@ import { getUnitTextureKey } from './renderers/soldier-textures';
 import { syncBattleUnitSprites } from './renderers/unit-sprite-renderer';
 import { updateVisualEffects } from './systems/fx-system';
 import { finishBattle, updateModeState } from './systems/mode-system';
+import {
+  chooseSurvivalUpgrade as chooseSurvivalUpgradeAction,
+  findNearestEnemy,
+  updateVampireSurvival,
+} from './systems/survival-system';
+import type { SurvivalUpgradeId } from '../core/modes/vampire-survival';
 import { handlePlayerShot, updateProjectiles } from './systems/projectile-system';
 import {
   triggerExplosion as triggerExplosionAction,
@@ -699,6 +705,10 @@ export class BattleScene extends Phaser.Scene {
     return buyUpgradeAction(this.world, this.ctx, id);
   }
 
+  chooseSurvivalUpgrade(id: SurvivalUpgradeId): boolean {
+    return chooseSurvivalUpgradeAction(this.world, this.ctx, id);
+  }
+
   update(_time: number, rawDelta: number): void {
     const dtMs = Math.min(50, Math.max(0, rawDelta));
     const dtSec = dtMs / 1000;
@@ -740,6 +750,15 @@ export class BattleScene extends Phaser.Scene {
     const player = w.playerUnit;
     if (!player || !player.alive) return;
 
+    if (w.survival?.pendingChoices) {
+      this.renderObjectives();
+      this.renderUnits();
+      this.renderEffects();
+      this.renderMinimap();
+      this.emitHud();
+      return;
+    }
+
     w.runStats.elapsedMs += dtMs;
     if (w.hqHitFlashMs > 0) w.hqHitFlashMs = Math.max(0, w.hqHitFlashMs - dtMs);
     if (this.barricadeSprite && w.mapConfig.hq && w.hqMaxHp > 0) {
@@ -780,14 +799,22 @@ export class BattleScene extends Phaser.Scene {
     const move = this.options.input.read();
     const moveLen = Math.hypot(move.x, move.y);
     const wireMult = isInBarbedWire(w, player.zone.x, player.zone.y) ? 0.52 : 1;
-    const speed = w.mapConfig.playerSpawn.speed * wireMult;
+    const speed = w.mapConfig.playerSpawn.speed * wireMult * (w.survival?.moveSpeedMult ?? 1);
     if (moveLen > 0) {
       player.body.setVelocity((move.x / moveLen) * speed, (move.y / moveLen) * speed);
     } else {
       player.body.setVelocity(0, 0);
     }
 
-    player.facing = Math.atan2(w.aimWorldY - player.zone.y, w.aimWorldX - player.zone.x);
+    if (w.survival) {
+      const target = findNearestEnemy(w, player.zone.x, player.zone.y);
+      if (target) {
+        player.facing = Math.atan2(target.y - player.zone.y, target.x - player.zone.x);
+      }
+      w.weaponController.refillInfiniteAmmo();
+    } else {
+      player.facing = Math.atan2(w.aimWorldY - player.zone.y, w.aimWorldX - player.zone.x);
+    }
 
     // Tick ground weapon lock timers & bare-handed automatic pickup
     for (const drop of w.droppedWeapons) {
@@ -833,10 +860,11 @@ export class BattleScene extends Phaser.Scene {
 
     const wasEmptyHanded = w.weaponController.isActiveSlotEmpty();
     const clickPressed = w.fireJustPressed;
+    const autoFire = Boolean(w.survival);
     const shot = w.weaponController.step(dtMs, player.facing, {
-      held: w.fireHeld,
-      justPressed: w.fireJustPressed,
-      justReleased: w.fireJustReleased,
+      held: autoFire || w.fireHeld,
+      justPressed: autoFire || w.fireJustPressed,
+      justReleased: autoFire ? false : w.fireJustReleased,
     });
     w.fireJustPressed = false;
     w.fireJustReleased = false;
@@ -853,6 +881,19 @@ export class BattleScene extends Phaser.Scene {
         shot.damageMultiplier,
         shot.overclocked,
       );
+      const extra = w.survival?.extraShots ?? 0;
+      for (let i = 0; i < extra; i += 1) {
+        const spread = (i + 1) * 0.16 * (i % 2 === 0 ? 1 : -1);
+        handlePlayerShot(
+          w,
+          this.ctx,
+          player,
+          shot.weapon,
+          shot.anglesRad.map((angle) => angle + spread),
+          shot.damageMultiplier,
+          shot.overclocked,
+        );
+      }
     } else if (!wasEmptyHanded && clickPressed) {
       const active = w.weaponController.getActiveState();
       if (
@@ -876,6 +917,7 @@ export class BattleScene extends Phaser.Scene {
     updateProjectiles(w, this.ctx, dtMs, dtSec);
     updateGrenades(w, this.ctx, dtMs, dtSec);
     updateVisualEffects(w, dtMs, dtSec);
+    updateVampireSurvival(w, this.ctx, dtMs);
     updateModeState(w, this.ctx, dtMs);
 
     if (!w.mapConfig.fixedCamera) {
@@ -1174,6 +1216,16 @@ export class BattleScene extends Phaser.Scene {
       ),
       nearbyDropName,
       hasSquadAllies: w.mapConfig.allies.length > 0,
+      survival: w.survival
+        ? {
+            remainingMs: Math.max(0, w.survival.durationMs - w.survival.elapsedMs),
+            durationMs: w.survival.durationMs,
+            level: w.survival.level,
+            xp: w.survival.xp,
+            xpToNext: w.survival.xpToNext,
+            choices: w.survival.pendingChoices,
+          }
+        : null,
     });
   }
 }

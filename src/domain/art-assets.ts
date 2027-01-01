@@ -33,6 +33,7 @@ import unitEnemyWw2Url from '../assets/units/enemy_ww2.png';
 import unitEnemyInfectedUrl from '../assets/units/enemy_infected.png';
 import unitEnemyInfectedRunnerUrl from '../assets/units/enemy_infected_runner.png';
 import unitEnemyInfectedBloaterUrl from '../assets/units/enemy_infected_bloater.png';
+import unitEnemyInfectedBossUrl from '../assets/units/enemy_infected_boss.png';
 import arcCannonUrl from '../assets/weapons/arc_cannon.jpg';
 import assaultRifleUrl from '../assets/weapons/assault_rifle.jpg';
 import bazookaUrl from '../assets/weapons/bazooka.jpg';
@@ -124,7 +125,8 @@ export type UnitSpriteKey =
   | 'enemy_spider'
   | 'enemy_infected'
   | 'enemy_infected_runner'
-  | 'enemy_infected_bloater';
+  | 'enemy_infected_bloater'
+  | 'enemy_infected_boss';
 
 export const UNIT_SPRITE_URLS: Record<UnitSpriteKey, string> = {
   ally_ww2: unitAllyWw2Url,
@@ -145,6 +147,7 @@ export const UNIT_SPRITE_URLS: Record<UnitSpriteKey, string> = {
   enemy_infected: unitEnemyInfectedUrl,
   enemy_infected_runner: unitEnemyInfectedRunnerUrl,
   enemy_infected_bloater: unitEnemyInfectedBloaterUrl,
+  enemy_infected_boss: unitEnemyInfectedBossUrl,
 };
 
 export type PropSpriteKey = 'tank_wreck' | 'hedgehog' | 'reactor' | 'crate';

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, resolveRenderScale } from '../core/render-scale';
 import type { UpgradeId } from '../core/modes/defense-economy';
+import type { SurvivalUpgradeId } from '../core/modes/vampire-survival';
 import type { SquadOrder } from '../domain/types';
 import { BattleScene } from './battle-scene';
 import type { BattleSceneOptions, BattleStartConfig } from './types';
@@ -19,6 +20,7 @@ export type BattleHost = {
   triggerMelee: () => void;
   setSquadOrder: (order: SquadOrder) => void;
   buyUpgrade: (id: UpgradeId) => boolean;
+  chooseSurvivalUpgrade: (id: SurvivalUpgradeId) => boolean;
   destroy: () => void;
 };
 
@@ -95,6 +97,9 @@ export function createBattleHost(options: BattleHostOptions): BattleHost {
     },
     buyUpgrade(id) {
       return scene.buyUpgrade(id);
+    },
+    chooseSurvivalUpgrade(id) {
+      return scene.chooseSurvivalUpgrade(id);
     },
     destroy() {
       game.destroy(true);

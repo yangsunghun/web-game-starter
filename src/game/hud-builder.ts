@@ -43,6 +43,7 @@ export type HudBuildInput = {
   grenadeCooldownRatio: number;
   nearbyDropName: string | null;
   hasSquadAllies: boolean;
+  survival: BattleHudState['survival'];
 };
 
 export function buildUpgradesHud(
@@ -182,5 +183,6 @@ export function buildHudState(input: HudBuildInput): BattleHudState {
     grenadeCooldownRatio: input.grenadeCooldownRatio,
     nearbyDropName: input.nearbyDropName,
     hasSquadAllies: input.hasSquadAllies,
+    survival: input.survival,
   };
 }

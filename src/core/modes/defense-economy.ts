@@ -29,6 +29,9 @@ const KILL_GOLD: Record<UnitRole, number> = {
   shield_heavy: 130,
   spider_bot: 35,
   infected: 28,
+  infected_runner: 24,
+  infected_bloater: 40,
+  infected_boss: 120,
 };
 
 export function createDefenseEconomy(startGold = 120): DefenseEconomyState {

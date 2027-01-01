@@ -730,3 +730,94 @@
   width: 16px;
   height: 16px;
 }
+
+.survival-xp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.survival-xp[hidden] {
+  display: none;
+}
+
+.survival-xp span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #9dffc4;
+}
+
+.survival-xp-track {
+  flex: 1;
+  height: 7px;
+  background: #152018;
+  border: 1px solid #2d4a38;
+}
+
+.survival-xp-fill {
+  height: 100%;
+  width: 0;
+  background: #5dff9d;
+}
+
+.survival-levelup {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 10, 8, 0.62);
+}
+
+.survival-levelup[hidden] {
+  display: none;
+}
+
+.survival-levelup-card {
+  width: min(720px, calc(100% - 32px));
+  padding: 22px 20px 18px;
+  border: 1px solid #3d5a44;
+  background: #101610;
+}
+
+.survival-levelup-kicker {
+  margin: 0 0 4px;
+  color: #9dffc4;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.survival-levelup-card h2 {
+  margin: 0 0 14px;
+  font-size: 1.2rem;
+}
+
+.survival-levelup-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.survival-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #3d5a44;
+  background: #172017;
+  color: #ebe8d8;
+  text-align: left;
+  cursor: pointer;
+}
+
+.survival-choice strong {
+  font-size: 0.95rem;
+}
+
+.survival-choice span {
+  color: #b7c7b4;
+  font-size: 0.78rem;
+}

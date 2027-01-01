@@ -24,6 +24,9 @@ const SPECIAL_ROLE_LABELS: Partial<Record<UnitRole, string>> = {
   shield_heavy: '중장갑 방패병',
   spider_bot: '스파이더 봇',
   infected: '감염체',
+  infected_runner: '질주 감염체',
+  infected_bloater: '거구 감염체',
+  infected_boss: '감염 폭군',
 };
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -261,7 +264,7 @@ export function buildStageTacticalSummary(stage: StageSpec, map: BattlefieldConf
   } else if (stage.mode === 'defense') {
     sentences.push('서쪽 HQ 방어선을 사수하며 동쪽에서 밀려오는 5웨이브 공세를 저지하십시오.');
   } else if (stage.mode === 'survival') {
-    sentences.push('사방에서 몰려오는 감염 무리를 막으며 마지막 웨이브까지 살아남으십시오.');
+    sentences.push('자동 사격으로 몰려오는 감염 무리를 막고, 경험치로 강화하며 5분을 버티십시오.');
   } else if (stage.mode === 'domination') {
     sentences.push('A, B, C 3개 거점을 장악해 300점을 먼저 확보하십시오.');
   } else {
@@ -272,6 +275,8 @@ export function buildStageTacticalSummary(stage: StageSpec, map: BattlefieldConf
   if (stage.mode === 'stealth') {
     const hvtCount = allEnemies.filter((e) => e.hvt).length;
     sentences.push(`배치 병력 ${allEnemies.length}명(핵심 표적 ${hvtCount}명).`);
+  } else if (stage.mode === 'survival') {
+    sentences.push('감염체는 시간이 지날수록 더 빠르고 많이 몰려옵니다.');
   } else {
     sentences.push(`총 ${map.waves.length}개 웨이브, 식별 병력 ${allEnemies.length}명.`);
   }

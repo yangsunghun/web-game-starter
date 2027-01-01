@@ -57,10 +57,18 @@ let hostPromise: Promise<typeof import('./game/game-host')> | null = null;
 let launchToken = 0;
 let pendingDeployAfterBriefing = false;
 
-const hudView = createHudView(ui, listenerOptions, (id) => {
-  if (state.playState !== 'playing' || !host) return;
-  host.buyUpgrade(id);
-});
+const hudView = createHudView(
+  ui,
+  listenerOptions,
+  (id) => {
+    if (state.playState !== 'playing' || !host) return;
+    host.buyUpgrade(id);
+  },
+  (id) => {
+    if (state.playState !== 'playing' || !host) return;
+    host.chooseSurvivalUpgrade(id);
+  },
+);
 
 const dialogueController = createDialogueController(
   ui,

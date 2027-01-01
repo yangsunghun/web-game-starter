@@ -78,6 +78,9 @@ const ROLE_LABELS: Record<UnitRole, string> = {
   shield_heavy: '중장갑 방패병',
   spider_bot: '스파이더 봇',
   infected: '감염체',
+  infected_runner: '질주 감염체',
+  infected_bloater: '거구 감염체',
+  infected_boss: '감염 폭군',
 };
 
 function m(id: string, label: string, rule: MissionRule): StageMissionSpec {
@@ -293,7 +296,7 @@ const STAGE_MISSIONS: Record<
     m('m3', '체력 55% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.55 }),
   ),
   'ev-outbreak': clearTriplet(
-    m('m2', '감염체 40명 이상 제압', { kind: 'min_kills', count: 40 }),
+    m('m2', '감염체 80명 이상 제압', { kind: 'min_kills', count: 80 }),
     m('m3', '체력 40% 이상 유지', { kind: 'min_hp_ratio', ratio: 0.4 }),
   ),
 };

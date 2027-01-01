@@ -189,6 +189,16 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
       ds.setPosition(drop.x, drop.y).setRotation(drop.angle);
     }
   }
+  for (const gem of w.xpGems) {
+    const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.01 + gem.id);
+    g.fillStyle(0x3dff9a, 0.18 + pulse * 0.16);
+    g.fillCircle(gem.x, gem.y, 9 + pulse * 2);
+    g.fillStyle(0x7dffc0, 0.95);
+    g.fillCircle(gem.x, gem.y, 4.2);
+    g.fillStyle(0xeafff4, 0.9);
+    g.fillCircle(gem.x - 1.2, gem.y - 1.2, 1.5);
+  }
+
   for (const drop of w.ammoDrops) {
     const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.009 + drop.id);
     g.fillStyle(0x060805, 0.4);
@@ -219,7 +229,14 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
     liveUnitIds.add(unit.id);
 
     const weaponId =
-      unit.role === 'infected' ? null : unit.isPlayer ? (activeWeapon?.id ?? null) : unit.weaponId;
+      unit.role === 'infected' ||
+      unit.role === 'infected_runner' ||
+      unit.role === 'infected_bloater' ||
+      unit.role === 'infected_boss'
+        ? null
+        : unit.isPlayer
+          ? (activeWeapon?.id ?? null)
+          : unit.weaponId;
     const hover = unit.role === 'drone' ? Math.sin(timeMs * 0.012 + unit.zone.x * 0.1) * 2.5 : 0;
     const kick = unit.recoilOffset * 4.0;
     const sway = Math.cos(unit.walkPhase) * 0.85 * unit.walkIntensity;
@@ -254,7 +271,9 @@ export function syncBattleUnitSprites(params: SyncBattleUnitSpritesParams): void
         unit.shieldHp > 0 ||
         unit.role === 'heavy' ||
         unit.role === 'shield_heavy' ||
-        unit.role === 'mg_gunner',
+        unit.role === 'mg_gunner' ||
+        unit.role === 'infected_boss' ||
+        unit.role === 'infected_bloater',
       timeMs,
     };
 

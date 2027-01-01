@@ -42,6 +42,7 @@ function degToRad(deg: number): number {
 export type WeaponModifiers = {
   damageMultiplier: number;
   reloadSpeedMultiplier: number;
+  fireIntervalMultiplier: number;
 };
 
 export class WeaponController {
@@ -50,6 +51,7 @@ export class WeaponController {
   private modifiers: WeaponModifiers = {
     damageMultiplier: 1,
     reloadSpeedMultiplier: 1,
+    fireIntervalMultiplier: 1,
   };
 
   constructor(
@@ -205,6 +207,18 @@ export class WeaponController {
     if (next.reloadSpeedMultiplier !== undefined) {
       this.modifiers.reloadSpeedMultiplier = Math.max(0.25, next.reloadSpeedMultiplier);
     }
+    if (next.fireIntervalMultiplier !== undefined) {
+      this.modifiers.fireIntervalMultiplier = Math.max(0.35, next.fireIntervalMultiplier);
+    }
+  }
+
+  refillInfiniteAmmo(): void {
+    for (const slot of this.slots) {
+      if (!slot.weapon) continue;
+      slot.ammo = slot.weapon.magSize;
+      slot.reserveAmmo = Math.max(slot.reserveAmmo, slot.maxReserveAmmo);
+      slot.reloadingMs = 0;
+    }
   }
 
   getModifiers(): WeaponModifiers {
@@ -234,7 +248,7 @@ export class WeaponController {
       this.slots[i] = this.createInitialState(slot.weapon);
     }
     this.activeIndex = 0;
-    this.modifiers = { damageMultiplier: 1, reloadSpeedMultiplier: 1 };
+    this.modifiers = { damageMultiplier: 1, reloadSpeedMultiplier: 1, fireIntervalMultiplier: 1 };
   }
 
   step(dtMs: number, aimAngleRad: number, input: FireInput): FireShotEvent | null {
@@ -346,7 +360,7 @@ export class WeaponController {
     aimAngleRad: number,
     damageMultiplier: number,
   ): FireShotEvent {
-    slot.cooldownMs = weapon.fireIntervalMs;
+    slot.cooldownMs = weapon.fireIntervalMs * this.modifiers.fireIntervalMultiplier;
 
     let overclocked = false;
     let finalDamageMultiplier = damageMultiplier * this.modifiers.damageMultiplier;

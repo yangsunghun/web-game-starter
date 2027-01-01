@@ -192,6 +192,8 @@ describe('WeaponController', () => {
     const beforeReserve = ctrl.getActiveState().reserveAmmo;
     const beforeAmmo = ctrl.getActiveState().ammo;
     expect(ctrl.addAmmoPack(0.25)).toBe(true);
+    ctrl.refillInfiniteAmmo();
+    expect(ctrl.getActiveState().ammo).toBe(rifle.magSize);
     expect(
       ctrl.getActiveState().reserveAmmo > beforeReserve || ctrl.getActiveState().ammo > beforeAmmo,
     ).toBe(true);

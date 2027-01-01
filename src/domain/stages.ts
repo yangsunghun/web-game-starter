@@ -511,7 +511,7 @@ export const EVENT_STAGES: readonly StageSpec[] = [
     id: 'ev-outbreak',
     campaignId: 'modern',
     code: 'EV-10',
-    title: '격리 병동 감염 생존',
+    title: '격리 병동 감염 서바이벌',
     subtitle: '',
     mode: 'survival',
     era: 'modern',

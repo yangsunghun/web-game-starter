@@ -414,7 +414,7 @@ export const MODERN_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'alert',
         leftNpc: { id: 'vera', expression: 'alert' },
         activeSide: 'left',
-        text: '격리 병동이 뚫렸다. 감염체는 총을 쓰지 않고, 사방에서 달려든다. 구조 헬기가 올 때까지 버텨라.',
+        text: '격리 병동이 뚫렸다. 무기는 알아서 가까운 감염체를 쏜다. 너는 움직이면서 5분을 버텨라.',
         nextNodeId: 'n2',
       },
       {
@@ -423,7 +423,7 @@ export const MODERN_BRIEFING_SCENES: readonly DialogueSceneSpec[] = [
         expression: 'serious',
         leftNpc: { id: 'vera', expression: 'serious' },
         activeSide: 'left',
-        text: '복도에 서 있지 마라. 감염체를 쓰러뜨리면 탄약 상자가 떨어지니 바로 주워라. 몰려오면 수류탄으로 길을 열어라.',
+        text: '처음엔 느린 감염체뿐이다. 곧 질주 감염체와 거구 감염체가 섞이고, 중간중간 감염 폭군이 나타난다. 넓은 구역을 돌며 버텨라.',
       },
     ],
   },

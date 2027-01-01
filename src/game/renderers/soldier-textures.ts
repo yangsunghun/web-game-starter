@@ -1,15 +1,13 @@
 import type Phaser from 'phaser';
 import type { UnitSpriteKey } from '../../domain/art-assets';
 import type { EraId, UnitRole, WeaponId } from '../../domain/types';
+import { isInfectedRole } from '../../core/modes/vampire-survival';
 
-const INFECTED_SPRITE_KEYS = [
-  'enemy_infected',
-  'enemy_infected_runner',
-  'enemy_infected_bloater',
-] as const;
-
-export function resolveInfectedSpriteKey(unitId = 0): UnitSpriteKey {
-  return INFECTED_SPRITE_KEYS[Math.abs(unitId) % INFECTED_SPRITE_KEYS.length]!;
+export function resolveInfectedSpriteKey(role: UnitRole, unitId = 0): UnitSpriteKey {
+  if (role === 'infected_runner') return 'enemy_infected_runner';
+  if (role === 'infected_bloater') return 'enemy_infected_bloater';
+  if (role === 'infected_boss') return 'enemy_infected_boss';
+  return unitId % 2 === 0 ? 'enemy_infected' : 'enemy_infected_runner';
 }
 
 export function resolveUnitSpriteKey(
@@ -23,7 +21,7 @@ export function resolveUnitSpriteKey(
   if (role === 'spider_bot') return 'enemy_spider';
   if (role === 'katana_rusher') return 'enemy_katana';
   if (role === 'cyber_blade') return 'enemy_cyber';
-  if (role === 'infected') return resolveInfectedSpriteKey(unitId);
+  if (isInfectedRole(role)) return resolveInfectedSpriteKey(role, unitId);
   if (role === 'riot_shield') return 'enemy_riot';
 
   if (team === 'ally') {
@@ -49,6 +47,9 @@ export function getUnitDisplaySize(role: UnitRole, isPlayer: boolean): number {
   if (role === 'mg_gunner') return 58;
   if (role === 'riot_shield') return 56;
   if (role === 'katana_rusher' || role === 'cyber_blade') return 58;
+  if (role === 'infected_boss') return 86;
+  if (role === 'infected_bloater') return 68;
+  if (role === 'infected_runner') return 52;
   if (role === 'infected') return 56;
   if (role === 'drone' || role === 'spider_bot') return 40;
   if (isPlayer) return 54;
@@ -361,13 +362,13 @@ function getFallenPalette(era: EraId, team: 'ally' | 'enemy', role: UnitRole) {
       accent: '#c94dff',
     };
   }
-  if (role === 'infected') {
+  if (isInfectedRole(role)) {
     return {
       uniform: '#4d5a38',
       dark: '#2a3320',
       boot: '#1c2116',
       helm: '#5c6844',
-      accent: '#8fbf62',
+      accent: role === 'infected_boss' ? '#b84a3a' : '#8fbf62',
     };
   }
   if (role === 'flamer' || (era === 'ww2' && role === 'mg_gunner')) {
